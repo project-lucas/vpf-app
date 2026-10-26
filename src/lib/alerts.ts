@@ -95,6 +95,8 @@ export interface AlertInput {
   hasUnread: boolean;
   /** date ISO du message qui attend (référence de l'alerte « message ») */
   unreadAt?: string | null;
+  /** Jarvis juge que la réponse presse (douleur, absence, question qui bloque) */
+  unreadUrgent?: boolean;
   /** un bilan reçu attend la réponse du coach : son id, sinon null */
   pendingReviewId?: string | null;
   health: HealthEntry | null;
@@ -133,7 +135,7 @@ export function buildPlayerAlerts(input: AlertInput): PlayerAlert[] {
     alerts.push({
       key: "message",
       severity: "danger",
-      label: "Message en attente",
+      label: input.unreadUrgent ? "À répondre · urgent" : "À répondre",
       tab: "messages",
       ref: input.unreadAt ?? week,
     });

@@ -162,10 +162,10 @@ export function PlayersList({
             {p.has_unread_messages && (
               <span
                 className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-white"
-                title="Message non lu"
+                title="À répondre"
               >
                 <MessageCircle size={13} strokeWidth={2.5} />
-                <span className="sr-only">Message non lu</span>
+                <span className="sr-only">À répondre</span>
               </span>
             )}
             {p.inbox?.lastAt && (

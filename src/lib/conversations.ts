@@ -14,6 +14,7 @@ import {
   type ChannelRef,
 } from "./channels";
 import type { AttachmentKind, ConversationChannel } from "./types";
+import { isClosingMessage } from "./message-closure";
 
 /**
  * Qui a quels fils (0048) — source unique côté application. La RLS
@@ -183,11 +184,10 @@ export async function getConversationChannels(
   );
   for (const s of states) {
     if (!s.last) continue;
-    s.last.fromName = s.last.isSystem
-      ? "VPF"
-      : s.last.fromMe
-        ? "Toi"
-        : (s.last.senderId && (names.get(s.last.senderId) ?? senderNames.get(s.last.senderId))) || null;
+    // un rappel automatique part au nom du référent (0051) ; sans auteur, « VPF »
+    const senderName =
+      (s.last.senderId && (names.get(s.last.senderId) ?? senderNames.get(s.last.senderId))) || null;
+    s.last.fromName = s.last.fromMe ? "Toi" : s.last.isSystem ? (senderName ?? "VPF") : senderName;
   }
 
   const holderOf = (ref: ChannelRef): string | null => {
@@ -302,19 +302,49 @@ export async function familySenderIds(ids: (string | null)[]): Promise<Set<strin
   return new Set((data ?? []).map((p) => p.id as string));
 }
 
+/** Un message de la famille, tel qu'on décide s'il attend une réponse. */
+export interface LastFamilyMessage {
+  id: string;
+  body: string;
+  attachment_kind: string | null;
+}
+
+/** Ce qu'on sait d'un message qui attend : attend-il, et est-ce pressé. */
+export interface AwaitingDecision {
+  awaiting: boolean;
+  urgent: boolean;
+}
+
 /**
- * Les messages que le staff a choisi de ne pas relancer (« Pas besoin de
- * répondre » dans la file Jarvis) : ils n'attendent plus personne.
+ * Parmi ces derniers messages de la famille, lesquels ATTENDENT encore une
+ * réponse du staff — et lesquels pressent. Trois voix, dans l'ordre :
+ *  1. une décision posée sur le message (brouillon `message_reply`) : « pas
+ *    besoin de répondre » (`dismissed`, du staff ou de Jarvis) ferme le fil ;
+ *    une réponse préparée (`pending`) le tient ouvert, urgente si Jarvis
+ *    l'a jugée telle ;
+ *  2. sans décision, un message qui clôt l'échange (« ok », « merci »,
+ *    « oui ») n'attend personne (`isClosingMessage`) ;
+ *  3. tout le reste attend.
  */
-async function dismissedMessageIds(supabase: SupabaseClient, messageIds: string[]): Promise<Set<string>> {
-  if (messageIds.length === 0) return new Set();
+export async function awaitingDecisions(
+  supabase: SupabaseClient,
+  messages: LastFamilyMessage[]
+): Promise<Map<string, AwaitingDecision>> {
+  const out = new Map<string, AwaitingDecision>();
+  if (messages.length === 0) return out;
   const { data } = await supabase
     .from("jarvis_drafts")
-    .select("period")
+    .select("period, status, urgent")
     .eq("kind", "message_reply")
-    .eq("status", "dismissed")
-    .in("period", messageIds);
-  return new Set((data ?? []).map((d) => d.period as string));
+    .in("period", messages.map((m) => m.id));
+  const decided = new Map((data ?? []).map((d) => [d.period as string, d]));
+  for (const m of messages) {
+    const d = decided.get(m.id);
+    if (d?.status === "dismissed") out.set(m.id, { awaiting: false, urgent: false });
+    else if (d?.status === "pending") out.set(m.id, { awaiting: true, urgent: Boolean(d.urgent) });
+    else out.set(m.id, { awaiting: !isClosingMessage(m.body, m.attachment_kind), urgent: false });
+  }
+  return out;
 }
 
 /**
@@ -337,7 +367,7 @@ export async function getStaffUnreadPlayerIds(
 
   let query = supabase
     .from("conversation_messages")
-    .select("id, player_id, channel, channel_admin_id, sender_id, created_at")
+    .select("id, player_id, channel, channel_admin_id, sender_id, created_at, body, attachment_kind")
     .in("player_id", playerIds)
     // un compte supprimé (sender null) ne compte pas ; ni les rappels
     // automatiques « VPF », adressés au joueur
@@ -374,16 +404,20 @@ export async function getStaffUnreadPlayerIds(
   });
   if (!staff) return new Set(unseen.map(([, m]) => m.player_id as string));
 
-  const [family, dismissed] = await Promise.all([
+  const [family, decisions] = await Promise.all([
     familySenderIds(unseen.map(([, m]) => m.sender_id as string)),
-    dismissedMessageIds(
+    awaitingDecisions(
       supabase,
-      unseen.map(([, m]) => m.id as string)
+      unseen.map(([, m]) => ({
+        id: m.id as string,
+        body: (m.body as string) ?? "",
+        attachment_kind: (m.attachment_kind as string | null) ?? null,
+      }))
     ),
   ]);
   return new Set(
     unseen
-      .filter(([, m]) => family.has(m.sender_id as string) && !dismissed.has(m.id as string))
+      .filter(([, m]) => family.has(m.sender_id as string) && decisions.get(m.id as string)?.awaiting)
       .map(([, m]) => m.player_id as string)
   );
 }
@@ -428,8 +462,13 @@ export interface InboxThread {
   lastFromMe: boolean;
   /** id du dernier message (la file Jarvis y accroche son brouillon de réponse) */
   lastMessageId: string | null;
-  /** le dernier message vient de la famille et personne du staff n'y a répondu */
+  /**
+   * le dernier message vient de la famille, personne du staff n'y a répondu,
+   * et il ne clôt pas l'échange (cf. `awaitingDecisions`)
+   */
   awaiting: boolean;
+  /** Jarvis juge que la réponse presse */
+  urgent: boolean;
   /** il attend ET je ne l'ai pas encore lu : c'est la pastille */
   hasUnread: boolean;
 }
@@ -495,14 +534,17 @@ export async function getStaffInbox(
     const key = `${m.player_id}:${channelId(refOfRow(m))}`;
     if (!lastByKey.has(key)) lastByKey.set(key, m);
   }
-  // « en attente » = le dernier message vient de la famille, sans réponse du
-  // staff (de qui que ce soit) et sans décision « pas besoin de répondre »
+  // « à répondre » = le dernier message vient de la famille, sans réponse du
+  // staff (de qui que ce soit), et il attend vraiment quelque chose (pas un
+  // « ok », pas de décision « pas besoin de répondre »)
   const lasts = [...lastByKey.values()];
-  const [family, dismissed] = await Promise.all([
+  const [family, decisions] = await Promise.all([
     familySenderIds(lasts.map((m) => m.sender_id)),
-    dismissedMessageIds(
+    awaitingDecisions(
       supabase,
-      lasts.filter((m) => m.sender_id && m.sender_id !== viewerId).map((m) => m.id)
+      lasts
+        .filter((m) => m.sender_id && m.sender_id !== viewerId)
+        .map((m) => ({ id: m.id, body: m.body ?? "", attachment_kind: m.attachment_kind }))
     ),
   ]);
 
@@ -514,7 +556,8 @@ export async function getStaffInbox(
       // Parents : un fil sans message n'a pas besoin d'encombrer la liste
       if (kind !== "global" && !last) continue;
       const seen = lastRead.get(key) ?? null;
-      const awaiting = Boolean(last?.sender_id && family.has(last.sender_id) && !dismissed.has(last.id));
+      const decision = last ? decisions.get(last.id) : undefined;
+      const awaiting = Boolean(last?.sender_id && family.has(last.sender_id) && decision?.awaiting);
       threads.push({
         playerId,
         playerName: nameById.get(playerId) ?? "Joueur",
@@ -525,6 +568,7 @@ export async function getStaffInbox(
         lastFromMe: last?.sender_id === viewerId,
         lastMessageId: last?.id ?? null,
         awaiting,
+        urgent: Boolean(awaiting && decision?.urgent),
         hasUnread: Boolean(awaiting && last && (!seen || last.created_at > seen)),
       });
     }

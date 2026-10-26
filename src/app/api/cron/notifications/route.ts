@@ -465,7 +465,7 @@ export async function GET(request: NextRequest) {
             .select("id");
           if (!logged || logged.length === 0) continue;
           await sendPushToUser(recipient, {
-            title: late ? `Sans réponse depuis ${hours} h ⚠️` : "Un message attend depuis hier",
+            title: late ? `À répondre depuis ${hours} h ⚠️` : "À répondre depuis hier",
             body: `${nameOf.get(t.playerId) || "Un joueur"} · ${CHANNEL_NAMES[t.channel]} : ${
               t.senderRole === "parent" ? "un parent" : "le joueur"
             } attend une réponse.`,

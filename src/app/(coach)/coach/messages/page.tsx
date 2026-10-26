@@ -146,6 +146,7 @@ export default async function CoachMessagesPage({
             </header>
             <MessageThread
               staff
+              moderator={isAdmin}
               key={`${joueur}:${openChannel.id}`}
               playerId={joueur}
               currentUserId={profile.id}

@@ -34,9 +34,42 @@ export function reviewExpectedFor(createdDate: string, weekStart: string, today:
   );
 }
 
-/** Demande-t-on sa feuille de match du week-end à ce joueur ? */
+/**
+ * Les périodes SANS match : on ne demande pas de feuille de match quand il
+ * n'y a pas de championnat. Hors saison chaque année (de la mi-juin, après
+ * les finales, à la fin septembre, avant la reprise), et pendant les vacances
+ * scolaires — les championnats jeunes s'arrêtent avec l'école.
+ *
+ * Les vacances sont celles de la zone C (Créteil, Paris, Versailles), à
+ * compléter chaque été pour l'année scolaire suivante : une année sans dates
+ * ne coupe que l'été.
+ */
+export const OFF_SEASON = { from: "06-15", to: "09-30" } as const;
+export const SCHOOL_HOLIDAYS: { from: string; to: string; label: string }[] = [
+  { from: "2026-10-17", to: "2026-11-02", label: "Toussaint 2026" },
+  { from: "2026-12-19", to: "2027-01-04", label: "Noël 2026" },
+  { from: "2027-02-06", to: "2027-02-22", label: "Hiver 2027" },
+  { from: "2027-04-03", to: "2027-04-19", label: "Printemps 2027" },
+];
+
+/** Y a-t-il du championnat ce jour-là (AAAA-MM-JJ) ? Faux l'été et pendant les vacances. */
+export function isMatchPeriod(date: string): boolean {
+  const monthDay = date.slice(5);
+  if (monthDay >= OFF_SEASON.from && monthDay <= OFF_SEASON.to) return false;
+  return !SCHOOL_HOLIDAYS.some((h) => date >= h.from && date <= h.to);
+}
+
+/**
+ * Demande-t-on sa feuille de match du week-end à ce joueur ? Jamais hors
+ * saison ni pendant les vacances scolaires (le week-end se juge sur son
+ * samedi) — ni pour un compte tout neuf.
+ */
 export function matchExpectedFor(createdDate: string, weekStart: string, today: string): boolean {
-  return weekStart >= GATES_FROM_WEEK && daysBetween(createdDate, today) >= MIN_ACCOUNT_DAYS;
+  return (
+    weekStart >= GATES_FROM_WEEK &&
+    daysBetween(createdDate, today) >= MIN_ACCOUNT_DAYS &&
+    isMatchPeriod(addDays(weekStart, 5))
+  );
 }
 
 /** Le week-end, vu de la feuille de match : samedi dès 18 h, puis tout le dimanche. */

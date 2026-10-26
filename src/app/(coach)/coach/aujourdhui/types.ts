@@ -25,6 +25,8 @@ export interface QueueMessage extends QueuePlayer {
   channelName: string;
   /** le message qui attend (sa décision « pas besoin de répondre ») */
   messageId: string | null;
+  /** Jarvis juge que la réponse presse */
+  urgent: boolean;
   /** les derniers échanges du fil, pour répondre en connaissance de cause */
   lines: QueueThreadLine[];
   draft: { id: string; body: string; reason: string } | null;

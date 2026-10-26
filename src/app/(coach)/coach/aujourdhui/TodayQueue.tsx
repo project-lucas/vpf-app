@@ -40,7 +40,7 @@ export function TodayQueue({
 }) {
   const sections = [
     { id: "debrief", label: "Debrief du week-end", count: data.debriefs.length },
-    { id: "messages", label: "Messages", count: data.messages.length },
+    { id: "messages", label: "À répondre", count: data.messages.length },
     { id: "matchs", label: "Matchs", count: data.matches.length },
     { id: "bilans", label: "Bilans", count: data.reviews.length },
     { id: "decrochage", label: "Décrochage", count: data.visios.length },
@@ -133,7 +133,7 @@ export function TodayQueue({
         )}
 
         {show("messages") && data.messages.length > 0 && (
-          <Section title={`Messages en attente · ${data.messages.length}`}>
+          <Section title={`À répondre · ${data.messages.length}`}>
             <div id="messages" className="scroll-mt-20 space-y-4">
               <BulkApprove kind="message_reply" draftIds={messageDrafts} label="réponses" onSent={markSent} />
               {data.messages.map((m) => (

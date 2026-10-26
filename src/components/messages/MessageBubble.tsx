@@ -38,11 +38,13 @@ function timeOf(iso: string): string {
  * Ses propres messages se modifient ou se suppriment depuis le petit menu de
  * la bulle (toujours visible : au doigt il n'y a pas de survol). La
  * modification (0036) laisse la mention « modifié » ; la pièce jointe ne se
- * remplace jamais — on supprime.
+ * remplace jamais — on supprime. Un admin a le même menu sur les messages du
+ * staff et les rappels automatiques (`canManage`, 0051) — la RLS tranche.
  */
 export function MessageBubble({
   message,
   own,
+  canManage = own,
   showName = true,
   disabled,
   onEdit,
@@ -50,6 +52,8 @@ export function MessageBubble({
 }: {
   message: ConversationMessageWithSender;
   own: boolean;
+  /** le menu Modifier / Supprimer (par défaut : ses propres messages) */
+  canManage?: boolean;
   /** prénom au-dessus du texte (masqué quand la même personne enchaîne) */
   showName?: boolean;
   variant?: "editorial" | "coach";
@@ -121,8 +125,8 @@ export function MessageBubble({
           own ? "rounded-tr-none bg-[#d9fdd3]" : "rounded-tl-none bg-white"
         }`}
       >
-        {/* le petit menu de ses propres messages */}
-        {own && !isEditing && (
+        {/* le petit menu : ses propres messages, ou ceux qu'on peut modérer */}
+        {canManage && !isEditing && (
           <button
             type="button"
             onClick={() => {
@@ -131,7 +135,9 @@ export function MessageBubble({
             }}
             aria-label="Options du message"
             aria-expanded={menuOpen}
-            className="absolute right-1 top-1 rounded-full bg-[#d9fdd3]/90 p-0.5 text-[#667781] opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100"
+            className={`absolute right-1 top-1 rounded-full p-0.5 text-[#667781] opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100 ${
+              own ? "bg-[#d9fdd3]/90" : "bg-white/90"
+            }`}
           >
             <ChevronDown size={15} />
           </button>

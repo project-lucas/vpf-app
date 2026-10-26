@@ -157,7 +157,7 @@ const JARVIS_SUMMARY: { title: string; icon: React.ReactNode; lines: SummaryLine
     title: "Il prépare",
     icon: <RefreshCw size={18} />,
     lines: [
-      { text: "La réponse à chaque message en attente." },
+      { text: "La réponse à chaque message à répondre — et il ferme les échanges terminés (un « ok », un « merci »)." },
       { text: "La réponse à chaque bilan." },
       { text: "Un retour sur chaque feuille de match." },
       { text: "Une visio pour ceux qui décrochent." },

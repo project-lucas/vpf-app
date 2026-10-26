@@ -72,6 +72,8 @@ export interface HomeRow {
   } | null;
   lastExchangeAt: string | null;
   unread: boolean;
+  /** Jarvis juge que la réponse presse (douleur, absence, question qui bloque) */
+  unreadUrgent: boolean;
   /** porteur du fil qui attend (null = Global) */
   unreadChannel: string | null;
   /** id du message qui attend une réponse (brouillon de Jarvis) */
@@ -233,7 +235,7 @@ export async function getHomeRows(
       ? Promise.resolve({ data: [] })
       : createAdminClient().from("profiles").select("id, first_name").in("id", coachIds),
   ]);
-  // « message en attente » : personne du staff n'a répondu (pas « je ne l'ai pas lu »)
+  // « à répondre » : personne du staff n'a répondu (pas « je ne l'ai pas lu »)
   const unreadIds = new Set(threads.filter((t) => t.awaiting).map((t) => t.playerId));
   const summaryKey = new Map(
     (summaries ?? []).map((s) => [`${s.player_id}|${s.week_start}`, s])
@@ -263,15 +265,22 @@ export async function getHomeRows(
   const lastByPlayer = new Map<string, { at: string; body: string | null }>();
   const unreadThread = new Map<
     string,
-    { channel: string | null; body: string | null; at: string | null; id: string | null }
+    { channel: string | null; body: string | null; at: string | null; id: string | null; urgent: boolean }
   >();
   for (const t of threads) {
     if (t.lastAt) {
       const cur = lastByPlayer.get(t.playerId);
       if (!cur || t.lastAt > cur.at) lastByPlayer.set(t.playerId, { at: t.lastAt, body: t.lastBody });
     }
-    if (t.awaiting && !unreadThread.has(t.playerId)) {
-      unreadThread.set(t.playerId, { channel: t.channel, body: t.lastBody, at: t.lastAt, id: t.lastMessageId });
+    // le fil qui attend : un fil urgent passe devant
+    if (t.awaiting && (!unreadThread.has(t.playerId) || (t.urgent && !unreadThread.get(t.playerId)?.urgent))) {
+      unreadThread.set(t.playerId, {
+        channel: t.channel,
+        body: t.lastBody,
+        at: t.lastAt,
+        id: t.lastMessageId,
+        urgent: t.urgent,
+      });
     }
   }
 
@@ -316,6 +325,7 @@ export async function getHomeRows(
       player: p,
       hasUnread: unreadIds.has(p.id),
       unreadAt: unread?.at ?? null,
+      unreadUrgent: Boolean(unread?.urgent),
       pendingReviewId: pending?.id ?? null,
       health: h,
       coverage: coverage.get(p.id) ?? null,
@@ -375,6 +385,7 @@ export async function getHomeRows(
         : null,
       lastExchangeAt: last?.at ?? null,
       unread: unreadIds.has(p.id),
+      unreadUrgent: Boolean(unread?.urgent),
       unreadChannel: unread?.channel ?? null,
       unreadMessageId: unread?.id ?? null,
       lastMessagePreview: (unread?.body ?? last?.body ?? null)?.slice(0, 160) ?? null,

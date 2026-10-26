@@ -77,9 +77,12 @@ export function ConversationPanel({
   initialMessages,
   className,
   staff = false,
+  moderator = false,
 }: {
   /** lecteur du staff : réponses rapides et « Vu par… » dans la discussion */
   staff?: boolean;
+  /** admin : menu Modifier / Supprimer sur les messages du staff et les rappels automatiques */
+  moderator?: boolean;
   playerId: string;
   currentUserId: string;
   channels: ConversationChannel[];
@@ -301,6 +304,7 @@ export function ConversationPanel({
             canWrite={active?.canWrite ?? true}
             initialMessages={messages}
             staff={staff}
+            moderator={moderator}
             variant="coach"
             className="min-h-0 flex-1"
           />

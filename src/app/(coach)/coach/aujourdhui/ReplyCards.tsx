@@ -26,7 +26,7 @@ const FROM_LABEL: Record<QueueThreadLine["from"], string> = {
   player: "Joueur",
   parent: "Parent",
   staff: "Staff",
-  system: "VPF",
+  system: "Rappel auto",
 };
 
 function ThreadPreview({ lines }: { lines: QueueThreadLine[] }) {
@@ -53,9 +53,20 @@ export function MessageCard({ item, sent = false }: { item: QueueMessage; sent?:
     return <Done p={item} text={d.state === "sent" ? "réponse envoyée" : "rien à répondre"} />;
   }
   return (
-    <article className="space-y-5 rounded-2xl border border-navy-100 bg-white p-4 sm:p-5">
+    <article
+      className={`space-y-5 rounded-2xl border bg-white p-4 sm:p-5 ${
+        item.urgent ? "border-danger/40" : "border-navy-100"
+      }`}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <PlayerLine p={item} extra={`fil ${item.channelName}${item.at ? ` · ${formatAgoFr(item.at)}` : ""}`} />
+        <div className="flex flex-wrap items-center gap-2">
+          {item.urgent && (
+            <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-danger">
+              Urgent
+            </span>
+          )}
+          <PlayerLine p={item} extra={`fil ${item.channelName}${item.at ? ` · ${formatAgoFr(item.at)}` : ""}`} />
+        </div>
         <Link href={item.href} className="text-[12px] font-semibold text-navy-500 hover:text-navy-900 hover:underline">
           Ouvrir le fil
         </Link>

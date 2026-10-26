@@ -92,9 +92,12 @@ export function MessageThread({
   canWrite = true,
   className = "h-[460px]",
   staff = false,
+  moderator = false,
 }: {
   /** lecteur du staff : réponses rapides et accusé de lecture de la famille */
   staff?: boolean;
+  /** admin : peut modifier ou supprimer tout message du staff ou automatique (0051) */
+  moderator?: boolean;
   playerId: string;
   currentUserId: string;
   initialMessages: ConversationMessageWithSender[];
@@ -417,6 +420,10 @@ export function MessageThread({
                       <MessageBubble
                         message={m}
                         own={m.sender_id === currentUserId}
+                        canManage={
+                          m.sender_id === currentUserId ||
+                          (moderator && (m.is_system || m.sender_role === "coach" || m.sender_role === "admin"))
+                        }
                         showName={!sameAuthor}
                         disabled={isBusy}
                         onEdit={edit}

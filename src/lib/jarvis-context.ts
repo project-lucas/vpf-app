@@ -148,7 +148,7 @@ async function loadOne(admin: SupabaseClient, id: string, memory: PlayerMemory |
     focus: focus.data?.content ?? "",
     messages: (messages.data ?? [])
       .map((m) => ({
-        from: m.is_system ? "VPF (automatique)" : (SENDER_LABELS[roleOf.get(m.sender_id as string) ?? ""] ?? "?"),
+        from: m.is_system ? "rappel automatique (au nom du référent)" : (SENDER_LABELS[roleOf.get(m.sender_id as string) ?? ""] ?? "?"),
         body: (m.body ?? "").slice(0, 300),
         at: (m.created_at as string).slice(0, 10),
       }))

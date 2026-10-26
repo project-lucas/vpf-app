@@ -147,22 +147,29 @@ export default async function TodayPage({
       actions: d.actions,
     })),
     matches,
-    messages: waiting.map((r) => {
-      const channel = (r.unreadChannel ?? "global") as ChannelKind;
-      const draft = pending.find((x) => x.kind === "message_reply" && x.period === r.unreadMessageId);
-      return {
-        ...who(r.id),
-        preview: r.lastMessagePreview,
-        at: r.lastExchangeAt,
-        href: `/coach/joueurs/${r.id}?onglet=messages&canal=${channelKey(r.unreadChannel)}`,
-        channel,
-        channelName: CHANNEL_NAMES[channel] ?? "Global",
-        messageId: r.unreadMessageId,
-        lines: threadLines[r.id] ?? [],
-        draft: draft && draft.status === "pending" ? { id: draft.id, body: draft.body, reason: draft.reason } : null,
-        draftFailed: draft?.status === "error",
-      };
-    }),
+    // les urgences d'abord, puis du plus ancien au plus récent (il a attendu le plus)
+    messages: waiting
+      .map((r) => {
+        const channel = (r.unreadChannel ?? "global") as ChannelKind;
+        const draft = pending.find((x) => x.kind === "message_reply" && x.period === r.unreadMessageId);
+        return {
+          ...who(r.id),
+          preview: r.lastMessagePreview,
+          at: r.lastExchangeAt,
+          href: `/coach/joueurs/${r.id}?onglet=messages&canal=${channelKey(r.unreadChannel)}`,
+          channel,
+          channelName: CHANNEL_NAMES[channel] ?? "Global",
+          messageId: r.unreadMessageId,
+          urgent: r.unreadUrgent,
+          lines: threadLines[r.id] ?? [],
+          draft: draft && draft.status === "pending" ? { id: draft.id, body: draft.body, reason: draft.reason } : null,
+          draftFailed: draft?.status === "error",
+        };
+      })
+      .sort((a, b) => {
+        if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
+        return (a.at ?? "") < (b.at ?? "") ? -1 : 1;
+      }),
     reviews: rows
       .filter((r) => r.review === "to-reply" && r.reviewDetail)
       .map((r) => {

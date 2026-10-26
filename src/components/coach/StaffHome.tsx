@@ -317,7 +317,7 @@ function ActionLink({ action }: { action: ReturnType<typeof primaryAction> }) {
  * joueur ou d'un parent sont à gauche sur fond crème, ceux du staff à droite.
  */
 function ThreadPreview({ lines, firstName }: { lines: ThreadLine[]; firstName: string }) {
-  const label = { player: firstName || "Joueur", parent: "Parent", staff: "Staff", system: "VPF" };
+  const label = { player: firstName || "Joueur", parent: "Parent", staff: "Staff", system: "Rappel auto" };
   return (
     <div className="mt-2.5">
       <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-navy-400">Derniers échanges</p>
@@ -671,7 +671,7 @@ export function StaffHome({
         className="mb-5"
         items={[
           {
-            label: "Messages en attente",
+            label: "À répondre",
             value: `${unreadCount}`,
             tone: unreadCount > 0 ? "danger" : "default",
           },

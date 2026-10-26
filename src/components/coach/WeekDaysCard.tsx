@@ -12,10 +12,10 @@ export type DayItemStatus = "done" | "not_done" | "todo";
 
 export interface DayItem {
   label: string;
-  /** « 18:00 », ou « Séance » pour une séance du programme */
+  /** « 18:00 · 1 h » */
   when: string;
   status: DayItemStatus;
-  /** créneau de la semaine type (modifiable) ; absent pour une séance du programme */
+  /** créneau de la semaine type (modifiable) */
   event?: EditableEvent;
 }
 
@@ -37,11 +37,12 @@ const STATUS_LOOK: Record<DayItemStatus, { label: string; cls: string }> = {
 
 /**
  * « Semaine » sur l'onglet Messages de la fiche joueur : sept cases, un clic
- * sur un jour déroule ce qui était prévu (créneaux du planning et séances du
- * programme) avec fait, pas fait ou à venir. Avec `playerId`, la carte
- * planifie sur place : « + » ajoute un créneau (un ou plusieurs jours), le
- * crayon le modifie, la corbeille le supprime — l'onglet Semaine en miniature,
- * sans quitter la conversation. Les séances se gèrent dans Programme.
+ * sur un jour déroule les créneaux du planning — ce que le joueur valide —
+ * avec fait, pas fait ou à venir. Les séances du programme n'y figurent pas :
+ * elles se lisent et se gèrent dans l'onglet Programme. Avec `playerId`, la
+ * carte planifie sur place : « + » ajoute un créneau (un ou plusieurs jours),
+ * le crayon le modifie, la corbeille le supprime — l'onglet Semaine en
+ * miniature, sans quitter la conversation.
  */
 export function WeekDaysCard({
   days,

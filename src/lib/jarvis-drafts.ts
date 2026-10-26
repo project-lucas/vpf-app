@@ -21,6 +21,8 @@ export interface JarvisDraft {
   channel: string;
   reason: string;
   status: DraftStatus;
+  /** réponse à un message : Jarvis juge qu'elle presse (0051) */
+  urgent: boolean;
   created_at: string;
 }
 
@@ -42,7 +44,7 @@ export async function getDrafts(
   if (input.playerIds.length === 0) return [];
   let q = supabase
     .from("jarvis_drafts")
-    .select("id, kind, player_id, review_id, period, body, alt_body, channel, reason, status, created_at")
+    .select("id, kind, player_id, review_id, period, body, alt_body, channel, reason, status, urgent, created_at")
     .in("player_id", input.playerIds)
     .in("kind", input.kinds)
     .order("created_at", { ascending: false })

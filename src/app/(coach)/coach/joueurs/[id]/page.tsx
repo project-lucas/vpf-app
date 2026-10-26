@@ -368,7 +368,8 @@ export default async function PlayerDetailPage({
   });
 
   // ---- « Sa semaine » : pour chaque jour, les créneaux du planning (pointés
-  //      ou non) et les séances du programme, cliquables sur la fiche
+  //      ou non) — ce que le joueur valide. Les séances du programme ne s'y
+  //      mêlent pas : elles vivent dans l'onglet Programme.
   const weekDetail: DayDetail[] = dayBreakdown.map((d) => {
     const events = weekEvents
       .filter((e) => e.weekday === d.day)
@@ -389,21 +390,7 @@ export default async function PlayerDetailPage({
           },
         };
       });
-    const sessions = allAssignments
-      .filter((a) => a.weekday === d.day && !a.removed_at)
-      .map((a): DayItem => ({
-        label: a.session.name,
-        when: "Séance du programme",
-        status:
-          a.completion?.status === "done"
-            ? "done"
-            : a.completion?.status === "not_done"
-              ? "not_done"
-              : d.day < todayWeekday
-                ? "not_done"
-                : "todo",
-      }));
-    return { ...d, items: [...events, ...sessions] };
+    return { ...d, items: events };
   });
 
   // ---- séances suggérées : poste du joueur + douleurs des 3 derniers bilans
@@ -611,6 +598,7 @@ export default async function PlayerDetailPage({
                 <div className="min-w-0">
                   <ConversationPanel
                     staff
+                    moderator={isAdminViewer}
                     playerId={id}
                     currentUserId={user?.id ?? ""}
                     channels={conversationChannels}
