@@ -6,9 +6,7 @@ import { EVENT_TYPE_LABELS } from "@/lib/constants";
 import { canUseHygiene, toOffer } from "@/lib/offers";
 import {
   alreadySent,
-  matchWeekendBody,
-  postSystemMessage,
-  reviewReminderBody,
+  sendReminderPush,
 } from "@/lib/automations";
 import {
   MATCH_ASK_HOUR,
@@ -174,11 +172,14 @@ export async function GET(request: NextRequest) {
       );
     const alreadyDone = new Set((doneReviews ?? []).map((r) => r.player_id));
     const refKey = `review:${weekStart}`;
-    // tous les joueurs disponibles dont on attend le bilan (même règle que la
-    // porte), pas seulement ceux qui ont le push : le message dans le fil est
-    // le rappel, le push n'est que son écho
+    // joueurs dont on attend le bilan (même règle que la porte) ET qui ont
+    // activé les notifications : depuis le 05/11/2026 le rappel est un push
+    // seul — plus de message dans le fil, la porte bloquante fait le reste
     const targets = players.filter(
-      (p) => !alreadyDone.has(p.id) && reviewExpectedFor(p.createdDate, weekStart, now.date)
+      (p) =>
+        p.notificationsEnabled &&
+        !alreadyDone.has(p.id) &&
+        reviewExpectedFor(p.createdDate, weekStart, now.date)
     );
     const sent = await alreadySent(
       "weekly_review",
@@ -186,19 +187,16 @@ export async function GET(request: NextRequest) {
     );
     for (const player of targets) {
       if (sent.has(`${player.id}|${refKey}`)) continue;
-      const posted = await postSystemMessage({
+      const posted = await sendReminderPush({
         playerId: player.id,
         kind: "weekly_review",
         refKey,
-        body: reviewReminderBody(player.firstName),
-        push: player.notificationsEnabled
-          ? {
-              title: "Ton bilan de la semaine 📝",
-              body: "Bien fait, à améliorer, et comment va ton corps ? 2 minutes suffisent.",
-              url: "/planning",
-              kind: "reminder",
-            }
-          : null,
+        push: {
+          title: "Ton bilan de la semaine 📝",
+          body: "Bien fait, à améliorer, et comment va ton corps ? 2 minutes suffisent.",
+          url: "/planning",
+          kind: "reminder",
+        },
       });
       if (posted) results.reviewReminders++;
     }
@@ -208,7 +206,7 @@ export async function GET(request: NextRequest) {
         actorKind: "system",
         playerId: null,
         action: "auto_review_reminder",
-        summary: `a rappelé le bilan de la semaine à ${results.reviewReminders} joueur${
+        summary: `a rappelé le bilan de la semaine par notification à ${results.reviewReminders} joueur${
           results.reviewReminders > 1 ? "s" : ""
         }`,
       });
@@ -524,10 +522,11 @@ export async function GET(request: NextRequest) {
   }
 
   // -------------------------------------------------------------------------
-  // 7. Feuille de match du week-end (0044) : samedi dès 18h, un message « VPF »
-  //    dans le fil + push aux joueurs attendus qui n'ont ni feuille de match ce
-  //    week-end ni réponse (pas joué, match demain, pas de match). Mêmes
-  //    règles que le pop-up côté joueur (src/lib/player-gates.ts).
+  // 7. Feuille de match du week-end (0044) : samedi dès 18h, un push aux
+  //    joueurs attendus qui n'ont ni feuille de match ce week-end ni réponse
+  //    (pas joué, match demain, pas de match). Mêmes règles que le pop-up côté
+  //    joueur (src/lib/player-gates.ts). Plus de message dans le fil depuis le
+  //    05/11/2026 : le pop-up bloquant et le push suffisent.
   // -------------------------------------------------------------------------
   if (
     now.isoWeekday === 6 &&
@@ -554,26 +553,23 @@ export async function GET(request: NextRequest) {
         ...(answers ?? []).map((a) => a.player_id as string),
       ]);
       const refKey = `weekend:${weekStart}`;
-      const targets = expected.filter((p) => !settled.has(p.id));
+      const targets = expected.filter((p) => p.notificationsEnabled && !settled.has(p.id));
       const sent = await alreadySent(
         "match_weekend",
         targets.map((p) => ({ playerId: p.id, refKey }))
       );
       for (const player of targets) {
         if (sent.has(`${player.id}|${refKey}`)) continue;
-        const posted = await postSystemMessage({
+        const posted = await sendReminderPush({
           playerId: player.id,
           kind: "match_weekend",
           refKey,
-          body: matchWeekendBody(player.firstName),
-          push: player.notificationsEnabled
-            ? {
-                title: "Ta feuille de match 🏀",
-                body: "Tu as joué ce week-end ? Remplis tes stats, une minute suffit.",
-                url: "/planning",
-                kind: "reminder",
-              }
-            : null,
+          push: {
+            title: "Ta feuille de match 🏀",
+            body: "Tu as joué ce week-end ? Remplis tes stats, une minute suffit.",
+            url: "/planning",
+            kind: "reminder",
+          },
         });
         if (posted) results.matchSheetReminders++;
       }
@@ -583,7 +579,7 @@ export async function GET(request: NextRequest) {
           actorKind: "system",
           playerId: null,
           action: "auto_match_reminder",
-          summary: `a demandé leur feuille de match du week-end à ${results.matchSheetReminders} joueur${
+          summary: `a demandé par notification leur feuille de match du week-end à ${results.matchSheetReminders} joueur${
             results.matchSheetReminders > 1 ? "s" : ""
           }`,
         });

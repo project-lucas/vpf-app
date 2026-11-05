@@ -148,6 +148,8 @@ export interface MatchStat {
   twos_outside_made: number;
   free_throws_made: number;
   fouls: number;
+  /** équipe adverse (0052) — null sur les feuilles saisies avant la règle */
+  opponent: string | null;
   created_at: string;
 }
 

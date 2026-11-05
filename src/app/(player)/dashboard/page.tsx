@@ -31,6 +31,8 @@ import { ProgressChart, type ProgressPoint } from "./ProgressChart";
 import { MatchList, type MatchRow } from "./MatchList";
 import { ActivityTrackerCard } from "./ActivityTrackerCard";
 import { GoalsCard } from "./GoalsCard";
+import { ShootingRecap } from "@/components/shooting/ShootingRecap";
+import { summarizeShooting } from "@/lib/shooting-zones";
 import type { EventType, MatchStat, PlayerGoal } from "@/lib/types";
 
 export const metadata = { title: "Dashboard — VPF" };
@@ -118,7 +120,8 @@ export default async function DashboardPage({
 
   const allCompletions = completions ?? [];
   const matchStats = (stats ?? []) as MatchStat[];
-
+  // Récap de toutes les feuilles de match : carte de tirs + moyennes
+  const shooting = summarizeShooting(matchStats);
 
   const avgPoints =
     matchStats.length > 0
@@ -378,6 +381,7 @@ export default async function DashboardPage({
     return {
       id: s.id,
       dateLabel: formatDateFr(s.match_date),
+      opponent: s.opponent,
       isStarter: s.is_starter,
       minutes: s.minutes,
       points: s.points,
@@ -503,6 +507,11 @@ export default async function DashboardPage({
         records={<HonorBoard records={records} />}
         matchs={
           <>
+            {shooting && (
+              <div className="mb-6 border-b-2 border-ink pb-6">
+                <ShootingRecap summary={shooting} />
+              </div>
+            )}
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="ed-value text-lg text-ink">Mes derniers matchs</h2>
               <AddMatchButton records={records} />

@@ -5,6 +5,7 @@ import { addMatchStat } from "@/app/actions/player";
 import { parisNow } from "@/lib/dates";
 import type { MatchRecords, RecordKey } from "@/lib/gamification";
 import { EdButton, EdField, EdInput } from "@/components/editorial/forms";
+import { OpponentInput } from "@/components/match/OpponentInput";
 
 export function MatchStatForm({
   records,
@@ -24,6 +25,8 @@ export function MatchStatForm({
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [isStarter, setIsStarter] = useState(true);
+  // le champ adverse est contrôlé : une nouvelle clé le vide après l'envoi
+  const [resetKey, setResetKey] = useState(0);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -57,6 +60,7 @@ export function MatchStatForm({
       twos_outside_made,
       free_throws_made,
       fouls: num("fouls"),
+      opponent: String(fd.get("opponent") ?? ""),
     };
     const result = await addMatchStat(data);
     setLoading(false);
@@ -85,6 +89,7 @@ export function MatchStatForm({
 
     (e.target as HTMLFormElement).reset?.();
     setIsStarter(true);
+    setResetKey((k) => k + 1);
     onSuccess?.(beaten);
   }
 
@@ -100,6 +105,10 @@ export function MatchStatForm({
           max={parisNow().date}
           defaultValue={initialDate}
         />
+      </EdField>
+
+      <EdField label="Équipe adverse">
+        <OpponentInput key={resetKey} name="opponent" required />
       </EdField>
 
       {/* Titulaire oui / non */}

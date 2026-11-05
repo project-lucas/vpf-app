@@ -6,6 +6,8 @@ import { ArrowDownIcon, ArrowUpIcon, TrophyIcon } from "@/components/icons";
 export interface MatchRow {
   id: string;
   dateLabel: string;
+  /** équipe adverse — null sur les anciennes feuilles */
+  opponent: string | null;
   isStarter: boolean;
   minutes: number;
   points: number;
@@ -30,7 +32,10 @@ export function MatchList({ rows }: { rows: MatchRow[] }) {
           <div key={r.id} className="flex items-center justify-between gap-3 py-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-bold text-ink">{r.dateLabel}</p>
+                <p className="text-sm font-bold text-ink">
+                  {r.opponent ? <>vs {r.opponent}</> : r.dateLabel}
+                </p>
+                {r.opponent && <span className="text-xs text-meta">{r.dateLabel}</span>}
                 {r.isRecord && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-warm/25 px-2 py-0.5 text-[10px] font-bold text-orange">
                     <TrophyIcon size={11} /> Record

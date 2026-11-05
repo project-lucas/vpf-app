@@ -1,0 +1,186 @@
+import { formatDateFr } from "@/lib/dates";
+import {
+  ZONES,
+  ZONE_COLORS,
+  ZONE_ORDER,
+  formatAvg,
+  type ShootingSummary,
+} from "@/lib/shooting-zones";
+import { ShootingCourt, type CourtVariant } from "./ShootingCourt";
+
+/**
+ * Récap de toutes les feuilles de match : la carte de tirs (part des paniers
+ * et points par match, zone par zone), les moyennes par match, puis le
+ * match par match empilé par zone. Même composant côté joueur (thème
+ * éditorial) et côté staff (fiche › Stats) — seul l'habillage change.
+ */
+
+interface Skin {
+  overline: string;
+  title: string;
+  meta: string;
+  statBox: string;
+  statValue: string;
+  statLabel: string;
+  rule: string;
+  you: { possessive: string; subject: string };
+}
+
+const SKINS: Record<CourtVariant, Skin> = {
+  player: {
+    overline: "ed-overline",
+    title: "ed-value text-lg text-ink",
+    meta: "font-body text-xs text-meta",
+    statBox: "rounded-md border-2 border-ink bg-card px-1 py-2.5 text-center",
+    statValue: "ed-value text-[22px] leading-none text-ink",
+    statLabel: "ed-meta mt-1.5 text-[8px] leading-tight text-meta",
+    rule: "border-hair",
+    you: { possessive: "tes", subject: "Ta" },
+  },
+  staff: {
+    overline: "text-[10px] font-bold uppercase tracking-[0.14em] text-navy-400",
+    title: "text-base font-extrabold text-navy-900",
+    meta: "text-xs text-navy-400",
+    statBox: "rounded-xl bg-navy-50 px-1 py-2 text-center",
+    statValue: "text-lg font-extrabold leading-none text-navy-800",
+    statLabel: "mt-1 text-[9px] font-semibold uppercase leading-tight tracking-wide text-navy-400",
+    rule: "border-navy-100",
+    you: { possessive: "ses", subject: "Sa" },
+  },
+};
+
+const BAR_MAX_PX = 88;
+
+function shortDate(iso: string): string {
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+}
+
+export function ShootingRecap({
+  summary,
+  variant = "player",
+}: {
+  summary: ShootingSummary;
+  variant?: CourtVariant;
+}) {
+  const skin = SKINS[variant];
+  const { zones, hotZone } = summary;
+  const span =
+    summary.matches === 1
+      ? `le ${formatDateFr(summary.firstDate)}`
+      : `du ${shortDate(summary.firstDate)} au ${shortDate(summary.lastDate)}`;
+
+  const stats = [
+    { label: "Points", value: formatAvg(summary.pointsPerMatch) },
+    { label: "Minutes", value: formatAvg(summary.minutesPerMatch) },
+    { label: "Fautes", value: formatAvg(summary.foulsPerMatch) },
+  ];
+
+  const maxPoints = Math.max(1, ...summary.perMatch.map((m) => m.points));
+
+  return (
+    <div>
+      {/* ---- Carte de tirs ---- */}
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className={skin.overline}>Carte de tirs</p>
+          <p className={`mt-1 ${skin.title}`}>
+            {summary.matches} match{summary.matches > 1 ? "s" : ""}
+          </p>
+          <p className={`mt-0.5 ${skin.meta}`}>{span}</p>
+        </div>
+        {hotZone && (
+          <p className={`shrink-0 text-right ${skin.meta}`}>
+            {skin.you.subject} zone chaude
+            <br />
+            <span className={skin.title}>{ZONES[hotZone].short}</span>
+          </p>
+        )}
+      </div>
+
+      <div className="mt-3 overflow-hidden rounded-md">
+        <ShootingCourt zones={zones} hotZone={hotZone} variant={variant} />
+      </div>
+      <p className={`mt-2 ${skin.meta}`}>
+        <strong>%</strong> = part de {skin.you.possessive} points ·{" "}
+        <strong>chiffre</strong> = points par match
+      </p>
+
+      {/* ---- Moyennes par match ---- */}
+      <p className={`mt-6 ${skin.overline}`}>Moyenne par match</p>
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
+        {stats.map((s) => (
+          <div key={s.label} className={skin.statBox}>
+            <p className={skin.statValue}>{s.value}</p>
+            <p className={skin.statLabel}>{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* paniers marqués par catégorie, et ce qu'ils rapportent */}
+      <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+        {ZONE_ORDER.map((k) => (
+          <div key={k} className={`relative overflow-hidden ${skin.statBox}`}>
+            <span
+              className="absolute inset-x-0 top-0 h-1"
+              style={{ background: ZONE_COLORS[k] }}
+              aria-hidden
+            />
+            <p className={skin.statValue}>{formatAvg(zones[k].madePerMatch)}</p>
+            <p className={skin.statLabel}>
+              {k === "ft" ? "LF réussis" : `Paniers ${ZONES[k].short.toLowerCase()}`}
+            </p>
+            <p className={`mt-1 text-[10px] font-bold tabular-nums ${skin.meta}`}>
+              = {formatAvg(zones[k].pointsPerMatch)} pts
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* ---- Match par match ---- */}
+      <p className={`mt-6 ${skin.overline}`}>Match par match · points</p>
+      {/* row-reverse : le défilement démarre sur le match le plus récent, à droite */}
+      <div className={`mt-2 flex flex-row-reverse overflow-x-auto border-b pb-1 ${skin.rule}`}>
+        <div className="flex min-w-full items-end gap-1.5 px-0.5">
+          {summary.perMatch.map((m) => {
+            // flex-col-reverse : le premier segment est en bas (la raquette, au pied de la barre)
+            const segments = ZONE_ORDER.map((k) => ({
+              key: k,
+              value: m.byZone[k],
+              color: ZONE_COLORS[k],
+            }));
+            return (
+              <div
+                key={m.id}
+                className="flex min-w-8 max-w-14 flex-1 shrink-0 flex-col items-center"
+                title={`${formatDateFr(m.date)}${m.opponent ? ` vs ${m.opponent}` : ""} : ${m.points} pts — raquette ${m.byZone.paint}, 2 pts ext. ${m.byZone.mid}, 3 pts ${m.byZone.three}, LF ${m.byZone.ft}`}
+              >
+                <span className={`mb-1 font-bold tabular-nums ${skin.meta}`}>{m.points}</span>
+                <div
+                  className="flex w-5 flex-col-reverse overflow-hidden rounded-t-[3px] bg-current/10"
+                  style={{ height: Math.max(2, (m.points / maxPoints) * BAR_MAX_PX) }}
+                >
+                  {segments.map((s) =>
+                    s.value > 0 ? (
+                      <div key={s.key} style={{ flexGrow: s.value, background: s.color }} />
+                    ) : null
+                  )}
+                </div>
+                <span className={`mt-1 text-[10px] tabular-nums ${skin.meta}`}>
+                  {shortDate(m.date)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+        {ZONE_ORDER.map((k) => (
+          <span key={k} className={`inline-flex items-center gap-1.5 ${skin.meta}`}>
+            <span className="size-2.5 rounded-[2px]" style={{ background: ZONE_COLORS[k] }} aria-hidden />
+            {ZONES[k].short}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -14,6 +14,7 @@ import {
   REVIEW_HEALTH_NOTE_MAX_LENGTH,
 } from "@/lib/constants";
 import { MATCH_WEEKEND_ANSWERS, type MatchWeekendAnswer } from "@/lib/player-gates";
+import { OPPONENT_MIN_LENGTH, canonicalOpponent } from "@/lib/clubs-idf";
 import type { ActionResult, CheckinQuestion, ReviewHealthStatus } from "@/lib/types";
 
 /** Saisie d'une feuille de match — immuable ensuite (aucune modification/suppression). */
@@ -26,6 +27,8 @@ export async function addMatchStat(data: {
   twos_outside_made: number;
   free_throws_made: number;
   fouls: number;
+  /** équipe adverse — obligatoire depuis 0052 */
+  opponent: string;
 }): Promise<ActionResult> {
   const supabase = await createClient();
   const user = await getCachedUser();
@@ -45,6 +48,11 @@ export async function addMatchStat(data: {
     data.minutes > 60
   ) {
     return { ok: false, error: "Valeurs invalides." };
+  }
+  // équipe adverse : ramenée au nom officiel du club quand il est reconnu
+  const opponent = canonicalOpponent(String(data.opponent ?? ""));
+  if (opponent.length < OPPONENT_MIN_LENGTH) {
+    return { ok: false, error: "Indique l'équipe que tu as affrontée." };
   }
   // un match ne se joue pas dans le futur (il fausserait records et courbe)
   if (data.match_date > parisNow().date) {
@@ -70,12 +78,32 @@ export async function addMatchStat(data: {
     twos_outside_made: data.twos_outside_made,
     free_throws_made: data.free_throws_made,
     fouls: data.fouls,
+    opponent,
   });
   if (error) return { ok: false, error: "Enregistrement impossible." };
   revalidatePath("/dashboard");
   // la feuille de match se saisit aussi depuis le planning (pastille + rappel week-end)
   revalidatePath("/planning");
   return { ok: true };
+}
+
+/**
+ * Équipes déjà affrontées par le joueur connecté (les plus récentes d'abord,
+ * sans doublon) : proposées en tête des suggestions de la feuille de match.
+ */
+export async function getMyRecentOpponents(): Promise<string[]> {
+  const supabase = await createClient();
+  const user = await getCachedUser();
+  if (!user) return [];
+  const { data } = await supabase
+    .from("match_stats")
+    .select("opponent")
+    .eq("player_id", user.id)
+    .not("opponent", "is", null)
+    .order("match_date", { ascending: false })
+    .limit(40);
+  const names = (data ?? []).map((r) => String(r.opponent));
+  return [...new Set(names)].slice(0, 12);
 }
 
 /** Le joueur édite son propre profil basket (catégorie, poste, club, objectif). */

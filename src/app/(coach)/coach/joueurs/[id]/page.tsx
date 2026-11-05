@@ -17,6 +17,8 @@ import {
 import { computeBadges, computeXp, levelTitle, longestRun } from "@/lib/gamification";
 import { HabitCard } from "@/components/habits/HabitCard";
 import { PlayerRadar } from "@/app/(player)/dashboard/PlayerRadar";
+import { ShootingRecap } from "@/components/shooting/ShootingRecap";
+import { summarizeShooting } from "@/lib/shooting-zones";
 import { HeartPulse, History, ListChecks, MessageCircle, Star, Target, Zap } from "lucide-react";
 import {
   AVAILABILITY_LABELS,
@@ -284,6 +286,7 @@ export default async function PlayerDetailPage({
     .filter((a) => a.session);
 
   const matchStats = (stats ?? []) as MatchStat[];
+  const shooting = summarizeShooting(matchStats);
   const avgPoints =
     matchStats.length > 0 ? matchStats.reduce((s, m) => s + m.points, 0) / matchStats.length : null;
   const avgMinutes =
@@ -1049,6 +1052,13 @@ export default async function PlayerDetailPage({
                   )}
                 </Card>
 
+                {/* Carte de tirs : la moyenne de toutes ses feuilles de match */}
+                {shooting && (
+                  <Card>
+                    <ShootingRecap summary={shooting} variant="staff" />
+                  </Card>
+                )}
+
                 {/* Radar : profil du joueur sur ses matchs (même vue que côté joueur) */}
                 {matchStats.length > 0 && (
                   <Card>
@@ -1100,6 +1110,9 @@ export default async function PlayerDetailPage({
                             <div className="flex items-center justify-between gap-2">
                               <p className="text-sm font-semibold text-navy-800">
                                 {formatDateFr(s.match_date)}
+                                {s.opponent && (
+                                  <span className="font-normal text-navy-500"> · vs {s.opponent}</span>
+                                )}
                                 <Badge
                                   tone={s.is_starter ? "navy" : "neutral"}
                                   className="ml-1.5 align-middle"

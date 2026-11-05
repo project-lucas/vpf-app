@@ -87,15 +87,30 @@ export async function alreadySent(
   return new Set((data ?? []).map((r) => `${r.user_id}|${r.ref_key}`));
 }
 
-// Les textes parlent à la première personne : ils partent au nom du référent.
-export function reviewReminderBody(firstName: string): string {
-  const prenom = firstName.trim() || "toi";
-  return `Salut ${prenom} ! C'est l'heure du bilan de la semaine 📝 Ouvre l'app : ce que tu as bien fait, ce que tu veux améliorer, et comment va ton corps. Deux minutes, et je te réponds.`;
-}
-
-export function matchWeekendBody(firstName: string): string {
-  const prenom = firstName.trim() || "toi";
-  return `Salut ${prenom} ! C'est le week-end : si tu as joué, remplis ta feuille de match dans l'app (minutes, tirs, lancers francs), ça nourrit tes records et ton suivi 🏀 Match demain ou pas de match ? Dis-le-moi dans l'app, c'est un tap.`;
+/**
+ * Rappel par push SEUL, sans message dans le fil (depuis le 05/11/2026 pour le
+ * bilan du dimanche et la feuille de match du week-end : le joueur a déjà la
+ * porte bloquante dans l'app, un message en plus encombrait ses discussions).
+ * Même idempotence que `postSystemMessage` : la clé est posée dans
+ * `notification_log` avant l'envoi, un push ne part qu'une fois par occurrence.
+ */
+export async function sendReminderPush(input: {
+  playerId: string;
+  kind: string;
+  refKey: string;
+  push: PushPayload;
+}): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data: logged } = await admin
+    .from("notification_log")
+    .upsert(
+      { user_id: input.playerId, kind: input.kind, ref_key: input.refKey },
+      { onConflict: "user_id,kind,ref_key", ignoreDuplicates: true }
+    )
+    .select("id");
+  if (!logged || logged.length === 0) return false;
+  await sendPushToUser(input.playerId, input.push);
+  return true;
 }
 
 /**
