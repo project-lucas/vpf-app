@@ -37,17 +37,38 @@ function parseNavCookie(value: string | undefined, userId: string): NavState | n
   return { role };
 }
 
+// Cookie de session du projet Supabase COURANT : `sb-<ref>-auth-token`,
+// éventuellement découpé en `.0`, `.1`… Seul celui-là compte.
+// Depuis la bascule vers le nouveau projet (12/11/2026), des téléphones
+// gardent le cookie de l'ANCIEN projet : supabase-js ne le connaît pas, ne le
+// purge donc jamais, et le compter comme « session encore là » laissait ces
+// comptes sur des pages vides, sans jamais les renvoyer à la connexion.
+const SUPABASE_REF = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0];
+const CURRENT_SESSION_COOKIE = new RegExp(
+  `^sb-${SUPABASE_REF.replace(/[^a-z0-9]/gi, "")}-auth-token(\\.\\d+)?$`
+);
+const ANY_SESSION_COOKIE = /^sb-.+-auth-token(\.\d+)?$/;
+
 /**
- * Vrai si la requête porte encore un cookie de session Supabase
- * (`sb-<projet>-auth-token`, éventuellement découpé en `.0`, `.1`…).
+ * Vrai si la requête porte encore le cookie de session du projet courant.
  *
  * Sert à distinguer « cet appareil n'est pas connecté » de « la session est
  * là mais on n'a pas réussi à la vérifier à l'instant ». supabase-js purge
- * lui-même ces cookies quand le jeton de rafraîchissement est réellement
- * invalide : leur présence signifie que la session est encore bonne.
+ * lui-même ce cookie quand le jeton de rafraîchissement est réellement
+ * invalide : sa présence signifie que la session est encore bonne.
  */
 function hasSessionCookie(request: NextRequest): boolean {
-  return request.cookies.getAll().some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
+  return request.cookies.getAll().some((c) => CURRENT_SESSION_COOKIE.test(c.name));
+}
+
+/** Efface les cookies de session d'un ANCIEN projet Supabase (morts pour de bon). */
+function clearStaleSessionCookies(request: NextRequest, res: NextResponse): NextResponse {
+  request.cookies.getAll().forEach((c) => {
+    if (ANY_SESSION_COOKIE.test(c.name) && !CURRENT_SESSION_COOKIE.test(c.name)) {
+      res.cookies.delete(c.name);
+    }
+  });
+  return res;
 }
 
 export async function middleware(request: NextRequest) {
@@ -103,7 +124,7 @@ export async function middleware(request: NextRequest) {
   if (path === "/nouveau-mot-de-passe") return user ? response : redirect("/login");
 
   if (!user) {
-    if (isPublic) return response;
+    if (isPublic) return clearStaleSessionCookies(request, response);
     // Jeton non vérifiable alors que les cookies de session sont toujours là :
     // c'est un incident passager (Supabase injoignable, rafraîchissement du
     // jeton en échec), pas une déconnexion. Renvoyer au login ferait retaper
@@ -111,7 +132,9 @@ export async function middleware(request: NextRequest) {
     // passer, la session reste intacte et la navigation suivante repart bien.
     // Une session réellement expirée voit ses cookies purgés par supabase-js :
     // on tombe alors dans le cas ci-dessous.
-    return hasSessionCookie(request) ? response : redirect("/login");
+    return hasSessionCookie(request)
+      ? response
+      : clearStaleSessionCookies(request, redirect("/login"));
   }
 
   const cached = parseNavCookie(request.cookies.get(NAV_COOKIE)?.value, user.id);
