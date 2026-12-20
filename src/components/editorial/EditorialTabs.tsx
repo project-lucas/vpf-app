@@ -35,7 +35,7 @@ export function EditorialTabs({
             type="button"
             aria-selected={isActive}
             onClick={() => onChange(tab.key)}
-            className={`ed-value flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[17px] transition-colors ${
+            className={`ed-value flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-[17px] max-[350px]:text-[15px] transition-colors ${
               isActive ? "bg-ink text-white" : "text-meta"
             }`}
           >

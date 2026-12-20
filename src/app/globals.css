@@ -993,9 +993,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .jeu-fete { animation: jeu-fete-fond 0.25s ease-out; }
 .jeu-fete-illu { animation: jeu-fete-illu 0.75s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+@media (max-height: 660px) { .jeu-fete-illu { zoom: 0.62; } }
 .jeu-fete-texte { animation: jeu-fete-texte 0.45s 0.35s ease-out both; }
 .jeu-rayons {
-  position: absolute;
+  position: fixed; /* plus grand que l'écran : il ne doit pas faire défiler la fête */
   left: 50%;
   top: 38%;
   width: 150vmax;

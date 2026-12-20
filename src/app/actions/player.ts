@@ -16,7 +16,18 @@ import {
 } from "@/lib/constants";
 import { MATCH_WEEKEND_ANSWERS, type MatchWeekendAnswer } from "@/lib/player-gates";
 import { isLevel, toLevel, type Level } from "@/lib/levels";
+import { atteint, EPREUVES_MATCH, valeurMatch } from "@/lib/jeu/challenges";
+import { calculerEtat, getActes } from "@/lib/jeu/etat";
+import { getRecordsVpf } from "@/lib/jeu/records";
 import type { ActionResult, CheckinQuestion, ReviewHealthStatus } from "@/lib/types";
+
+/** Ce qu'une feuille de match a fait tomber, pour le fêter à l'écran. */
+export interface ExploitsMatch {
+  /** challenge du mois validé par CE match */
+  challenge: { titre: string; illu: string; xp: number; valeur: number; cible: number; unit: string } | null;
+  /** marques du centre battues */
+  recordsVpf: { label: string; unit: string; valeur: number }[];
+}
 
 /** Saisie d'une feuille de match — immuable ensuite (aucune modification/suppression). */
 export async function addMatchStat(data: {
@@ -30,7 +41,7 @@ export async function addMatchStat(data: {
   fouls: number;
   /** niveau de l'équipe affrontée (0053), pré-rempli avec celui du joueur */
   opponent_level: string;
-}): Promise<ActionResult> {
+}): Promise<{ ok: true; exploits: ExploitsMatch } | { ok: false; error: string }> {
   const supabase = await createClient();
   const user = await getCachedUser();
   if (!user) return { ok: false, error: "Session expirée." };
@@ -65,6 +76,34 @@ export async function addMatchStat(data: {
     2 * (data.twos_inside_made + data.twos_outside_made) +
     data.free_throws_made;
 
+  // lus AVANT l'insertion : on compare le match à ce qui existait sans lui
+  const match = { ...data, points };
+  const [actes, records] = await Promise.all([getActes(user.id), getRecordsVpf()]);
+  const gagne = calculerEtat(user.id, actes).challenges.find(
+    ({ challenge: c, reussi }) =>
+      c.metric !== null &&
+      !reussi &&
+      c.month.slice(0, 7) === data.match_date.slice(0, 7) &&
+      atteint(c, valeurMatch(match, c.metric))
+  )?.challenge;
+  const exploits: ExploitsMatch = {
+    challenge: gagne?.metric
+      ? {
+          titre: gagne.title,
+          illu: gagne.illustration,
+          xp: gagne.xp,
+          valeur: valeurMatch(match, gagne.metric),
+          cible: gagne.target,
+          unit: gagne.unit,
+        }
+      : null,
+    recordsVpf: EPREUVES_MATCH.flatMap((e) => {
+      const marque = records.find((r) => r.epreuve === e.slug);
+      const valeur = valeurMatch(match, e.metric);
+      return marque && valeur > marque.valeur ? [{ label: e.label, unit: e.unit, valeur }] : [];
+    }),
+  };
+
   const { error } = await supabase.from("match_stats").insert({
     player_id: user.id,
     match_date: data.match_date,
@@ -81,7 +120,7 @@ export async function addMatchStat(data: {
   });
   if (error) return { ok: false, error: "Enregistrement impossible." };
   revaliderJoueur();
-  return { ok: true };
+  return { ok: true, exploits };
 }
 
 /** Niveau du joueur connecté : pré-remplit le niveau adverse de la feuille de match. */

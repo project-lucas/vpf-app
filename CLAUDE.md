@@ -8,7 +8,7 @@ Toute l'UI, les commentaires et les données sont en **français**. **La base Su
 ## Commandes
 ```bash
 npm run dev          # serveur de dev (port 3000, ou 3001 si occupé — lire la sortie)
-npm run demo         # toute l'app sur une base inventée, en mémoire (port 3100) : essais sans toucher la prod
+npm run demo         # toute l'app sur une base inventée, en mémoire (port 3100) : essais sans toucher la prod, fichiers et vocaux compris
 npm run typecheck    # tsc --noEmit
 npm run lint         # eslint .
 npm run migrate      # applique supabase/migrations/*.sql (idempotent, via DATABASE_URL)

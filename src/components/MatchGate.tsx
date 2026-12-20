@@ -56,9 +56,9 @@ export function MatchGate({ due, onDone }: { due: DueMatch; onDone: () => void }
       <MatchStatForm
         initialDate={today <= due.sunday ? today : due.sunday}
         minDate={due.saturday}
-        onSuccess={(battus) => {
+        onSuccess={(battus, exploits) => {
           onDone();
-          enregistree(battus);
+          enregistree(battus, exploits);
         }}
       />
       {error && (

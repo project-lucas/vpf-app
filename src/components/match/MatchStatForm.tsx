@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { addMatchStat, getMyPlayerLevel } from "@/app/actions/player";
+import { addMatchStat, getMyPlayerLevel, type ExploitsMatch } from "@/app/actions/player";
 import { formatDateFr, parisNow } from "@/lib/dates";
 import { tapFeedback } from "@/lib/feedback";
 import type { MatchRecords, RecordKey } from "@/lib/gamification";
@@ -37,7 +37,7 @@ export function MatchStatForm({
 }: {
   /** records actuels : sert à détecter un record battu à la saisie */
   records?: MatchRecords;
-  onSuccess?: (beaten: RecordKey[]) => void;
+  onSuccess?: (beaten: RecordKey[], exploits: ExploitsMatch) => void;
   /** date pré-remplie (le week-end qui attend sa feuille) */
   initialDate?: string;
   /** date la plus ancienne acceptée (le samedi du week-end) */
@@ -129,7 +129,7 @@ export function MatchStatForm({
     setTirs(ZERO);
     setMinutes("");
     setFouls(0);
-    onSuccess?.(beaten);
+    onSuccess?.(beaten, result.exploits);
   }
 
   return (
@@ -247,11 +247,11 @@ export function MatchStatForm({
             Match du {formatDateFr(date)}. Une fois enregistrée, ta feuille ne se modifie plus.
           </p>
           <div className="mt-3 flex gap-2">
-            <EdButton variant="ghost" className="flex-1 !px-3" disabled={loading} onClick={() => setConfirming(false)}>
+            <EdButton variant="ghost" className="min-w-0 flex-1 !px-2 !text-[19px]" disabled={loading} onClick={() => setConfirming(false)}>
               Corriger
             </EdButton>
-            <EdButton type="submit" variant="red" className="flex-[1.4] !px-3" disabled={loading}>
-              {loading ? "Un instant…" : "J'enregistre"}
+            <EdButton type="submit" variant="red" className="min-w-0 flex-[1.3] !px-2 !text-[19px]" disabled={loading}>
+              {loading ? "Un instant…" : "C'est ça"}
             </EdButton>
           </div>
         </div>

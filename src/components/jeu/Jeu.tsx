@@ -355,12 +355,14 @@ function PleinEcran({ fete, onFin }: { fete: Fete; onFin: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label={`${fete.surtitre} : ${fete.titre}`}
-      className="ed ed-nuit jeu-fete fixed inset-0 z-[68] flex flex-col items-center justify-center rounded-none px-7 text-center"
+      // centré par les marges automatiques du premier et du dernier élément : sur
+      // un petit écran, ce qui dépasse défile au lieu d'être coupé
+      className="ed ed-nuit jeu-fete fixed inset-0 z-[68] flex flex-col items-center overflow-y-auto overscroll-contain rounded-none px-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-center"
       style={{ borderRadius: 0 }}
     >
       <Confetti count={60} />
       <div className="jeu-rayons" aria-hidden />
-      <div className="jeu-fete-illu relative">
+      <div className="jeu-fete-illu relative mt-auto shrink-0">
         {fete.ballon !== undefined ? (
           <Ballon jours={fete.ballon} taille={210} />
         ) : (
@@ -397,7 +399,7 @@ function PleinEcran({ fete, onFin }: { fete: Fete; onFin: () => void }) {
         ref={bouton}
         type="button"
         onClick={onFin}
-        className="ed-btn ed-btn-rouge relative mt-9 w-full max-w-[19rem]"
+        className="ed-btn ed-btn-rouge relative mb-auto mt-9 w-full max-w-[19rem] shrink-0"
       >
         {fete.bouton ?? "Continuer"}
       </button>

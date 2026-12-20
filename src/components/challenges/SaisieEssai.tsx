@@ -104,8 +104,8 @@ export function SaisieEssai({ etat, onFermer }: { etat: EtatChallenge; onFermer:
       <label htmlFor="score-essai" className="mt-5 block text-center text-[14px] font-semibold text-meta">
         Mon score ({c.unit})
       </label>
-      <div className="mt-1.5 flex items-center justify-center gap-3">
-        <SquareIconButton aria-label="Moins" onClick={() => bouger(-pas)} className="!h-14 !w-14">
+      <div className="mt-1.5 flex items-center justify-center gap-2.5">
+        <SquareIconButton aria-label="Moins" onClick={() => bouger(-pas)} className="!h-14 !w-14 shrink-0">
           <Minus size={22} />
         </SquareIconButton>
         <EdInput
@@ -115,9 +115,9 @@ export function SaisieEssai({ etat, onFermer }: { etat: EtatChallenge; onFermer:
           value={score}
           placeholder="0"
           onChange={(e) => setScore(e.target.value.replace(/[^\d.,]/g, "").slice(0, 7))}
-          className="ed-display !h-[76px] !w-[132px] text-center !text-[46px]"
+          className="ed-display !h-[76px] min-w-0 !w-[132px] !shrink text-center !text-[46px]"
         />
-        <SquareIconButton aria-label="Plus" onClick={() => bouger(pas)} className="!h-14 !w-14">
+        <SquareIconButton aria-label="Plus" onClick={() => bouger(pas)} className="!h-14 !w-14 shrink-0">
           <Plus size={22} />
         </SquareIconButton>
       </div>

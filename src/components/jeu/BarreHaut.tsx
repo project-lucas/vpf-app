@@ -53,8 +53,8 @@ export function BarreHaut({ infos, meilleureSerie }: { infos: MenuInfos; meilleu
             <Illu nom={levelIllu(xp.level)} taille={40} priority />
             <span id="jeu-barre-xp" className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-2">
-                <span className="ed-value text-[17px]">Niv. {xp.level}</span>
-                <span className="text-[12px] font-semibold tabular-nums text-meta">
+                <span className="ed-value whitespace-nowrap text-[17px]">Niv. {xp.level}</span>
+                <span className="whitespace-nowrap text-[12px] font-semibold tabular-nums text-meta max-[350px]:hidden">
                   {xp.levelXp}/{xp.levelTarget} XP
                 </span>
               </span>

@@ -1,9 +1,10 @@
-// Un faux Supabase local pour la démo : connexion, base (RLS comprise) et rien
-// d'autre. N'écoute que sur cette machine. Usage : npm run demo
+// Un faux Supabase local pour la démo : connexion, base et fichiers (RLS
+// comprise), rien d'autre. N'écoute que sur cette machine. Usage : npm run demo
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { ouvrirBase } from "./base.mjs";
 import { COMPTES, MOT_DE_PASSE, remplir } from "./donnees.mjs";
+import { stockage } from "./fichiers.mjs";
 import { appeler, executer, lireRelations, Refus } from "./rest.mjs";
 
 export const PORT = 54399;
@@ -49,10 +50,10 @@ export async function demarrer() {
   const serveur = createServer((req, res) => {
     const morceaux = [];
     req.on("data", (d) => morceaux.push(d));
-    req.on("end", () => void traiter(req, res, Buffer.concat(morceaux).toString()));
+    req.on("end", () => void traiter(req, res, Buffer.concat(morceaux)));
   });
 
-  async function traiter(req, res, brut) {
+  async function traiter(req, res, octets) {
     const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
     const entetes = {
       "access-control-allow-origin": req.headers.origin ?? "*",
@@ -68,6 +69,27 @@ export async function demarrer() {
     if (req.method === "OPTIONS") return rendre(204);
     const claims = lire((req.headers.authorization ?? "").replace(/^Bearer /, ""));
 
+    if (url.pathname.startsWith("/storage/v1/")) {
+      const roleFichier = ROLES.has(claims.role) ? claims.role : "anon";
+      const enTantQue = (fn, interne = false) =>
+        db.transaction(async (tx) => {
+          if (interne) return fn(tx);
+          await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [claims.sub ?? ""]);
+          await tx.exec(`set local role ${roleFichier}`);
+          return fn(tx);
+        });
+      try {
+        const r = await stockage(req, url, octets, enTantQue);
+        if (!r.octets) return rendre(r.statut, r.corps);
+        res.writeHead(r.statut, { ...entetes, ...r.entetes });
+        return res.end(r.octets);
+      } catch (e) {
+        console.log(`démo · fichiers · ${req.method} ${decodeURIComponent(url.pathname)} → ${e.code ?? ""} ${e.message}`);
+        return rendre(e.code === "42501" ? 403 : 400, { statusCode: "400", error: e.message, message: e.message });
+      }
+    }
+
+    const brut = octets.toString();
     if (url.pathname.startsWith("/auth/v1/")) {
       const corps = brut ? JSON.parse(brut) : {};
       if (url.pathname.endsWith("/token")) {

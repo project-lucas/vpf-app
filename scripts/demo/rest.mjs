@@ -214,7 +214,9 @@ export async function executer(tx, rel, { methode, table, params, corps, prefere
 
   const retour = params.get("select") && arbre.every((n) => n.col && n.col !== "*")
     ? arbre.map((n) => id(n.col)).join(", ")
-    : "*";
+    : methode === "POST"
+      ? "*"
+      : "x.*";
   const finir = async (sql) => {
     if (rend) {
       const j = ligneJson(rel, table, "t", arbre, exige);
@@ -247,12 +249,13 @@ export async function executer(tx, rel, { methode, table, params, corps, prefere
   const ou = filtrer(params, "x", arbre);
   if (ou.length === 0) throw new Refus(400, "21000", "filtre obligatoire");
   if (methode === "PATCH") {
-    const maj = Object.keys(corps).map((c) => `${id(c)} = v.${id(c)}`).join(", ");
+    // les valeurs portent un autre nom que les colonnes : sans cela, « returning
+    // user_id » ne saurait pas de quelle table on parle
+    const cols = Object.keys(corps);
+    const maj = cols.map((c) => `${id(c)} = v.${id(`v_${c}`)}`).join(", ");
+    const valeurs = cols.map((c) => `${id(c)} as ${id(`v_${c}`)}`).join(", ");
     return finir(
-      `update public.${id(table)} x set ${maj} from jsonb_populate_record(null::public.${id(table)}, ${lit(JSON.stringify(corps))}::jsonb) v where ${ou.join(" and ")}`.replace(
-        " returning *",
-        ""
-      )
+      `update public.${id(table)} x set ${maj} from (select ${valeurs} from jsonb_populate_record(null::public.${id(table)}, ${lit(JSON.stringify(corps))}::jsonb)) v where ${ou.join(" and ")}`
     );
   }
   return finir(`delete from public.${id(table)} x where ${ou.join(" and ")}`);
