@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { levelIllu, levelTitle } from "@/lib/gamification";
 import { Illu } from "./Illu";
 import { Ballon } from "./Ballon";
@@ -19,10 +18,7 @@ export function BarreHaut({ infos, meilleureSerie }: { infos: MenuInfos; meilleu
   const { xp, serie, serieFaite } = useJeu();
   const [menu, setMenu] = useState(false);
   const [fenetreSerie, setFenetreSerie] = useState(false);
-  const pathname = usePathname();
   const pastille = infos.annoncesNonLues > 0;
-  // une discussion ouverte prend tout l'écran : pas de barre
-  if (pathname.startsWith("/messages/")) return null;
 
   return (
     <>

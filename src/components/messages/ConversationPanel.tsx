@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import { getConversationMessages, getUnreadChannels } from "@/app/actions/messages";
 import { Illu } from "@/components/jeu/Illu";
-import { FIL_JOUEUR, heureListe } from "./fils";
+import { heureListe, illuDuFil } from "./fils";
 import { MessageThread } from "./MessageThread";
 import type { ConversationChannel, ConversationMessageWithSender } from "@/lib/types";
 
@@ -190,7 +190,7 @@ export function ConversationPanel({
                     isActive ? "@lg:bg-[#f0f2f5]" : ""
                   }`}
                 >
-                  <Illu nom={FIL_JOUEUR[c.kind].illu} taille={46} />
+                  <Illu nom={illuDuFil(c)} taille={46} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className={`truncate text-[15.5px] text-[#111b21] ${hasDot ? "font-bold" : "font-normal"}`}>
@@ -235,7 +235,7 @@ export function ConversationPanel({
             >
               <ArrowLeft size={20} />
             </button>
-            <Illu nom={FIL_JOUEUR[active.kind].illu} taille={40} />
+            <Illu nom={illuDuFil(active)} taille={40} />
             <span className="min-w-0">
               <span className="block truncate text-[16px] font-medium text-[#111b21]">{active.label}</span>
               <span className="block truncate text-[12.5px] text-[#667781]">{active.members}</span>

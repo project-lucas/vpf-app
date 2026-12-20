@@ -1,20 +1,39 @@
 import { CHANNEL_NAMES, type ChannelKind } from "@/lib/channels";
 import type { ConversationChannel } from "@/lib/types";
 
-/** Les fils : une illustration (la même pour le joueur, le staff et les parents) et, côté joueur, des mots qui lui parlent. */
-export const FIL_JOUEUR: Record<ChannelKind, { illu: string; sous: string }> = {
-  global: { illu: "equipe", sous: "Toi, tes parents et tout le staff" },
-  referent: { illu: "referent", sous: "Ton référent : école et mental" },
-  technique: { illu: "technique", sous: "Ton coach technique" },
-  physique: { illu: "physique", sous: "Ton coach physique" },
-  parents: { illu: "parents", sous: "Les parents et le staff" },
-  legacy: { illu: "parchemin", sous: "Archive, en lecture seule" },
-};
+type Fil = Pick<ConversationChannel, "kind" | "label" | "prepa">;
 
-/** « Technique · Karim » → le nom du fil, et celui de la personne à part. */
-export function nomDuFil(c: Pick<ConversationChannel, "kind" | "label">): { nom: string; qui: string | null } {
-  const [, qui] = c.label.split(" · ");
-  return { nom: CHANNEL_NAMES[c.kind], qui: qui ?? null };
+/** L'illustration de chaque fil, la même pour le joueur, le staff et les parents. */
+const ILLU: Record<ChannelKind, string> = {
+  global: "equipe",
+  referent: "fil-referent",
+  technique: "technique",
+  physique: "physique",
+  parents: "parents",
+  legacy: "parchemin",
+};
+export const illuDuFil = (f: Pick<ConversationChannel, "kind" | "prepa">): string =>
+  f.prepa ? "fil-prepa" : ILLU[f.kind];
+
+/** À quoi sert ce fil, dit au joueur. */
+const SOUS: Record<ChannelKind, string> = {
+  global: "toi, tes parents et tout le staff",
+  referent: "école, mental, tout ce qui te concerne",
+  technique: "tes séances basket",
+  physique: "ta prépa physique",
+  parents: "les parents et le staff",
+  legacy: "archive, en lecture seule",
+};
+export const sousDuFil = (f: Fil): string => (f.prepa ? "tes séances" : SOUS[f.kind]);
+
+/**
+ * Côté joueur, une discussion porte le prénom de la personne, et son rôle à
+ * côté : « Lucas », « Référent ». Le fil commun s'appelle « Équipe ».
+ */
+export function nomDuFil(f: Fil): { nom: string; role: string | null } {
+  if (f.kind === "global") return { nom: "Équipe", role: null };
+  const [role, qui] = f.label.split(" · ");
+  return qui ? { nom: qui, role } : { nom: CHANNEL_NAMES[f.kind], role: null };
 }
 
 /** « 14:32 » aujourd'hui, « Hier », sinon « 13/10 » (heure de Paris). */

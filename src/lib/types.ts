@@ -432,6 +432,8 @@ export interface ConversationChannel {
   ownerId: string | null;
   /** « Global », « Technique · Karim », « Référent · Lucas »… */
   label: string;
+  /** un seul coach tient la technique et le physique : c'est son fil */
+  prepa: boolean;
   /** qui est dans le fil, en une ligne */
   members: string;
   canWrite: boolean;

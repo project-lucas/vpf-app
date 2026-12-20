@@ -11,7 +11,7 @@ import {
   hasFamilyUnread,
   hasStaffUnread,
 } from "@/lib/conversations";
-import { CHANNEL_NAMES, onChannel, parseChannelId, type ChannelRef } from "@/lib/channels";
+import { CHANNEL_NAMES, channelName, onChannel, parseChannelId, type ChannelRef } from "@/lib/channels";
 import { getParentChild } from "@/lib/parent-data";
 import { getNavRole } from "@/lib/auth";
 import { sendPushToUser, type PushPayload } from "@/lib/push";
@@ -358,7 +358,7 @@ export async function sendConversationMessage(
         title: staffIds.has(recipientId)
           ? `${senderName} · ${fil} · ${playerName}`
           : recipientId === playerId
-            ? `${senderName} · ${fil} 💬`
+            ? `${senderName} · ${ref.kind === "global" ? "Équipe" : channelName(ref.kind, holders)} 💬`
             : `${senderName} · ${fil === "Parents" ? `parents de ${playerName}` : fil}`,
         // un vocal ou une photo n'a pas de texte : on annonce sa nature
         body: messagePreview({ body: clean, attachment_kind: file?.kind ?? null }),

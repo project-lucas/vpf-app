@@ -10,6 +10,7 @@ import {
   onChannel,
   parseChannelId,
   refOfRow,
+  unSeulPreparateur,
   type ChannelKind,
   type ChannelRef,
 } from "./channels";
@@ -199,6 +200,8 @@ export async function getConversationChannels(
     return null;
   };
 
+  // « Physique et technique » ne se dit qu'au joueur : le staff garde le nom du rôle
+  const duJoueur = viewer === "player" ? holders : null;
   return refs
     .map((ref, i) => {
       const holder = holderOf(ref);
@@ -206,7 +209,8 @@ export async function getConversationChannels(
         id: channelId(ref),
         kind: ref.kind,
         ownerId: ref.ownerId,
-        label: channelLabel(ref.kind, holder ? (names.get(holder) ?? null) : null),
+        label: channelLabel(ref.kind, holder ? (names.get(holder) ?? null) : null, duJoueur),
+        prepa: (ref.kind === "technique" || ref.kind === "physique") && unSeulPreparateur(duJoueur),
         members: CHANNEL_MEMBERS[ref.kind],
         canWrite: ref.kind !== "legacy",
         hasUnread: states[i].hasUnread,

@@ -86,7 +86,25 @@ export function onChannel<Q>(query: Q, ref: ChannelRef): Q {
   return (ref.kind === "legacy" && ref.ownerId ? q.eq("channel_admin_id", ref.ownerId) : q) as unknown as Q;
 }
 
+/** Les coachs technique et physique d'un joueur (ids), tels que les groupes les donnent. */
+type Titulaires = { technique: string | null; physique: string | null } | null | undefined;
+
+/**
+ * Un seul des deux rôles est tenu : ce coach fait la technique ET le physique.
+ * Le joueur n'a alors qu'un fil avec lui, « Physique et technique ». Nommer un
+ * deuxième coach rend à chacun le sien.
+ */
+export const unSeulPreparateur = (h: Titulaires): boolean =>
+  Boolean(h) && Boolean(h!.technique) !== Boolean(h!.physique);
+
+/** Le nom d'un fil, en tenant compte d'un préparateur unique. */
+export function channelName(kind: ChannelKind, h?: Titulaires): string {
+  return (kind === "technique" || kind === "physique") && unSeulPreparateur(h)
+    ? "Physique et technique"
+    : CHANNEL_NAMES[kind];
+}
+
 /** Nom affiché : « Technique · Karim », « Référent · Lucas », « Global ». */
-export function channelLabel(kind: ChannelKind, holderName: string | null): string {
-  return holderName ? `${CHANNEL_NAMES[kind]} · ${holderName}` : CHANNEL_NAMES[kind];
+export function channelLabel(kind: ChannelKind, holderName: string | null, h?: Titulaires): string {
+  return holderName ? `${channelName(kind, h)} · ${holderName}` : channelName(kind, h);
 }

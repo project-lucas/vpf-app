@@ -8,9 +8,9 @@ const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 export const COMPTES = [
   { id: uid(1), email: "joueur@demo.test", role: "player", prenom: "Noah", nom: "Diallo" },
-  { id: uid(2), email: "coach@demo.test", role: "admin", prenom: "Maxime", nom: "Renard" },
-  { id: uid(3), email: "technique@demo.test", role: "coach", prenom: "Karim", nom: "Belaïd" },
-  { id: uid(4), email: "physique@demo.test", role: "coach", prenom: "David", nom: "Costa" },
+  { id: uid(2), email: "coach@demo.test", role: "admin", prenom: "Lucas", nom: "Renard" },
+  // un seul préparateur : il tient la technique et le physique
+  { id: uid(3), email: "prepa@demo.test", role: "coach", prenom: "Maxime", nom: "Costa" },
   { id: uid(5), email: "parent@demo.test", role: "parent", prenom: "Awa", nom: "Diallo" },
   { id: uid(11), email: "j1@demo.test", role: "player", prenom: "Sacha", nom: "Morel" },
   { id: uid(12), email: "j2@demo.test", role: "player", prenom: "Inès", nom: "Kaya" },
@@ -19,7 +19,7 @@ export const COMPTES = [
   { id: uid(15), email: "nouveau@demo.test", role: "player", prenom: "Lina", nom: "Perrin" },
   { id: uid(16), email: "inscription@demo.test", role: "player", prenom: "", nom: "" },
 ];
-const [NOAH, ADMIN, TECH, PHYS, PARENT, SACHA, INES, THEO, MOUSSA, LINA, ARRIVANT] = COMPTES.map((c) => c.id);
+const [NOAH, ADMIN, PREPA, PARENT, SACHA, INES, THEO, MOUSSA, LINA, ARRIVANT] = COMPTES.map((c) => c.id);
 
 // --- dates (Paris) et hasard reproductible -----------------------------------
 const AUJ = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
@@ -64,8 +64,7 @@ export async function remplir(db) {
   const groupe = uid(90);
   await ins("groups", [{ id: groupe, name: "Groupe Nord", position: 1, created_at: a(plus(AUJ, -90), "08:00") }]);
   await ins("group_staff", [
-    { group_id: groupe, profile_id: TECH, role: "technique", created_at: a(plus(AUJ, -90), "08:00") },
-    { group_id: groupe, profile_id: PHYS, role: "physique", created_at: a(plus(AUJ, -90), "08:00") },
+    { group_id: groupe, profile_id: PREPA, role: "technique", created_at: a(plus(AUJ, -90), "08:00") },
   ]);
   const joueur = (id, position, category, club, level, plusDe = {}) => ({
     id, coach_id: ADMIN, position, category, club, level, season_goal: "", status: "active", onboarding_completed: true,
@@ -198,22 +197,23 @@ export async function remplir(db) {
   const msg = (d, h, channel, sender_id, body, systeme = false) => ({ id: uid((n += 1)), player_id: NOAH, sender_id, body, channel, is_system: systeme, created_at: a(plus(AUJ, -d), h) });
   await ins("conversation_messages", [
     msg(9, "16:02", "technique", NOAH, "Coach, j'ai fait mes 100 lancers : 71 réussis. Je bloque à droite."),
-    msg(9, "17:10", "technique", TECH, "Bien joué, +6 sur la semaine dernière. Regarde ton coude à droite : il s'ouvre quand tu es fatigué."),
+    msg(9, "17:10", "technique", PREPA, "Bien joué, +6 sur la semaine dernière. Regarde ton coude à droite : il s'ouvre quand tu es fatigué."),
     msg(2, "12:30", "technique", NOAH, "Ok je filme ma prochaine séance"),
-    msg(1, "13:02", "technique", TECH, "Parfait. Envoie-la-moi ici dès que c'est fait."),
-    msg(1, "13:03", "technique", TECH, "Et pense à garder le coude sous le ballon jusqu'à la fin du geste."),
+    msg(1, "13:02", "technique", PREPA, "Parfait. Envoie-la-moi ici dès que c'est fait."),
+    msg(1, "13:03", "technique", PREPA, "Et pense à garder le coude sous le ballon jusqu'à la fin du geste."),
     msg(6, "09:00", "global", ADMIN, "Salut Noah ! Super match samedi, 23 points contre une R2. Continue comme ça."),
     msg(6, "10:15", "global", PARENT, "Merci coach, il était très content en rentrant."),
     msg(6, "18:40", "global", NOAH, "Merci ! On remet ça samedi"),
     msg(3, "18:05", "referent", ADMIN, "Comment se passe ta semaine de contrôles ?"),
     msg(3, "19:20", "referent", NOAH, "Bien, j'ai eu 15 en maths"),
-    msg(12, "15:00", "physique", PHYS, "Cette semaine on ajoute du gainage, la vidéo est dans ton programme."),
+    msg(1, "18:10", "referent", ADMIN, "Bravo pour ton 15 ! On garde ce rythme jusqu'aux vacances. Tu te sens comment avant le match ?"),
+    msg(12, "15:00", "technique", PREPA, "Cette semaine on ajoute du gainage, la vidéo est dans ton programme."),
   ]);
   const lu = (channel, d, h = "20:00") => ({ player_id: NOAH, user_id: NOAH, channel, last_read_at: a(plus(AUJ, -d), h) });
-  await ins("conversation_reads", [lu("global", 5), lu("referent", 3), lu("physique", 11), lu("technique", 2)]);
+  await ins("conversation_reads", [lu("global", 5), lu("referent", 3), lu("technique", 2)]);
   await ins("announcements", [
     { id: uid((n += 1)), author_id: ADMIN, audience: "all", title: "Stage de Noël", body: "Le stage a lieu du 27 au 29 décembre au gymnase de Meaux.\n\nDeux groupes : matin technique, après-midi jeu. Réponds dans ton fil Global si tu viens.", created_at: a(plus(AUJ, -1), "10:00") },
-    { id: uid((n += 1)), author_id: PHYS, audience: "all", title: "Nouvelle routine cheville", body: "Cinq minutes, sans matériel, à faire avant chaque entraînement. Elle est dans ton programme.", created_at: a(plus(AUJ, -11), "10:00") },
+    { id: uid((n += 1)), author_id: PREPA, audience: "all", title: "Nouvelle routine cheville", body: "Cinq minutes, sans matériel, à faire avant chaque entraînement. Elle est dans ton programme.", created_at: a(plus(AUJ, -11), "10:00") },
   ]);
   await ins("announcement_reads", [{ announcement_id: uid(n), user_id: NOAH, read_at: a(plus(AUJ, -10), "10:00") }]);
 
