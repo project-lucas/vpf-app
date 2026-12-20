@@ -503,10 +503,10 @@ function ActionDuMoment({
         <button
           type="button"
           onClick={(e) => onCocher(e.currentTarget)}
-          className="ed-btn ed-btn-rouge flex-1"
+          className="ed-btn ed-btn-rouge flex-1 whitespace-nowrap !px-4"
         >
           C&apos;est fait
-          <span className="text-[17px] text-white/85">+{XP_VALUES.eventDone} XP</span>
+          <span className="text-[17px] text-white/85">+{XP_VALUES.eventDone}</span>
         </button>
         {seances ? (
           <Link href="/seances" className="ed-btn !bg-white/12 !shadow-none">

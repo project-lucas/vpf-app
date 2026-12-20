@@ -1,8 +1,8 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, currentWeekStart, parisNow } from "@/lib/dates";
-import { activeDayStreak } from "@/lib/discipline";
-import { computeXp, longestRun, type XpState } from "@/lib/gamification";
+import { activeDayStreak, bestActiveDayStreak } from "@/lib/discipline";
+import { computeXp, type XpState } from "@/lib/gamification";
 import { canUseHygiene, toOffer } from "@/lib/offers";
 import type { CompletionStatus, EventType, MatchStat, PlayerOffer, SessionPole } from "@/lib/types";
 import { calculerRadar, FENETRE_JOURS, type ActeSeance, type Radar } from "./radar";
@@ -56,6 +56,38 @@ export const getPointages = cache(async (userId: string) =>
   tousLesPointages(await createClient(), userId)
 );
 
+interface SeanceFaite {
+  fait_le: string;
+  weekday: number | null;
+  session_id: string | null;
+  pole: SessionPole | null;
+  categories: string[] | null;
+  duration_minutes: number | null;
+}
+
+/**
+ * Les séances terminées, y compris celles retirées du programme depuis (la RLS
+ * les cache au joueur, d'où la fonction SQL). Tant que la 0057 n'est pas
+ * passée, on se contente des lignes de pointage : l'XP reste juste.
+ */
+async function getSeancesFaites(supabase: Supabase, userId: string): Promise<SeanceFaite[]> {
+  const { data } = await supabase.rpc("seances_faites", { p_player: userId });
+  if (data) return data as SeanceFaite[];
+  const { data: lignes } = await supabase
+    .from("session_completions")
+    .select("updated_at")
+    .eq("player_id", userId)
+    .eq("status", "done");
+  return (lignes ?? []).map((l) => ({
+    fait_le: l.updated_at as string,
+    weekday: null,
+    session_id: null,
+    pole: null,
+    categories: null,
+    duration_minutes: null,
+  }));
+}
+
 export const getActes = cache(async (userId: string) => {
   const supabase = await createClient();
   const now = parisNow();
@@ -63,7 +95,7 @@ export const getActes = cache(async (userId: string) => {
 
   const [
     pointages,
-    { data: seancesRows },
+    seancesFaites,
     { count: habitChecks },
     { count: hygieneTotal },
     { data: matchs },
@@ -80,13 +112,7 @@ export const getActes = cache(async (userId: string) => {
     { data: essais },
   ] = await Promise.all([
     getPointages(userId),
-    supabase
-      .from("session_completions")
-      .select(
-        "updated_at, assignment:session_assignments(weekday, session:library_sessions(id, pole, categories, duration_minutes))"
-      )
-      .eq("player_id", userId)
-      .eq("status", "done"),
+    getSeancesFaites(supabase, userId),
     supabase
       .from("habit_checks")
       .select("habit_id", { count: "exact", head: true })
@@ -133,23 +159,14 @@ export const getActes = cache(async (userId: string) => {
       .eq("player_id", userId),
   ]);
 
-  const seances: (ActeSeance & { weekday: number | null })[] = (seancesRows ?? []).map((r) => {
-    const a = un(r.assignment) as { weekday: number | null; session: unknown } | null;
-    const s = un(a?.session) as {
-      id: string;
-      pole: SessionPole;
-      categories: string[] | null;
-      duration_minutes: number | null;
-    } | null;
-    return {
-      date: parisNow(new Date(r.updated_at as string)).date,
-      weekday: a?.weekday ?? null,
-      sessionId: s?.id ?? null,
-      pole: s?.pole ?? "basket",
-      categories: s?.categories ?? [],
-      duration_minutes: s?.duration_minutes ?? 45,
-    };
-  });
+  const seances: (ActeSeance & { weekday: number | null })[] = seancesFaites.map((s) => ({
+    date: parisNow(new Date(s.fait_le)).date,
+    weekday: s.weekday,
+    sessionId: s.session_id,
+    pole: s.pole ?? "basket",
+    categories: s.categories ?? [],
+    duration_minutes: s.duration_minutes ?? 45,
+  }));
 
   return {
     now,
@@ -265,7 +282,7 @@ export function calculerEtat(userId: string, a: Actes): EtatJeu {
       bonus,
     }),
     serie: activeDayStreak(a.pointages, date),
-    meilleureSerie: longestRun(faits.map((p) => addDays(p.week_start, p.weekday - 1))),
+    meilleureSerie: bestActiveDayStreak(a.pointages, date),
     serieFaite: pointesDuJour.length > 0,
     radar: calculerRadar(
       {

@@ -237,6 +237,40 @@ revoke all on function public.challenge_participation(date) from public, anon;
 grant execute on function public.challenge_participation(date) to authenticated;
 
 -- ---------------------------------------------------------------------------
+-- Séances terminées, même retirées du programme depuis
+-- ---------------------------------------------------------------------------
+-- La RLS cache au joueur ses affectations retirées (0002) et les séances qui
+-- ne sont plus à son programme (0013) : son radar ne saurait plus si la séance
+-- d'il y a trois semaines était du tir ou du gainage. Cette fonction ne rend
+-- que de quoi la classer, à lui et à son staff.
+create or replace function public.seances_faites(p_player uuid)
+returns table (
+  fait_le timestamptz,
+  weekday smallint,
+  session_id uuid,
+  pole public.session_pole,
+  categories text[],
+  duration_minutes integer
+)
+language sql stable security definer
+set search_path = ''
+as $$
+  select c.updated_at, a.weekday, s.id, s.pole, s.categories, s.duration_minutes
+  from public.session_completions c
+  join public.session_assignments a on a.id = c.assignment_id
+  join public.library_sessions s on s.id = a.session_id
+  where c.player_id = p_player
+    and c.status = 'done'
+    and (
+      p_player = auth.uid()
+      or (select public.is_admin())
+      or (select public.is_coach_of(p_player))
+    );
+$$;
+revoke all on function public.seances_faites(uuid) from public, anon;
+grant execute on function public.seances_faites(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Messagerie globale : tout le staff écrit au club
 -- ---------------------------------------------------------------------------
 drop policy if exists announcements_insert on public.announcements;

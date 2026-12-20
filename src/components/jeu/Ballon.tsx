@@ -33,6 +33,10 @@ export function Ballon({
         width={taille}
         height={taille}
         draggable={false}
+        // l'erreur peut tomber avant que React n'écoute : on la relit au montage
+        ref={(el) => {
+          if (el?.complete && el.naturalWidth === 0) setAbsent(true);
+        }}
         onError={() => setAbsent(true)}
         className="pointer-events-none block h-full w-full select-none object-contain"
       />

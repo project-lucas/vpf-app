@@ -1,6 +1,5 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { addDays } from "@/lib/dates";
 import { computeBadges, longestRun, type BadgeStatus } from "@/lib/gamification";
 import { getActes, getEtatJeu } from "./etat";
 
@@ -30,7 +29,7 @@ export const getTrophees = cache(async (userId: string): Promise<BadgeStatus[]> 
   return computeBadges({
     bestHabitRun: Math.max(
       0,
-      longestRun(new Set(faits.map((c) => addDays(c.week_start, c.weekday - 1)))),
+      etat.meilleureSerie,
       ...[...parHabitude.values()].map((d) => longestRun(d))
     ),
     matchCount: chrono.length,

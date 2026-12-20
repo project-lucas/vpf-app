@@ -52,6 +52,32 @@ export function activeDayStreak(
 }
 
 /**
+ * Meilleure série de jours de toujours, avec la MÊME règle que la série en
+ * cours (repos neutre) : sans ça, une série de 30 jours avec dimanches de
+ * repos laisserait un record à 6.
+ */
+export function bestActiveDayStreak(
+  completions: { status: CompletionStatus; week_start: string; weekday: number }[],
+  today: string
+): number {
+  const faitLe = new Map<string, boolean>();
+  for (const c of completions) {
+    const date = addDays(c.week_start, c.weekday - 1);
+    if (date > today) continue;
+    faitLe.set(date, (faitLe.get(date) ?? false) || c.status === "done");
+  }
+  let meilleure = 0;
+  let encours = 0;
+  for (const [date, fait] of [...faitLe].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (fait) encours += 1;
+    // la journée en cours n'est pas finie : elle ne casse rien
+    else if (date !== today) encours = 0;
+    meilleure = Math.max(meilleure, encours);
+  }
+  return meilleure;
+}
+
+/**
  * Taux de réalisation global : réalisations "done" / total des réalisations
  * enregistrées. Les semaines clôturées contiennent une ligne par événement
  * planifié (les oublis sont matérialisés en not_done par le cron) ; la semaine

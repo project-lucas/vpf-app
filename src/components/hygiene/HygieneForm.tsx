@@ -54,7 +54,7 @@ function SleepPicker({
           <Illu nom="sommeil" taille={30} /> Sommeil de la nuit dernière
         </p>
         <p className="ed-value text-[20px] text-[#2a7536]">
-          {value === null ? "—" : formatHours(value)}
+          {value === null ? "" : formatHours(value)}
         </p>
       </div>
 
@@ -117,7 +117,7 @@ function ScoreRow({
         <p className="flex items-center gap-2 text-[15px] font-semibold">
           <Illu nom={illu} taille={30} /> {label}
         </p>
-        <p className="ed-value text-[20px] text-[#2a7536]">{value === null ? "—" : `${value}/5`}</p>
+        <p className="ed-value text-[20px] text-[#2a7536]">{value === null ? "" : `${value}/5`}</p>
       </div>
       <div role="group" aria-label={label} className="mt-2 grid grid-cols-5 gap-1.5">
         {Array.from({ length: HYGIENE_MAX }, (_, i) => i + 1).map((score) => {

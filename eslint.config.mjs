@@ -8,6 +8,7 @@ const eslintConfig = [
     ignores: [
       "node_modules/**",
       ".next/**",
+      ".next-demo/**",
       "out/**",
       "public/sw.js",
       "scripts/**",

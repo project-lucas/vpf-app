@@ -78,12 +78,12 @@ export interface Radar {
 
 /** Unités de travail visées PAR SEMAINE : les atteindre mène à 99. */
 const CIBLE_AXE: Record<AxeKey, number> = {
-  technique: 4,
-  physique: 3,
-  prevention: 2,
+  technique: 5.5,
+  physique: 4,
+  prevention: 2.5,
   hygiene: 7,
-  scolaire: 3,
-  mental: 5,
+  scolaire: 4,
+  mental: 6,
 };
 /** Part de la cible de l'axe qu'un sous-domaine doit atteindre à lui seul. */
 const PART_SOUS: Record<AxeKey, number> = {
@@ -157,7 +157,7 @@ const duree = (minutes: number | null | undefined) =>
 /** Courbe concave : les premières séances se voient tout de suite. */
 function courbe(ratio: number): number {
   const r = Math.min(1, Math.max(0, ratio));
-  const k = 1.9;
+  const k = 1.5;
   return Math.round((99 * (1 - Math.exp(-k * r))) / (1 - Math.exp(-k)));
 }
 

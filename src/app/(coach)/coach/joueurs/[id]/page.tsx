@@ -14,7 +14,9 @@ import {
   formatTime,
   parisNow,
 } from "@/lib/dates";
-import { computeBadges, computeXp, levelTitle, longestRun } from "@/lib/gamification";
+import { levelTitle } from "@/lib/gamification";
+import { getEtatJeu } from "@/lib/jeu/etat";
+import { getTrophees } from "@/lib/jeu/trophees";
 import { HabitCard } from "@/components/habits/HabitCard";
 import { PlayerRadar } from "@/components/stats/PlayerRadar";
 import { ShootingRecap } from "@/components/shooting/ShootingRecap";
@@ -125,7 +127,6 @@ export default async function PlayerDetailPage({
     { data: habits },
     { data: habitChecks },
     { data: weekFocus },
-    { count: eventsDoneCount },
     { data: goals },
     { data: hygieneLogs },
     conversationMessages,
@@ -198,11 +199,6 @@ export default async function PlayerDetailPage({
     supabase.from("habit_checks").select("habit_id, check_date").eq("player_id", id),
     supabase.from("coach_focus").select("content").eq("player_id", id).maybeSingle(),
     supabase
-      .from("event_completions")
-      .select("id", { count: "exact", head: true })
-      .eq("player_id", id)
-      .eq("status", "done"),
-    supabase
       .from("player_goals")
       .select("*")
       .eq("player_id", id)
@@ -240,7 +236,7 @@ export default async function PlayerDetailPage({
   // c'est elle qui prouve que l'utilisateur a le droit de consulter ce joueur.
   // Le comptage et les noms des parents, eux, contournent la RLS
   // (voir countPushDevices / getPlayerParents).
-  const [pushDeviceCount, playerParents, channels, { data: groups }, memories] = await Promise.all([
+  const [pushDeviceCount, playerParents, channels, { data: groups }, memories, etatJeu, badges] = await Promise.all([
     countPushDevices(id),
     getPlayerParents(id),
     // les fils de ce joueur que je vois (0048) : un admin les voit tous
@@ -254,6 +250,8 @@ export default async function PlayerDetailPage({
     supabase.from("groups").select("id, name").order("position").order("created_at"),
     // la fiche mémoire de Jarvis (0046) — staff seulement, sous RLS
     getPlayerMemories(supabase, [id]),
+    getEtatJeu(id),
+    getTrophees(id),
   ]);
   const memory = memories.get(id) ?? null;
   const groupName =
@@ -300,49 +298,10 @@ export default async function PlayerDetailPage({
   const offer = toOffer(playerRaw.offer);
   const allHygieneLogs = (hygieneLogs ?? []) as HygieneLog[];
 
-  // ---- Gamification : mêmes calculs que le dashboard joueur (XP, niveau,
-  // badges) — le coach voit exactement ce que voit son joueur ----
-  const allHabitChecks = (habitChecks ?? []) as {
-    habit_id: string;
-    check_date: string;
-  }[];
-  const checksByHabit = new Map<string, string[]>();
-  for (const c of allHabitChecks) {
-    if (!checksByHabit.has(c.habit_id)) checksByHabit.set(c.habit_id, []);
-    checksByHabit.get(c.habit_id)!.push(c.check_date);
-  }
-  const bestHabitRun = Math.max(
-    0,
-    ...[...checksByHabit.values()].map((dates) => longestRun(dates)),
-  );
-  const sessionsDone = allAssignments.filter((a) => a.completion?.status === "done").length;
-  const eventsDone = eventsDoneCount ?? 0;
-  const xp = computeXp({
-    eventsDone,
-    habitChecks: allHabitChecks.length,
-    sessionsDone,
-    matches: matchStats.length,
-  });
+  // Gamification : le moteur du joueur, tel quel — le coach voit exactement
+  // l'XP, le niveau et les trophées que voit son joueur (bonus compris)
+  const xp = etatJeu.xp;
   const allSummaries = (summaries ?? []) as WeeklySummary[];
-  const maxPointsMatch = [...matchStats]
-    .reverse()
-    .reduce<MatchStat | null>((max, m) => (max === null || m.points > max.points ? m : max), null);
-  const oldestMatch = matchStats[matchStats.length - 1];
-  const badges = computeBadges({
-    bestHabitRun,
-    matchCount: matchStats.length,
-    recordBeaten:
-      matchStats.length >= 2 && maxPointsMatch !== null && maxPointsMatch.id !== oldestMatch.id,
-    perfectWeekCount: allSummaries.filter(
-      (s) => s.planned_count > 0 && s.done_count >= s.planned_count,
-    ).length,
-    sessionsDone,
-    habitChecks: allHabitChecks.length,
-    eventsDone,
-    hasBigGame: matchStats.some((m) => m.points >= 20),
-    bestThreesInMatch: Math.max(0, ...matchStats.map((m) => m.threes_made)),
-    level: xp.level,
-  });
   const earnedBadges = badges.filter((b) => b.earned);
 
   const radarMatches = matchStats.map((s) => ({

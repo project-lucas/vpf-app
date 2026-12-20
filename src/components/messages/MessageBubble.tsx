@@ -152,8 +152,8 @@ export function MessageBubble({
             aria-expanded={menuOpen}
             className={
               ed
-                ? `absolute right-0.5 top-0.5 flex h-8 w-8 items-center justify-center rounded-full ${
-                    own ? "bg-ink/90 text-white/70" : "bg-card/90 text-meta"
+                ? `absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-full ${
+                    own ? "text-white/70" : "text-meta"
                   }`
                 : `absolute right-1 top-1 rounded-full p-0.5 text-[#667781] opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100 ${
                     own ? "bg-[#d9fdd3]/90" : "bg-white/90"
@@ -262,7 +262,7 @@ export function MessageBubble({
             </div>
           </div>
         ) : message.body ? (
-          <p className="whitespace-pre-wrap break-words">
+          <p className={`whitespace-pre-wrap break-words ${ed && canManage ? "pr-5" : ""}`}>
             {message.body}
             {meta}
           </p>
