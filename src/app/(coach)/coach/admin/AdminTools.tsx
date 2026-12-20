@@ -13,7 +13,7 @@ export interface AdminTool {
 }
 
 /**
- * La barre d'outils de l'onglet Admin : les gestes rares (annonces, Jarvis
+ * La barre d'outils de l'onglet Admin : les gestes rares (Jarvis
  * du matin, nouveau coach, nouveau joueur) en boutons sur une ligne, chacun
  * ouvert dans un volet latéral — la page, elle, ne bouge pas et ne défile pas.
  * Les contenus sont montés d'entrée (masqués) pour garder leurs saisies.

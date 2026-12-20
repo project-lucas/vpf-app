@@ -3,6 +3,7 @@ paths:
   - "src/lib/conversations.ts"
   - "src/app/actions/messages.ts"
   - "src/components/BottomNav.tsx"
+  - "src/components/jeu/NavJoueur.tsx"
   - "src/components/coach/StaffSidebar.tsx"
   - "src/components/coach/StaffMenu.tsx"
   - "src/components/coach/PlayerAvatar.tsx"
@@ -23,11 +24,11 @@ Chaque interface porte la messagerie sur UN onglet, et cet onglet porte la pasti
 
 | Qui | Onglet | Portée |
 |---|---|---|
-| Joueur | Messages (`/parametres`) | ses canaux, hors fils privés s'il est repassé en perf |
+| Joueur | Messages (`/messages`) ; le bouton du menu porte à part les messages du club non lus | ses canaux |
 | Coach / admin | Joueurs (`/coach/joueurs`) | les fils de SES joueurs : ses référés + les joueurs des groupes dont il est staff (`getMyPlayerIds`, filtre explicite) |
 | Parent | Messages (`/parent/messages`) | le fil coach & parents de son enfant |
 
-- Le layout (serveur) pose la valeur initiale ; `BottomNav` la rafraîchit ensuite via `getNavUnreadFlag` (30 s + retour sur l'onglet du navigateur). Sans ce guet, un joueur planté sur son planning ne verrait jamais rien arriver. La valeur vivante **remplace** celle du serveur dès la première mesure, et repart à zéro à chaque navigation.
+- Le layout (serveur) pose la valeur initiale ; `BottomNav` (`NavJoueur` pour le joueur) la rafraîchit ensuite via `getNavUnreadFlag` (30 s + retour sur l'onglet du navigateur). Sans ce guet, un joueur planté sur son planning ne verrait jamais rien arriver. La valeur vivante **remplace** celle du serveur dès la première mesure, et repart à zéro à chaque navigation.
 - Côté staff, la pastille ne suffit pas à savoir QUI attend : la liste des joueurs marque chaque carte concernée et l'Accueil ouvre sur une **Card « N messages en attente »** (un joueur par ligne, bouton Répondre qui ouvre le fil qui attend) puis remonte « Message en attente » **en tête de « À savoir »**.
 - Tout part de `getStaffUnreadPlayerIds` (`src/lib/conversations.ts`) — un seul balayage borné pour la barre, la liste et le dashboard. Ne pas en écrire un second ailleurs. *(Puce placée à l'origine sous « À savoir ».)*
 

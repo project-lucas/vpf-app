@@ -19,7 +19,7 @@ paths:
 
 ## Séances sur plusieurs jours (sans migration)
 
-Une affectation = un jour = **un pointage** (`session_completions` référence l'affectation, pas la séance — modèle 0035). « Lundi et jeudi » = deux lignes, « chaque jour » (case à cocher du `WeekdayPicker`) = sept. `assignSession(sessionId, playerIds, weekdays[])` dédoublonne **par jour** ; la case « Chaque jour » n'est pas réservée aux routines, c'est juste un raccourci. Côté joueur rien ne change : `SessionsDayTabs` lit déjà par jour.
+Une affectation = un jour = **un pointage** (`session_completions` référence l'affectation, pas la séance — modèle 0035). « Lundi et jeudi » = deux lignes, « chaque jour » (case à cocher du `WeekdayPicker`) = sept. `assignSession(sessionId, playerIds, weekdays[])` dédoublonne **par jour** ; la case « Chaque jour » n'est pas réservée aux routines, c'est juste un raccourci. Côté joueur, l'onglet Programme (`ProgrammeView`) lit par jour : une séance vedette, les autres dessous, et la séance ouverte en plein écran (`SeanceOuverte`) où elle se valide.
 
 ## Séances suggérées par poste et par douleur (15/10/2026)
 

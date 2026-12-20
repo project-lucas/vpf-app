@@ -8,6 +8,7 @@ Toute l'UI, les commentaires et les données sont en **français**. **La base Su
 ## Commandes
 ```bash
 npm run dev          # serveur de dev (port 3000, ou 3001 si occupé — lire la sortie)
+npm run demo         # toute l'app sur une base inventée, en mémoire (port 3100) : essais sans toucher la prod
 npm run typecheck    # tsc --noEmit
 npm run lint         # eslint .
 npm run migrate      # applique supabase/migrations/*.sql (idempotent, via DATABASE_URL)
@@ -25,8 +26,8 @@ Il n'y a **pas de suite de tests** — la validation standard est `npm run typec
 - L'URL de prod est `vpf-app.vercel.app` — **pas** `vpf.vercel.app` (domaine tiers).
 
 ## Architecture
-- **Routing par rôle** (layout et navigation propres) : `src/app/(player)/` — planning, dashboard, basket, physique, paramètres ; `src/app/(coach)/coach/` — dashboard, planning, joueurs, bibliothèque, club, paramètres ; `src/app/(auth)/` — login, invitation/[token], onboarding. Les admins utilisent l'interface coach + onglet Admin ; `src/middleware.ts` est le garde central ; `getNavRole()` sert l'UI, jamais de preuve d'autorisation (détail : règle `roles-acces`).
-- **Mutations : server actions uniquement** — toutes les écritures passent par `src/app/actions/` (auth, planning, player, coach, admin, habits, settings). Pas de route API pour les mutations ; la seule route API est `GET /api/cron/notifications` (sécurisée par `CRON_SECRET`), appelée toutes les 10 min par un job `pg_cron` + `pg_net` **dans Supabase** (la base appelle l'endpoint de prod elle-même).
+- **Routing par rôle** (layout et navigation propres) : `src/app/(player)/` — seances (Programme), planning, carte (Ma carte), dashboard (Stats), messages, challenges, annonces, parametres (profil) ; `src/app/(coach)/coach/` — dashboard, planning, joueurs, bibliothèque, annonces, challenges, club, paramètres ; `src/app/(auth)/` — login, invitation/[token], onboarding. Les admins utilisent l'interface coach + onglet Admin ; `src/middleware.ts` est le garde central ; `getNavRole()` sert l'UI, jamais de preuve d'autorisation (détail : règle `roles-acces`).
+- **Mutations : server actions uniquement** — toutes les écritures passent par `src/app/actions/` (auth, planning, player, jeu, messages, coach, admin…). Pas de route API pour les mutations ; la seule route API est `GET /api/cron/notifications` (sécurisée par `CRON_SECRET`), appelée toutes les 10 min par un job `pg_cron` + `pg_net` **dans Supabase** (la base appelle l'endpoint de prod elle-même).
 - **Deux niveaux d'accès Supabase** :
   - `src/lib/supabase/server.ts` / `client.ts` — client standard soumis à la RLS. Utiliser `getAuthProfile()` (`src/lib/auth.ts`) pour récupérer user + profil côté serveur.
   - `src/lib/supabase/admin.ts` — `createAdminClient()` avec `service_role`, contourne la RLS. **Uniquement** côté serveur, réservé aux flux privilégiés : consommation atomique de token d'invitation, onboarding, archivage + ban auth, cron.
@@ -35,8 +36,8 @@ Il n'y a **pas de suite de tests** — la validation standard est `npm run typec
 
 ## Conventions transverses
 - **Dates/heures : tout est calculé en heure de Paris** via `src/lib/dates.ts` (le serveur Vercel est en UTC). Ne jamais utiliser `new Date()` brut pour de la logique métier de jour/heure.
-- **Gamification dérivée, jamais stockée** : XP, niveaux, badges (`src/lib/gamification.ts`) sont recalculés depuis les données existantes (événements pointés, habitudes, séances, matchs). Ne pas ajouter de colonne de compteur XP.
-- Après une action serveur, ne pas rajouter de `router.refresh()` (passe perf : revalidation gérée par les actions, `staleTimes` 30 s).
+- **Gamification dérivée, jamais stockée** : XP, niveaux, badges (`src/lib/gamification.ts`) sont recalculés depuis les données existantes (événements pointés, habitudes, séances, matchs). Ne pas ajouter de colonne de compteur XP. Un seul calcul : `getEtatJeu` (`src/lib/jeu/etat.ts`).
+- Après une action serveur, ne pas rajouter de `router.refresh()` (passe perf : revalidation gérée par les actions, `staleTimes` 30 s). Côté joueur, l'action appelle `revaliderJoueur()`.
 
 ## Le reste : règles par zone (`.claude/rules/`)
 Elles se chargent seules quand on touche leurs fichiers. Pour une question sur un sujet sans ouvrir de fichier, lire la règle.
@@ -44,7 +45,7 @@ Elles se chargent seules quand on touche leurs fichiers. Pour une question sur u
 |---|---|
 | `roles-acces.md` | admins dans l'interface coach, onglet Admin, invitations, middleware, mot de passe oublié |
 | `offres.md` | offres perf / formation (`src/lib/offers.ts`) |
-| `messagerie.md` | fils par rôle (0048), pièces jointes, vocaux, édition (0036) |
+| `messagerie.md` | fils par rôle (0048), message à tous (0057), pièces jointes, vocaux, édition (0036) |
 | `pastilles-boite-staff.md` | pastilles de non-lu, boîte de réception dans Joueurs |
 | `accueil-staff.md` | moteur d'alertes, groupes (0040), accueil tableau, Claude du matin, journal |
 | `ui-staff.md` | système visuel staff (Card/Section, Badge, Row, navigation, fiche joueur) |
@@ -53,6 +54,6 @@ Elles se chargent seules quand on touche leurs fichiers. Pour une question sur u
 | `visio-depart.md` | visio de départ automatique (0055), Google Agenda |
 | `rituels-matchs.md` | messages auto « VPF », portes bilan / match, niveau adverse, carte de tirs (0043) |
 | `seances.md` | séances sur plusieurs jours, suggestions par poste et par douleur |
-| `front-joueur.md` | thème éditorial `.ed`, pas de zoom natif, vidéos YouTube |
+| `front-joueur.md` | charte joueur `.ed` (navy, rouge action, or récompense), radar, série, quêtes, challenges, illustrations, zoom, YouTube |
 
 Historique, états d'avancement, comptes et Supabase (ref, bascule du 12/11) : la mémoire du projet (index chargé à chaque session).

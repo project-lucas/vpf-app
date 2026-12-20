@@ -4,16 +4,59 @@ paths:
   - "src/app/globals.css"
   - "src/app/layout.tsx"
   - "src/components/editorial/**"
+  - "src/components/jeu/**"
+  - "src/components/challenges/**"
+  - "src/components/stats/**"
+  - "src/lib/jeu/**"
+  - "src/lib/gamification.ts"
+  - "src/app/actions/jeu.ts"
+  - "public/jeu/**"
+  - "assets-sources/flow/**"
+  - "scripts/icones-jeu.mjs"
+  - "scripts/ballons-animes.mjs"
   - "src/components/NoPinchZoom.tsx"
   - "src/components/SessionSheet.tsx"
   - "src/components/YouTubeEmbed.tsx"
   - "src/components/sessions/**"
   - "src/components/library/**"
 ---
-# Front joueur : thème éditorial, zoom, vidéos YouTube
+# Front joueur : charte, boucle de jeu, illustrations, zoom, vidéos YouTube
 
 (Repris de CLAUDE.md § « Conventions transverses », 2026-11-20. Les conventions valables partout — heure de Paris, gamification dérivée, pas de `router.refresh()` — restent dans CLAUDE.md.)
 
-- **Design « éditorial » joueur** : les écrans joueur redessinés utilisent le thème « Retro Varsity » scopé sous la classe `.ed`, composants dans `src/components/editorial/`. Ne pas mélanger avec le style navy d'origine hors de ce scope.
+## La charte (refonte du 20/12/2026, dans l'esprit du site vpf-basket, en clair)
+
+- **Une couleur = un rôle** : fond blanc cassé (`paper`), navy (`ink`) pour le texte et la structure, **rouge = action** (jeton `orange`, nom hérité), **or = récompense** (`warm`, `or-encre` pour l'écrire sur du blanc). Pas de rouge décoratif, pas d'or sur ce qui n'est pas gagné.
+- Tout est scopé sous `.ed` (globals.css) : `ed-carte` (blanche, contour et tranche), `ed-nuit` (navy, l'élément fort de l'écran — un seul), `ed-btn` + `ed-btn-rouge|or|clair` (boutons à tranche épaisse), `ed-display|value|overline|meta`, `ed-field`. « Retro Varsity » (crème, rouge brique) n'existe plus ; le côté staff garde sa propre charte (`ui-staff.md`).
+- **Pas de carré derrière une illustration**, pas d'empilement de blocs pleine largeur : le fond porte le contenu, une carte se justifie. Textes ≥ 13 px, cibles ≥ 44 px, champs à 16 px (sinon iOS zoome), erreurs en `text-danger` + `role="alert"`.
+
+## Les écrans
+
+Barre du bas (`NavJoueur`) : **Programme** (`/seances`) · **Planning** · **Ma carte** · **Stats** (`/dashboard`) · **Messages**. Barre du haut (`BarreHaut`) : menu dépliant (`MenuJoueur` : Messages du club `/annonces`, Challenges du mois, Records de VPF, Mon profil `/parametres`, règles, réglages), niveau et XP, ballon de la série. `/hygiene`, `/habitudes`, `/basket` et `/physique` ne sont plus que des redirections (liens des anciens push).
+
+- **Ma carte** remplace l'onglet Hygiène : carte du joueur, radar, série, et « Ma journée » (hygiène, offre formation) à l'ancre `#ma-journee`.
+- La coque (`(player)/layout.tsx`) calcule `getEtatJeu` une fois par requête et le donne à `JeuProvider` ; les pages relisent le même résultat (`cache`).
+
+## La boucle de jeu (`src/lib/jeu/`)
+
+Tout est **dérivé**, sauf une ligne par récompense prise (`player_rewards` : quêtes du jour, coffre de la semaine), parce que le coffre est tiré au sort ; les essais de challenge sont dans `challenge_results` (migration 0057).
+
+- `etat.ts` est le **seul** calcul de l'état (XP, niveau, série, radar, quêtes, coffre, challenges) ; `getActes` lit tout en une fois. Un nouveau barème = `XP_VALUES` (`gamification.ts`) + `RulesCard`.
+- **Radar à six axes, pas un de plus** (`axes.ts`, `radar.ts`) : Physique, Technique, Mental, Hygiène, Prévention, Scolaire, chacun avec ses sous-domaines. Il mesure le **travail fourni** sur six semaines glissantes et peut descendre ; l'XP ne baisse jamais. L'écran le dit : ce n'est pas une note de niveau.
+- **Série** (`serie.ts`) : sept ballons à J0, 1, 3, 7, 14, 30, 100. Un jour sans rien de prévu ne la casse pas.
+- **Trois quêtes du jour** (`quetes.ts`), toujours faisables aujourd'hui ; quatre jours bouclés ouvrent le coffre de la semaine.
+- **Challenges du mois** : un physique, un technique, un en match, un libre. Posés depuis `catalogue-challenges.ts` par le cron (`assurerChallenges`, mois courant et suivant), modifiables par le staff (`/coach/challenges`). Un essai rapporte 30 XP, une réussite 150 (200 en match). **Aucun classement général** : seuls les records de VPF (`vpf_records()`, une marque par épreuve) sont visibles de tous.
+- **Le gain se voit** : `useJeu().gagner(xp, axe, élément)` fait voler « +10 XP » vers la barre ; niveau, record et coffre ouvrent la fête plein écran (`Jeu.tsx`). Le dernier niveau fêté est gardé sur le téléphone (`vpf-niveau-<id>`).
+- Après une action du joueur : `revaliderJoueur()` (`revalider.ts`) — tous ses écrans lisent les mêmes données.
+
+## Illustrations et ballons
+
+Toutes faites dans Google Flow, détourées, dans `public/jeu/` ; on les pose avec `<Illu nom="…" />` et `<Ballon jours={…} />`, jamais une icône lucide à la place d'une illustration existante.
+
+- **Ajouter des illustrations** : une planche 3 × 3 sur fond blanc → `assets-sources/flow/planches/pN.jpg`, les neuf noms dans `planches.mjs`, puis `node scripts/icones-jeu.mjs pN`.
+- **Refaire un ballon animé** : `assets-sources/flow/ballons/<nom>.mp4` (3 s, même image au début et à la fin ; gardé en local, ignoré par git), puis `node scripts/ballons-animes.mjs <nom>` ; les réglages par ballon sont en tête du script. Sous 48 px, `Ballon` charge la version `-mini`.
+
+## Zoom et vidéos
+
 - **Pas de zoom natif** : le pinch-to-zoom faisait blanchir la page (WebKit). Il est coupé à trois niveaux — `userScalable: false` (viewport), `touch-action: pan-x pan-y` sur `html` (globals.css), garde `gesturestart` (`NoPinchZoom`, layout racine). Un contenu qui doit se zoomer le fait explicitement (`SessionSheet` : fiche en plein écran défilable).
 - **Vidéos YouTube** : l'iframe porte `referrerPolicy="strict-origin-when-cross-origin"` (sans Referer, YouTube renvoie l'erreur 153 dans la PWA installée) et la carte joueur garde un lien « Ouvrir dans YouTube » en secours. Les vidéos des séances sont dans `library_sessions.youtube_url` ; la colonne `video_url` (0023, bucket `videos`) existe mais n'est branchée nulle part.

@@ -9,7 +9,9 @@ paths:
   - "src/components/messages/**"
   - "src/app/?coach?/coach/messages/**"
   - "src/app/?parent?/parent/messages/**"
-  - "src/app/?player?/parametres/**"
+  - "src/app/?player?/messages/**"
+  - "src/app/?player?/annonces/**"
+  - "src/app/?coach?/coach/annonces/**"
 ---
 # Messagerie : fils par rôle et messages riches
 
@@ -32,7 +34,9 @@ Points structurants :
 
 - **Un fil appartient au rôle, pas à la personne** : quand le coach technique d'un groupe change, le nouveau reprend le fil et son historique. Le rôle se pose dans l'onglet Admin, menu ⋯ d'un membre du staff (`group_staff.role`, un seul titulaire par rôle et par groupe, `setStaffRole`). Pas de titulaire = pas de fil (on ne peut pas y écrire).
 - La RLS (`can_read_channel`, `can_write_channel`, 0048) est seule juge ; `src/lib/channels.ts` nomme et filtre les fils (identifiant `?canal=` : `global`, `technique`… ou `legacy:<id>`), `src/lib/conversations.ts` dit qui voit quoi (`getConversationChannels(…, { viewer: "player" | "parent" | "coach" | "admin" })`, `getChannelHolders`). `channel_admin_id` ne sert plus qu'aux archives `legacy`.
-- **Rendu WhatsApp partout** (joueur, parent, fiche joueur, `/coach/messages`) : `ConversationPanel` = liste des discussions (avatar par rôle, dernier message, heure, pastille verte) + discussion ouverte, côte à côte quand le conteneur est large (container query `@2xl`), l'une puis l'autre sinon ; bulles vertes à droite pour soi, blanches à gauche avec le prénom en couleur, heure dans la bulle, séparateurs de jour, fond `.wa-wallpaper`, barre de saisie grise et bouton rond vert.
+- **Côté joueur, deux écrans pleins** (20/12/2026) : `/messages` = ses discussions (`ListeFils`), `/messages/<canal>` = un fil (`Discussion`), dans la charte joueur (`variant="editorial"`). Les anciens liens `/parametres?canal=…` y renvoient.
+- **Message à tous** (0057) : le staff écrit à tous les joueurs, ou à une offre (`/coach/annonces`, `AnnoncesStaff`, ouvert à tout le staff) ; le joueur le lit dans le menu, « Messages du club » (`/annonces`), avec un push. Ce n'est pas un fil : on n'y répond pas, et le staff voit « lu par x/y » (`annonces_portee()`, `annonces_lectures()`).
+- **Rendu WhatsApp ailleurs** (parent, fiche joueur, `/coach/messages`) : `ConversationPanel` = liste des discussions (avatar par rôle, dernier message, heure, pastille verte) + discussion ouverte, côte à côte quand le conteneur est large (container query `@2xl`), l'une puis l'autre sinon ; bulles vertes à droite pour soi, blanches à gauche avec le prénom en couleur, heure dans la bulle, séparateurs de jour, fond `.wa-wallpaper`, barre de saisie grise et bouton rond vert.
 - **Notifications** : le joueur pour ses fils (pas Parents), les parents pour Global et Parents, le titulaire du rôle pour son fil (le référent pour Global et Parents) ; un message de la famille dans Global ou Parents prévient aussi les admins. Titre « Prénom · Fil · joueur ».
 - **Pastilles** : un admin LIT tout mais ne s'allume que sur SES fils (Global, Parents, et ceux dont il tient le rôle) — `myKinds` dans conversations.ts, même périmètre pour la pastille, la liste et `/coach/messages`.
 - `conversation_reads` porte un marqueur **par fil** (index unique sur joueur, lecteur, fil). Ne jamais y remettre un upsert PostgREST — passer par `touchRead` (update puis insert, doublon 23505 toléré).
@@ -49,4 +53,4 @@ Un message porte au plus **une** pièce jointe (`attachment_path/kind/name/size/
 - **Édition** : seul le corps (`grant update (body)` — la pièce jointe et le canal ne se réécrivent pas). `edited_at` est posé par un trigger, jamais par le client, et l'interface affiche « modifié ». Qui édite (0051) : l'auteur, et **un admin sur tout message du staff ou automatique** (`is_staff_profile`, prop `moderator` de `ConversationPanel` / `MessageThread` → menu ⋯ sur ces bulles) — jamais un message d'un joueur ou d'un parent, qui se modère en supprimant.
 - **Temps réel** : `conversation_messages` est publiée (`supabase_realtime`) ; l'événement sert de simple signal, la lecture repasse par la server action sous RLS (l'événement ne porte ni le nom de l'auteur ni l'URL signée). Le sondage 30 s reste en filet.
 - **Entrée n'envoie qu'à la souris** (`pointer: fine`). Au doigt elle saute une ligne — un téléphone n'a pas de touche Maj, et le retour à la ligne était impossible.
-- **Un fil s'ouvre toujours sur le dernier message.** Poser `scrollTop` au montage ne suffit pas : dans la fiche joueur, `Tabs` monte tous ses contenus et masque les inactifs (`display: none`), donc le fil naît à hauteur nulle. C'est un `ResizeObserver` sur le contenu qui recale — ne pas le remplacer par un simple effet de montage.
+- **Un fil s'ouvre toujours sur le dernier message.** Poser `scrollTop` au montage ne suffit pas : dans la fiche joueur, `Tabs` monte tous ses contenus et masque les inactifs (`display: none`), donc le fil naît à hauteur nulle. C'est un `ResizeObserver` sur le contenu qui recale — ne pas le remplacer par un simple effet de montage. Même piège pour la zone de saisie (`MessageComposer`) : cachée, elle mesure 0 ; elle est remesurée quand sa largeur change.

@@ -27,8 +27,8 @@ export const OFFER_LABELS: Record<PlayerOffer, string> = {
 
 /** Ce que le coach lit sous le sélecteur d'offre, pour choisir sans hésiter. */
 export const OFFER_HINTS: Record<PlayerOffer, string> = {
-  perf: "Toute l'application, sans l'onglet Hygiène de vie.",
-  formation: "Tout Perf, plus l'onglet Hygiène de vie.",
+  perf: "Toute l'application, sans le suivi sommeil et repas.",
+  formation: "Tout Perf, plus le suivi sommeil et repas.",
 };
 
 /** Offre par défaut : une fiche sans offre explicite est une fiche formation. */
@@ -40,7 +40,7 @@ export function toOffer(value: unknown): PlayerOffer {
 }
 
 /**
- * Hygiène de vie (onglet joueur + saisie quotidienne) : offre formation.
+ * Hygiène de vie (« Ma journée » dans Ma carte) : offre formation.
  */
 export function canUseHygiene(offer: PlayerOffer): boolean {
   return offer === "formation";
