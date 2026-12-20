@@ -12,7 +12,9 @@ import { ShootingCourt, type CourtVariant } from "./ShootingCourt";
  * Récap de toutes les feuilles de match : la carte de tirs (part des paniers
  * et points par match, zone par zone), les moyennes par match, puis le
  * match par match empilé par zone. Même composant côté joueur (thème
- * éditorial) et côté staff (fiche › Stats) — seul l'habillage change.
+ * éditorial) et côté staff (fiche › Stats) — seul l'habillage change. Le
+ * joueur les lit en deux temps (`partie`) : la carte dans l'onglet Tirs, les
+ * chiffres dans une fenêtre.
  */
 
 interface Skin {
@@ -72,9 +74,12 @@ function shortDate(iso: string): string {
 export function ShootingRecap({
   summary,
   variant = "player",
+  partie,
 }: {
   summary: ShootingSummary;
   variant?: CourtVariant;
+  /** absent : tout, l'un sous l'autre (staff) */
+  partie?: "carte" | "chiffres";
 }) {
   const skin = SKINS[variant];
   const { zones, hotZone } = summary;
@@ -92,8 +97,8 @@ export function ShootingRecap({
   const maxPoints = Math.max(1, ...summary.perMatch.map((m) => m.points));
   const maxLevelPoints = Math.max(1, ...summary.byLevel.map((l) => l.pointsPerMatch));
 
-  return (
-    <div>
+  const carte = (
+    <>
       {/* ---- Carte de tirs ---- */}
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
@@ -120,8 +125,12 @@ export function ShootingRecap({
         <strong>chiffre</strong> = points par match
       </p>
 
+    </>
+  );
+  const chiffres = (
+    <>
       {/* ---- Moyennes par match ---- */}
-      <p className={`mt-6 ${skin.overline}`}>Moyenne par match</p>
+      <p className={`${partie ? "" : "mt-6"} ${skin.overline}`}>Moyenne par match</p>
       <div className="mt-2 grid grid-cols-3 gap-1.5">
         {stats.map((s) => (
           <div key={s.label} className={skin.statBox}>
@@ -228,6 +237,12 @@ export function ShootingRecap({
           </span>
         ))}
       </div>
+    </>
+  );
+  return (
+    <div>
+      {partie !== "chiffres" && carte}
+      {partie !== "carte" && chiffres}
     </div>
   );
 }

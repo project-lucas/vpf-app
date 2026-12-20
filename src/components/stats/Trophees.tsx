@@ -1,20 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronLeft } from "lucide-react";
 import { badgeIllu, type BadgeStatus } from "@/lib/gamification";
-import { Barre, SectionHead } from "@/components/editorial/primitives";
+import { Barre } from "@/components/editorial/primitives";
 import { Illu } from "@/components/jeu/Illu";
 import { useJeu } from "@/components/jeu/Jeu";
-import { Modal } from "@/components/ui/Modal";
 
-/**
- * La vitrine : les trophées gagnés en couleur, les autres en silhouette avec ce
- * qu'il reste à faire. Un trophée tout neuf se fête une fois par appareil.
- */
-export function Trophees({ badges, joueurId }: { badges: BadgeStatus[]; joueurId: string }) {
+/** Un trophée tout neuf se fête une fois par appareil, dès l'ouverture de
+ *  l'onglet Stats (la vitrine, elle, est dans une fenêtre). */
+export function useFeteTrophees(badges: BadgeStatus[], joueurId: string) {
   const { feter } = useJeu();
-  const [ouvert, setOuvert] = useState<BadgeStatus | null>(null);
-  const gagnes = badges.filter((b) => b.earned).length;
   const cles = badges
     .filter((b) => b.earned)
     .map((b) => b.key)
@@ -47,64 +43,76 @@ export function Trophees({ badges, joueurId }: { badges: BadgeStatus[]; joueurId
     // `cles` résume `badges` : on ne rejoue qu'au changement réel
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cles, joueurId, feter]);
+}
+
+/**
+ * La vitrine : les trophées gagnés en couleur, les autres en silhouette. En
+ * toucher un montre ce qu'il récompense et ce qu'il reste à faire.
+ */
+export function Trophees({ badges }: { badges: BadgeStatus[] }) {
+  const [ouvert, setOuvert] = useState<BadgeStatus | null>(null);
+
+  if (ouvert) {
+    return (
+      <div className="animate-rise-in pb-1">
+        <button
+          type="button"
+          onClick={() => setOuvert(null)}
+          className="-ml-2 -mt-3 flex min-h-11 items-center gap-1 text-[14px] font-semibold text-meta"
+        >
+          <ChevronLeft size={20} aria-hidden /> Tous mes trophées
+        </button>
+        <div className="flex flex-col items-center text-center">
+          <Illu
+            nom={badgeIllu(ouvert.key)}
+            taille={140}
+            className={ouvert.earned ? "" : "opacity-40 grayscale"}
+          />
+          <p className="ed-display mt-4 text-[32px]">{ouvert.label}</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-meta">{ouvert.description}</p>
+          {ouvert.earned ? (
+            <p className="ed-value mt-3 text-[20px] text-or-encre">Gagné</p>
+          ) : ouvert.progress ? (
+            <div className="mt-4 w-full">
+              <Barre
+                valeur={ouvert.progress.current}
+                max={ouvert.progress.target}
+                hauteur={12}
+                label={ouvert.label}
+              />
+              <p className="ed-value mt-2 text-[20px]">
+                {ouvert.progress.current}/{ouvert.progress.target}
+              </p>
+            </div>
+          ) : (
+            <p className="ed-value mt-3 text-[20px] text-meta">À toi de jouer</p>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <section id="trophees" className="scroll-mt-24">
-      <SectionHead droite={`${gagnes}/${badges.length}`}>Mes trophées</SectionHead>
-      <ul className="mt-3 grid grid-cols-4 gap-x-2 gap-y-4">
-        {badges.map((b) => (
-          <li key={b.key}>
-            <button
-              type="button"
-              onClick={() => setOuvert(b)}
-              className="flex w-full flex-col items-center text-center transition-transform active:scale-95"
-            >
-              <Illu
-                nom={badgeIllu(b.key)}
-                taille={64}
-                alt={b.earned ? "" : "À gagner"}
-                className={b.earned ? "" : "opacity-30 grayscale"}
-              />
-              <span
-                className={`mt-1.5 text-[13px] font-semibold leading-tight ${b.earned ? "" : "text-meta"}`}
-              >
-                {b.label}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      {ouvert && (
-        <Modal open onClose={() => setOuvert(null)} variant="retro">
-          <div className="-mt-6 flex flex-col items-center pb-2 text-center">
+    <ul className="grid grid-cols-4 gap-x-2 gap-y-4">
+      {badges.map((b) => (
+        <li key={b.key}>
+          <button
+            type="button"
+            onClick={() => setOuvert(b)}
+            className="flex w-full flex-col items-center text-center transition-transform active:scale-95"
+          >
             <Illu
-              nom={badgeIllu(ouvert.key)}
-              taille={140}
-              className={ouvert.earned ? "" : "opacity-40 grayscale"}
+              nom={badgeIllu(b.key)}
+              taille={58}
+              alt={b.earned ? "" : "À gagner"}
+              className={b.earned ? "" : "opacity-30 grayscale"}
             />
-            <p className="ed-display mt-4 text-[32px]">{ouvert.label}</p>
-            <p className="mt-2 text-[15px] leading-relaxed text-meta">{ouvert.description}</p>
-            {ouvert.earned ? (
-              <p className="ed-value mt-3 text-[20px] text-or-encre">Gagné</p>
-            ) : ouvert.progress ? (
-              <div className="mt-4 w-full">
-                <Barre
-                  valeur={ouvert.progress.current}
-                  max={ouvert.progress.target}
-                  hauteur={12}
-                  label={ouvert.label}
-                />
-                <p className="ed-value mt-2 text-[20px]">
-                  {ouvert.progress.current}/{ouvert.progress.target}
-                </p>
-              </div>
-            ) : (
-              <p className="ed-value mt-3 text-[20px] text-meta">À toi de jouer</p>
-            )}
-          </div>
-        </Modal>
-      )}
-    </section>
+            <span className={`mt-1.5 text-[13px] font-semibold leading-tight ${b.earned ? "" : "text-meta"}`}>
+              {b.label}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

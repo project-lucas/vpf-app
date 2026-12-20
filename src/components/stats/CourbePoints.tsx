@@ -9,8 +9,8 @@ export interface PointMatch {
 }
 
 const L = 340;
-const H = 168;
-const MARGE = { haut: 26, bas: 22, gauche: 8, droite: 8 };
+const H = 140;
+const MARGE = { haut: 28, bas: 22, gauche: 8, droite: 8 };
 
 /**
  * Les points match après match. Un toucher choisit le match (son détail
