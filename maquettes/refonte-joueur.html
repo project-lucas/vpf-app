@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPF — maquettes refonte joueur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e9ebf2;font-family:Outfit,system-ui,sans-serif;color:#0A1230;padding:28px 20px 60px}
+h1{font-size:22px;margin-bottom:4px}
+.intro{color:#5b6485;font-size:14px;margin-bottom:26px;max-width:720px}
+.dir{margin-bottom:46px}
+.dir h2{font-size:19px;margin-bottom:2px}
+.dir p.pitch{font-size:13.5px;color:#5b6485;margin-bottom:14px;max-width:640px}
+.row{display:flex;gap:22px;flex-wrap:wrap}
+.phone{width:300px;height:720px;border-radius:38px;border:8px solid #10152b;overflow:hidden;position:relative;background:var(--bg);color:var(--ink);font-family:var(--font);box-shadow:0 18px 40px rgba(10,18,48,.22)}
+.scr{height:100%;overflow:hidden;padding:16px 14px 78px;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:12px;color:#5b6485;text-align:center;margin-top:8px;font-weight:600}
+
+/* ---------- thèmes ---------- */
+.tA{--bg:#FFFFFF;--ink:#0A1230;--mut:#7b84a3;--card:#FFFFFF;--line:#E4E7F0;--soft:#F4F5F9;--red:#E3202F;--redd:#B3121F;--gold:#F2B21B;--goldd:#C98A00;--navbg:#fff;--font:Nunito,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;--r:18px;--track:#E4E7F0}
+.tB{--bg:#070C22;--ink:#FFFFFF;--mut:#8f9ac4;--card:#121C4A;--line:#1E2A66;--soft:#0E163B;--red:#E3202F;--redd:#E3202F;--gold:#D9A441;--goldd:#D9A441;--navbg:#0A1230;--font:Barlow,Bahnschrift,"Segoe UI",sans-serif;--r:10px;--track:#1E2A66}
+.tC{--bg:#F4F5F9;--ink:#0A1230;--mut:#6f7896;--card:#FFFFFF;--line:#E6E8F0;--soft:#ECEEF5;--red:#E3202F;--redd:#E3202F;--gold:#D9A441;--goldd:#B5842B;--navbg:#fff;--font:Outfit,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--r:22px;--track:#E3E6EF}
+
+/* ---------- en-tête ---------- */
+.top{display:flex;align-items:center;gap:8px}
+.pill{display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px;padding:6px 10px;border-radius:99px;background:var(--soft)}
+.pill.streak{color:var(--goldd)}
+.xp{flex:1}
+.xp small{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--mut);margin-bottom:3px}
+.bar{height:10px;border-radius:99px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),#ffd66b)}
+.ttl{font-size:24px;font-weight:900;letter-spacing:-.3px;line-height:1.05}
+.sub{font-size:12px;color:var(--mut);font-weight:600}
+.days{display:flex;justify-content:space-between}
+.d{width:34px;text-align:center;font-size:10.5px;font-weight:700;color:var(--mut)}
+.d b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;margin-top:4px;font-size:13px;color:var(--ink);background:var(--soft)}
+.d.ok b{background:var(--gold);color:#3a2a00}
+.d.now b{background:var(--ink);color:var(--bg)}
+.task{display:flex;align-items:center;gap:11px;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:10px 11px}
+.ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:21px;flex:none;background:color-mix(in srgb,var(--c) 16%,var(--card));border:2px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.task .t{flex:1;min-width:0}
+.task .t b{display:block;font-size:13.5px;font-weight:800;line-height:1.15;margin-bottom:2px}
+.task .t span{font-size:11.5px;color:var(--mut);font-weight:600}
+.task .t em{font-style:normal;color:var(--c);font-weight:800}
+.gain{font-size:11.5px;font-weight:900;color:var(--goldd);white-space:nowrap}
+.chk{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--line);flex:none;display:grid;place-items:center;font-size:14px;color:#fff}
+.task.done{opacity:.62}.task.done .chk{background:#22B573;border-color:#22B573}
+.quest{background:var(--soft);border-radius:var(--r);padding:11px 12px}
+.quest .h{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:7px}
+.quest .h span{color:var(--goldd)}
+.cta{margin-top:auto;border:0;width:100%;padding:14px;border-radius:var(--r);background:var(--red);color:#fff;font:inherit;font-weight:900;font-size:15px;letter-spacing:.2px}
+.nav{position:absolute;left:0;right:0;bottom:0;height:66px;background:var(--navbg);border-top:2px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:0 4px}
+.nav div{font-size:9px;font-weight:800;color:var(--mut);text-align:center;flex:1;white-space:nowrap}
+.nav div i{display:block;font-style:normal;font-size:19px;margin-bottom:2px;filter:grayscale(1);opacity:.6}
+.nav div.on{color:var(--red)}.nav div.on i{filter:none;opacity:1}
+
+/* ---------- carte joueur ---------- */
+.pcard{border-radius:var(--r);padding:14px;display:flex;gap:13px;align-items:center;background:var(--card);border:2px solid var(--line)}
+.ovr{width:74px;height:86px;flex:none;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#ffe08a,var(--gold) 55%,#a87412);color:#2b1d00}
+.ovr b{font-size:34px;font-weight:900;line-height:1}.ovr span{font-size:9.5px;font-weight:800;letter-spacing:1.2px}
+.pcard .n b{font-size:19px;font-weight:900;display:block;line-height:1.1}
+.pcard .n span{font-size:11.5px;color:var(--mut);font-weight:600;display:block;margin:2px 0 7px}
+.tags{display:flex;gap:5px;flex-wrap:wrap}.tags u{text-decoration:none;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--soft)}
+.radarbox{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:6px 4px 2px}
+.radarbox svg{display:block;width:100%;height:214px}
+.subs{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:11px 12px}
+.subs .h{font-size:12.5px;font-weight:900;margin-bottom:8px;display:flex;justify-content:space-between}
+.subs .h span{color:#F97316}
+.sb{display:grid;grid-template-columns:78px 1fr 24px;align-items:center;gap:8px;font-size:11.5px;font-weight:700;margin-top:6px}
+.sb .bar{height:8px}.sb .bar i{background:#F97316}.sb b{text-align:right}
+
+/* ---------- A : relief façon Duolingo ---------- */
+.tA .task{border-bottom-width:4px}
+.tA .cta{box-shadow:0 5px 0 var(--redd);margin-bottom:5px;text-transform:uppercase}
+.tA .pcard,.tA .radarbox,.tA .subs{border-bottom-width:4px}
+.tA .d.ok b{box-shadow:0 3px 0 var(--goldd)}
+
+/* ---------- B : nuit, façon 2K ---------- */
+.tB .ttl,.tB .pcard .n b,.tB .cta,.tB .task .t b,.tB .ovr b,.tB .nav div,.tB .quest .h,.tB .subs .h{font-family:"Barlow Condensed",Bahnschrift,"Arial Narrow",sans-serif;font-stretch:condensed;text-transform:uppercase;letter-spacing:.6px}
+.tB .ttl{font-size:30px;font-weight:800}
+.tB .task{border-width:1px;border-left:4px solid var(--c)}
+.tB .task .t b{font-size:15.5px}
+.tB .ico{border-radius:8px}
+.tB .cta{font-size:18px;clip-path:polygon(0 0,100% 0,100% 70%,95% 100%,0 100%)}
+.tB .pcard{background:linear-gradient(135deg,#1a2763,#0A1230 70%);border-width:1px;border-color:#2b3a86}
+.tB .pcard .n b{font-size:24px}
+.tB .radarbox,.tB .subs{border-width:1px}
+.tB .nav{border-top-width:1px}.tB .nav div{font-size:10px;letter-spacing:.2px}
+.tB .bar i{background:linear-gradient(90deg,#b8862f,#f0cd7a)}
+
+/* ---------- C : héros navy, contenu clair ---------- */
+.tC .scr{padding-top:0}
+.tC .hero{margin:0 -14px;padding:18px 16px 20px;background:linear-gradient(160deg,#121C4A,#0A1230);color:#fff;border-radius:0 0 28px 28px;display:flex;flex-direction:column;gap:12px}
+.tC .hero .pill{background:rgba(255,255,255,.1);color:#fff}.tC .hero .pill.streak{color:#f3c96a}
+.tC .hero .xp small{color:#aab3d6}.tC .hero .bar{background:rgba(255,255,255,.14)}
+.tC .hero .sub{color:#aab3d6}
+.tC .hero .d{color:#aab3d6}.tC .hero .d b{background:rgba(255,255,255,.1);color:#fff}
+.tC .hero .d.ok b{background:var(--gold);color:#2b1d00}.tC .hero .d.now b{background:#fff;color:#0A1230}
+.tC .task,.tC .radarbox,.tC .subs{border:0;box-shadow:0 4px 14px rgba(10,18,48,.07)}
+.tC .ico{border:0;border-radius:15px}
+.tC .cta{border-radius:99px}
+.tC .nav{border:0;box-shadow:0 -6px 18px rgba(10,18,48,.08);border-radius:22px 22px 0 0}
+.tC .pcard{border:0;background:transparent;padding:0;color:#fff}
+.tC .pcard .n span{color:#aab3d6}.tC .tags u{background:rgba(255,255,255,.12)}
+</style>
+</head>
+<body>
+<h1>VPF — refonte côté joueur · 3 directions</h1>
+<p class="intro">Même contenu dans les trois : seul le parti pris change. Les émojis tiennent la place des illustrations Google Flow. Deux écrans par direction : « Aujourd'hui » et « Ma carte ».</p>
+<div id="out"></div>
+
+<script>
+const DOM={phy:['Physique','#F97316','💪'],tec:['Technique','#2563EB','🏀'],men:['Mental','#8B5CF6','🧠'],hyg:['Hygiène de vie','#10B981','🥗'],pre:['Prévention','#06B6D4','🛡️'],sco:['Scolaire','#EAB308','📚']};
+const VALS=[.82,.7,.55,.66,.4,.6];
+const task=(k,t,s,xp,done)=>`<div class="task ${done?'done':''}" style="--c:${DOM[k][1]}"><div class="ico">${DOM[k][2]}</div><div class="t"><b>${t}</b><span><em>${DOM[k][0]}</em> · ${s}</span></div><span class="gain">+${xp} XP</span><div class="chk">${done?'✓':''}</div></div>`;
+const nav=on=>`<div class="nav">${[['📋','Programme'],['📅','Planning'],['⭐','Ma carte'],['📊','Stats'],['💬','Messages']].map((n,i)=>`<div class="${i==on?'on':''}"><i>${n[0]}</i>${n[1]}</div>`).join('')}</div>`;
+const head=`<div class="top"><div class="pill streak">🏀 12</div><div class="xp"><small><span>Niv. 7 · Titulaire</span><span>340 / 400 XP</span></small><div class="bar"><i style="width:85%"></i></div></div></div>`;
+const days=`<div class="days">${['L','M','M','J','V','S','D'].map((d,i)=>`<div class="d ${i<3?'ok':i==3?'now':''}">${d}<b>${i<3?'✓':15+i}</b></div>`).join('')}</div>`;
+const titre=`<div><div class="ttl">Aujourd'hui</div><div class="sub">Jeudi 18 décembre · 3 tâches</div></div>`;
+const tasks=task('pre','Routine chevilles','8 min',10,true)+task('phy','Explosivité — bas du corps','35 min · séance',20)+task('tec','Tir : 100 lancers','20 min',10)+task('sco','Révision scolaire','45 min',10);
+const quest=`<div class="quest"><div class="h">Quêtes du jour <span>1 / 3 · coffre 🎁</span></div><div class="bar"><i style="width:33%"></i></div></div>`;
+const cta=`<button class="cta">Commencer la séance</button>`;
+
+function radar(t){
+  const cx=150,cy=108,R=64,dark=t=='tB',pt=(r,i)=>{const a=(-90+i*60)*Math.PI/180;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+  const poly=f=>VALS.map((v,i)=>pt(R*(f??v),i).map(n=>n.toFixed(1)).join(',')).join(' ');
+  const grid=dark?'#2b3a86':'#DDE1EC',fill=dark?'#D9A441':'#E3202F',keys=Object.keys(DOM);
+  let s=`<svg viewBox="0 0 300 214">`;
+  [1,.66,.33].forEach(f=>s+=`<polygon points="${poly(f)}" fill="${f==1?(dark?'#0E163B':'#F7F8FB'):'none'}" stroke="${grid}" stroke-width="1.2"/>`);
+  keys.forEach((k,i)=>{const p=pt(R,i);s+=`<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="${grid}" stroke-width="1"/>`});
+  s+=`<polygon points="${poly()}" fill="${fill}" fill-opacity=".22" stroke="${fill}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  keys.forEach((k,i)=>{const p=pt(R*VALS[i],i),l=pt(R+17,i);const anc=Math.abs(l[0]-cx)<5?'middle':l[0]>cx?'start':'end';
+    s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${DOM[k][1]}" stroke="${dark?'#070C22':'#fff'}" stroke-width="2"/>`;
+    s+=`<text x="${l[0]}" y="${l[1]+ (i==0?-2:i==3?8:3)}" text-anchor="${anc}" font-size="10.5" font-weight="800" fill="${dark?'#fff':'#0A1230'}">${DOM[k][0].replace(' de vie','')} <tspan fill="${DOM[k][1]}">${Math.round(VALS[i]*99)}</tspan></text>`});
+  return s+`</svg>`;
+}
+const pcard=`<div class="pcard"><div class="ovr"><b>78</b><span>GLOBAL</span></div><div class="n"><b>Yanis Traoré</b><span>Meneur · U18 · Chelles Basket</span><div class="tags"><u>Niv. 7 Titulaire</u><u>🏀 12 jours</u></div></div></div>`;
+const subs=`<div class="subs"><div class="h">Physique <span>81 ›</span></div>${[['Explosivité',88],['Vitesse',79],['Force',74],['Endurance',62]].map(x=>`<div class="sb"><span>${x[0]}</span><div class="bar"><i style="width:${x[1]}%"></i></div><b>${x[1]}</b></div>`).join('')}</div>`;
+
+function ecrans(t){
+  let s1,s2;
+  if(t=='tC'){
+    s1=`<div class="hero">${head}${titre}${days}</div>${tasks}${quest}`;
+    s2=`<div class="hero">${pcard}<div class="xp"><small><span>Niv. 7 · Titulaire</span><span>340 / 400 XP</span></small><div class="bar"><i style="width:85%"></i></div></div></div><div class="radarbox">${radar(t)}</div>${subs}`;
+  }else{
+    s1=`${head}${titre}${days}${tasks}${t=='tA'?cta:quest}`;
+    s2=`${t=='tA'?head:''}${pcard}<div class="radarbox">${radar(t)}</div>${subs}`;
+  }
+  const ph=(c,on,cap)=>`<div><div class="phone ${t}"><div class="scr">${c}</div>${nav(on)}</div><div class="cap">${cap}</div></div>`;
+  return ph(s1,1,"Aujourd'hui")+ph(s2,2,'Ma carte');
+}
+const DIRS=[
+ ['tA','A · « Terrain clair »','Blanc pur, boutons et cartes en relief, typo ronde. Le plus proche de Duolingo : lisible, joyeux, le rouge ne sert qu\'à agir et l\'or qu\'à récompenser.'],
+ ['tB','B · « Nuit de match »','Fond navy du site, typo condensée en capitales, angles vifs. Le plus proche de NBA 2K et du site VPF : sérieux, compétitif, l\'or domine.'],
+ ['tC','C · « Vestiaire »','Un bandeau navy en haut qui porte l\'identité (niveau, série, carte), le reste en clair et aéré, sans bordures. Entre les deux : moderne et calme.']
+];
+document.getElementById('out').innerHTML=DIRS.map(d=>`<section class="dir"><h2>${d[1]}</h2><p class="pitch">${d[2]}</p><div class="row">${ecrans(d[0])}</div></section>`).join('');
+</script>
+</body>
+</html>

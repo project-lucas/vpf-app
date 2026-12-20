@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPF — maquettes v4 · les autres onglets</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vpf.css">
+<style>
+.row{row-gap:34px}
+.sub{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.prog{height:6px;background:#E1E5EF;transform:skewX(-18deg);margin-top:6px}.prog i{display:block;height:100%;background:var(--red)}
+.flt{display:flex;gap:7px;margin:14px 0 12px}
+.tag.o{border:1.5px solid var(--navy);color:var(--navy);padding:2px 8px}
+.next.sm{min-height:0;padding-bottom:24px}.next.sm img{width:140px;height:140px;top:-6px;right:-18px}
+.next.sm .hd{font-size:27px}
+.play{position:absolute;right:14px;bottom:26px;width:40px;height:40px;background:var(--red);display:grid;place-items:center;color:#fff;font-size:15px}
+.it.lg img{width:52px;height:52px}.it.lg{padding:10px 0}
+.day{font:italic 800 12px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--red);display:block;margin-bottom:2px}
+
+/* séance ouverte */
+.vid{margin:0 -14px;height:190px;position:relative;overflow:hidden;flex:none}
+.vid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
+.vid::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,18,48,.35),transparent 40%,rgba(10,18,48,.75))}
+.vid .bk{position:absolute;z-index:2;left:14px;top:14px;width:34px;height:34px;background:rgba(10,18,48,.7);color:#fff;display:grid;place-items:center;font-size:17px}
+.vid .pl{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:21px}
+.vid .du{position:absolute;z-index:2;right:14px;bottom:12px;font:600 11px Inter;color:#fff}
+.tags{display:flex;gap:8px;margin:10px 0 6px}
+.ex{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1.5px solid var(--line)}
+.ex i{font:italic 900 30px/1 "Barlow Condensed",sans-serif;color:#C9CEDD;width:34px;flex:none}
+.ex.on i{color:var(--red)}
+.ex .t{flex:1}.ex .t b{display:block;font:italic 800 18px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.ex .t span{font-size:11px;color:var(--mut);font-weight:500}
+.ex u{text-decoration:none;font:italic 900 19px "Barlow Condensed",sans-serif}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 16px;background:#fff;border-top:2px solid var(--navy)}
+.foot .btn{width:100%;justify-content:center;padding:14px;font-size:17px}
+
+/* planning semaine */
+.wk2{display:flex;gap:5px;margin:12px 0 4px}
+.wk2 .wd{height:46px;flex-direction:column;display:flex;align-items:center;justify-content:center;line-height:1}
+.wk2 .wd span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px}
+.wk2 .wd span b{font-size:18px;font-weight:900;color:var(--navy)}
+.wk2 .wd.ok span b{color:#fff}.wk2 .wd.sel{background:var(--red);border-color:var(--red);color:#fff}.wk2 .wd.sel span b{color:#fff}
+.tl{display:flex;gap:12px;margin-top:12px}
+.tl .h{width:38px;flex:none;font:italic 900 19px/1 "Barlow Condensed",sans-serif;padding-top:9px}
+.tl .h small{display:block;font:500 10px Inter;color:var(--mut);margin-top:3px}
+.ev{flex:1;background:#fff;border-left:4px solid var(--c,var(--navy));padding:9px 11px;position:relative}
+.ev b{display:block;font:italic 800 18px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.ev span{font-size:11px;color:var(--mut);font-weight:500}
+.ev em{position:absolute;right:10px;top:10px;font:italic 900 15px "Barlow Condensed",sans-serif;color:#B5842B}
+.ev.match{background-color:var(--navy);border:0;padding:12px 12px 20px;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),0 100%)}
+.ev.match b{font-size:25px;font-weight:900;margin:7px 0 3px}.ev.match span{color:#B8C0DC}
+.ev.match b small{font-size:15px;color:var(--gold);margin:0 3px}
+
+/* stats */
+.seg{display:flex;gap:7px;margin:12px 0 14px}
+.kpi{display:flex;justify-content:space-between}
+.kpi div b{display:block;font:italic 900 50px/.85 "Barlow Condensed",sans-serif}
+.kpi div b sup{font-size:13px;color:#16A34A;font-style:normal;font-weight:800;font-family:Inter;vertical-align:top;margin-left:2px}
+.kpi div span{font:700 9.5px Inter;letter-spacing:.14em;color:var(--mut)}
+.kpi div:first-child b{color:var(--red)}
+.chart svg{display:block;width:100%;height:118px;margin-top:10px}
+.last{margin-top:10px;padding:11px 12px;display:flex;align-items:center;justify-content:space-between}
+.last .sc{font:italic 900 27px/1 "Barlow Condensed",sans-serif}.last .sc small{font-size:12px;color:#B8C0DC;font-weight:800;margin:0 4px;letter-spacing:.05em}
+.last .ov{color:#B8C0DC;display:block;margin-bottom:4px}
+.bdg{display:flex;justify-content:space-between;margin-top:8px}
+.bdg div{width:46px;height:50px;clip-path:polygon(50% 0,100% 22%,100% 70%,50% 100%,0 70%,0 22%);background:linear-gradient(160deg,#F0CD7A,#D9A441 55%,#9C6F1E);display:grid;place-items:center;font:italic 900 19px "Barlow Condensed",sans-serif;color:#2a1c00}
+.bdg div.off{background:#DADFEA;color:#A9B0C6}
+
+/* messages */
+.th{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1.5px solid var(--line)}
+.av{width:48px;height:48px;flex:none;background:var(--navy);color:#fff;display:grid;place-items:center;font:italic 900 22px "Barlow Condensed",sans-serif;position:relative;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.w{background:#fff;border:1.5px solid var(--line)}.av.w img{object-fit:contain;padding:5px}
+.th .t{flex:1;min-width:0}
+.th .t b{display:block;font:italic 800 18px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.th .t b small{font:500 10.5px Inter;color:var(--mut);text-transform:none;font-style:normal;margin-left:4px}
+.th .t span{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.th.un .t span{color:var(--navy);font-weight:600}
+.th .r{text-align:right;font:500 10.5px Inter;color:var(--mut)}
+.th .r i{display:grid;place-items:center;margin:5px 0 0 auto;width:20px;height:20px;background:var(--red);color:#fff;font:700 11px Inter}
+.ann{margin-top:12px;background:#fff;border-left:4px solid var(--gold);padding:9px 11px;font-size:12px;font-weight:500}
+.ann b{font:italic 800 13px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#B5842B;display:block}
+
+/* conversation */
+.ch{margin:0 -14px;padding:10px 14px;display:flex;align-items:center;gap:11px;flex:none}
+.ch .bk{font-size:19px}.ch .av{width:38px;height:38px;background:var(--red);font-size:18px}
+.ch b{display:block;font:italic 800 19px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}.ch span{font-size:10.5px;color:#B8C0DC}
+.msgs{flex:1;display:flex;flex-direction:column;gap:8px;padding-top:12px}
+.dsep{align-self:center;font:700 9.5px Inter;letter-spacing:.14em;color:var(--mut);margin:2px 0}
+.m{max-width:84%;padding:9px 11px 6px;font-size:13px;line-height:1.38;background:#fff;align-self:flex-start;clip-path:polygon(0 0,100% 0,100% 100%,10px 100%,0 calc(100% - 10px))}
+.m.me{align-self:flex-end;background:var(--navy);color:#fff;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.m small{display:block;text-align:right;font-size:9.5px;opacity:.55;margin-top:2px}
+.m .who{font:italic 800 12px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--red);display:block;margin-bottom:2px}
+.voc{display:flex;align-items:center;gap:9px}
+.voc .p{width:30px;height:30px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:11px;flex:none}
+.voc .w{display:flex;align-items:center;gap:2.5px;height:26px}.voc .w i{width:3px;background:var(--navy);opacity:.75}
+.voc u{text-decoration:none;font:600 11px Inter;color:var(--mut)}
+.shr{display:flex;gap:10px;align-items:center;margin-top:7px;background:var(--off);padding:6px}
+.shr img{width:42px;height:42px;object-fit:cover}.shr b{display:block;font:italic 800 15px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}.shr span{font-size:10.5px;color:var(--mut)}
+.comp{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 16px;background:#fff;border-top:2px solid var(--navy);display:flex;gap:8px;align-items:center}
+.comp div{flex:1;height:42px;background:var(--off);display:flex;align-items:center;padding:0 12px;font-size:13px;color:var(--mut)}
+.comp b{width:42px;height:42px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:17px}
+.comp u{text-decoration:none;font-size:20px;color:var(--navy);width:26px;text-align:center}
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="fl" viewBox="0 0 17 19"><path fill="#E3202F" d="M9 0l2 5 4 3.500-1 6L9 19l-5.500-3L2 10l3-2.500L6 3z"/><path fill="#fff" d="M8.500 9l2.500 3-1 3.500-2 1-2-1.500-.500-3z"/></symbol>
+  <symbol id="bo" viewBox="0 0 17 19"><path fill="#D9A441" d="M10.500 0L2 11h5l-1.500 8L15 7.500H9.500z"/></symbol>
+</svg>
+
+<h1>VPF — version 4 · les autres onglets</h1>
+<p class="intro">Même direction que la v3 (Aujourd'hui, Ma carte, Fin de séance). Ici : Programme, une séance ouverte, la semaine du Planning, Stats, Messages et une discussion.</p>
+
+<div class="row">
+
+<!-- PROGRAMME -->
+<div><div class="phone light"><div class="scr">
+  <div data-top></div>
+  <span class="tri"><i></i><i></i><i></i></span>
+  <div class="hd" style="margin-top:8px">Mon programme</div>
+  <div class="sub"><span class="ov">Semaine du 15 déc.</span><span class="sh">3<span style="color:var(--mut)">/6 séances</span></span></div>
+  <div class="prog"><i style="width:50%"></i></div>
+  <div class="flt"><span class="tag n"><span>Tout</span></span><span class="tag o"><span>Basket</span></span><span class="tag o"><span>Physique</span></span><span class="tag o"><span>Routine</span></span></div>
+  <div class="next sm dark">
+    <img src="assets/icon-physique.jpg" alt="">
+    <span class="tag r"><span>Aujourd'hui</span></span>
+    <div class="hd">Explosivité<br>bas du corps</div>
+    <p>35 min · 4 exercices · <b style="color:#D9A441">+20 XP</b></p>
+    <div class="play">▶</div>
+  </div>
+  <div class="lst">
+    <div class="it lg"><img src="assets/icon-technique.jpg" alt=""><div class="t"><span class="day">Vendredi</span><b>Tir en sortie d'écran</b><span>Basket · 30 min · vidéo</span></div><span class="xp">+20</span></div>
+    <div class="it lg"><img src="assets/icon-mentale.jpg" alt=""><div class="t"><span class="day">Samedi · avant match</span><b>Routine de visualisation</b><span>Routine · 10 min</span></div><span class="xp">+20</span></div>
+    <div class="it lg done"><img src="assets/icon-technique.jpg" alt=""><div class="t"><b>Dribble main faible</b><span>Basket · fait mardi</span></div><div class="box">✓</div></div>
+  </div>
+</div><div data-nav="0"></div></div><div class="cap">Programme</div></div>
+
+<!-- SÉANCE OUVERTE -->
+<div><div class="phone light"><div class="scr">
+  <div class="vid dark"><img src="assets/icon-physique.jpg" alt=""><div class="bk">←</div><div class="pl">▶</div><span class="du">Vidéo du coach · 2:14</span></div>
+  <div class="tags"><span class="tag r"><span>Physique</span></span><span class="tag n"><span>35 min</span></span><span class="tag g"><span>+20 XP</span></span></div>
+  <div class="hd">Explosivité<br>bas du corps</div>
+  <div style="margin-top:6px">
+    <div class="ex done" style="opacity:.45"><i>01</i><div class="t"><b>Squat sauté</b><span>Récup 60 s</span></div><u>4 × 8</u></div>
+    <div class="ex on"><i>02</i><div class="t"><b>Fentes bondies</b><span>Récup 60 s · en cours</span></div><u>3 × 10</u></div>
+    <div class="ex"><i>03</i><div class="t"><b>Box jump</b><span>Récup 90 s</span></div><u>4 × 5</u></div>
+    <div class="ex"><i>04</i><div class="t"><b>Sprint 10 m</b><span>Départ arrêté</span></div><u>× 6</u></div>
+  </div>
+</div><div class="foot"><button class="btn">Séance terminée →</button></div></div><div class="cap">Une séance ouverte</div></div>
+
+<!-- PLANNING SEMAINE -->
+<div><div class="phone light"><div class="scr">
+  <div data-top></div>
+  <span class="tri"><i></i><i></i><i></i></span>
+  <div class="hd" style="margin-top:8px">Ma semaine</div>
+  <div class="wk2">
+    <div class="wd ok"><span>L<b>15</b></span></div><div class="wd ok"><span>M<b>16</b></span></div><div class="wd ok"><span>M<b>17</b></span></div><div class="wd now"><span>J<b>18</b></span></div><div class="wd"><span>V<b>19</b></span></div><div class="wd sel"><span>S<b>20</b></span></div><div class="wd"><span>D<b>21</b></span></div>
+  </div>
+  <div class="sub"><span class="ov">Samedi 20 décembre</span><span class="ov" style="color:var(--red)">Jour de match</span></div>
+  <div class="tl"><div class="h">10:00<small>10 min</small></div><div class="ev" style="--c:#8B5CF6"><b>Visualisation</b><span>Routine · mental</span><em>+20</em></div></div>
+  <div class="tl"><div class="h">12:30<small>repas</small></div><div class="ev" style="--c:#16A34A"><b>Repas d'avant-match</b><span>Nutrition · 3 h avant</span><em>+5</em></div></div>
+  <div class="tl"><div class="h" style="color:var(--red)">15:30<small>domicile</small></div><div class="ev match dark"><span class="tag r"><span>U18 Région</span></span><b>Chelles <small>VS</small> Noisy</b><span>Gymnase Cousteau · feuille de match après</span></div></div>
+  <div class="tl"><div class="h">20:00<small>5 min</small></div><div class="ev" style="--c:var(--gold)"><b>Bilan de la journée</b><span>Sommeil, forme, douleur</span><em>+5</em></div></div>
+</div><div data-nav="1"></div></div><div class="cap">Planning · la semaine</div></div>
+
+<!-- STATS -->
+<div><div class="phone light"><div class="scr">
+  <div data-top></div>
+  <span class="tri"><i></i><i></i><i></i></span>
+  <div class="hd" style="margin-top:8px">Mes stats</div>
+  <div class="seg"><span class="tag n"><span>Saison</span></span><span class="tag o"><span>5 derniers</span></span><span class="tag o"><span>Tirs</span></span></div>
+  <div class="kpi">
+    <div><b>14,2<sup>▲</sup></b><span>POINTS</span></div><div><b>4,1</b><span>REBONDS</span></div><div><b>5,6<sup>▲</sup></b><span>PASSES D.</span></div>
+  </div>
+  <div class="chart" id="chart"></div>
+  <div class="last dark"><div><span class="ov">Dernier match</span><span class="sc">72<small>CHE</small>–<small>NLG</small>65</span></div><span class="tag g" style="white-space:nowrap"><span>23 pts · record</span></span></div>
+  <div class="dh" style="margin-top:14px"><div class="hd" style="font-size:20px">Trophées <em>6</em>/16</div><span class="ov">Tout voir →</span></div>
+  <div class="bdg"><div>7J</div><div>30J</div><div>DD</div><div>10</div><div class="off">50</div></div>
+</div><div data-nav="3"></div></div><div class="cap">Stats</div></div>
+
+<!-- MESSAGES -->
+<div><div class="phone light"><div class="scr">
+  <div data-top></div>
+  <span class="tri"><i></i><i></i><i></i></span>
+  <div class="hd" style="margin-top:8px">Messages <em>2</em></div>
+  <div class="ann"><b>Annonce du centre</b>Stage de Noël : inscriptions jusqu'à vendredi.</div>
+  <div style="margin-top:4px">
+    <div class="th un"><div class="av"><img src="assets/icon-technique.jpg" alt=""></div><div class="t"><b>Technique <small>Maxime</small></b><span>Regarde la vidéo, coude sous le ballon 👌</span></div><div class="r">14:02<i>2</i></div></div>
+    <div class="th"><div class="av w"><img src="assets/logo-vpf.png" alt=""></div><div class="t"><b>Global <small>toute l'équipe</small></b><span>VPF : jour de match samedi, pense au repas</span></div><div class="r">11:30</div></div>
+    <div class="th"><div class="av">L</div><div class="t"><b>Référent <small>Lucas</small></b><span>Tu : Ok coach, c'est noté</span></div><div class="r">Hier</div></div>
+    <div class="th"><div class="av"><img src="assets/icon-physique.jpg" alt=""></div><div class="t"><b>Physique <small>David</small></b><span>🎤 Message vocal · 0:42</span></div><div class="r">Mar.</div></div>
+  </div>
+</div><div data-nav="4"></div></div><div class="cap">Messages</div></div>
+
+<!-- DISCUSSION -->
+<div><div class="phone light"><div class="scr">
+  <div class="ch dark"><span class="bk">←</span><div class="av"><img src="assets/icon-technique.jpg" alt=""></div><div><b>Technique · Maxime</b><span>Coach technique</span></div></div>
+  <div class="msgs">
+    <span class="dsep">AUJOURD'HUI</span>
+    <div class="m me">Coach, j'ai fait mes 100 lancers : 71 réussis. Je bloque à droite.<small>13:48 · vu</small></div>
+    <div class="m"><span class="who">Maxime</span>Bien joué, +6 sur la semaine dernière. Regarde ton coude à droite.<small>13:55</small></div>
+    <div class="m"><span class="who">Maxime</span><div class="voc"><div class="p">▶</div><div class="w" id="wave"></div><u>0:42</u></div><small>13:58</small></div>
+    <div class="m"><span class="who">Maxime</span>Je t'ajoute ça demain :<div class="shr"><img src="assets/icon-technique.jpg" alt=""><div><b>Tir en sortie d'écran</b><span>Séance · 30 min · +20 XP</span></div></div><small>14:02</small></div>
+  </div>
+</div><div class="comp"><u>＋</u><div>Écrire à Maxime…</div><b>🎤</b></div></div><div class="cap">Une discussion</div></div>
+
+</div>
+<script>
+const topBar=`<div class="top"><img src="assets/logo-vpf.png" alt=""><div class="cnt"><span class="c s"><svg><use href="#fl"/></svg>12</span><span class="c x"><svg><use href="#bo"/></svg>2 340</span><span class="tag n"><span>Niv. 7</span></span></div></div>`;
+document.querySelectorAll('[data-top]').forEach(e=>e.outerHTML=topBar);
+const N=[['Programme','M6 4h12v17H6zM9 9h6M9 13h6M9 17h3'],['Planning','M4 6h16v15H4zM4 10h16M8 3v4M16 3v4'],['Ma carte','M12 3l8 5.500-3 9.500H7L4 8.500z'],['Stats','M5 20v-7M12 20V5M19 20v-11'],['Messages','M4 5h16v11h-9l-4 4v-4H4z']];
+document.querySelectorAll('[data-nav]').forEach(e=>{const on=+e.dataset.nav;e.outerHTML=`<div class="nav">${N.map((n,i)=>`<div class="${i==on?'on':''}"><svg viewBox="0 0 24 24"><path d="${n[1]}"/></svg>${n[0]}${i==4&&on!=4?'<b>2</b>':''}</div>`).join('')}</div>`});
+// courbe des points par match
+const v=[8,11,9,14,12,16,13,18,15,23],W=272,H=118,x=i=>6+i*(W-12)/(v.length-1),y=n=>H-14-(n-4)*(H-30)/20;
+const pts=v.map((n,i)=>`${x(i).toFixed(1)},${y(n).toFixed(1)}`).join(' ');
+let c=`<svg viewBox="0 0 ${W} ${H}">`;[8,16,24].forEach(g=>c+=`<line x1="0" x2="${W}" y1="${y(g)}" y2="${y(g)}" stroke="#0A1230" stroke-opacity=".1"/><text x="${W}" y="${y(g)-3}" text-anchor="end" font-size="9" font-family="Inter" fill="#6B7493">${g}</text>`);
+c+=`<polygon points="6,${H-14} ${pts} ${W-6},${H-14}" fill="#0A1230" fill-opacity=".06"/><polyline points="${pts}" fill="none" stroke="#0A1230" stroke-width="2.5"/>`;
+v.forEach((n,i)=>{const l=i==v.length-1;c+=`<rect x="${x(i)-(l?5:3)}" y="${y(n)-(l?5:3)}" width="${l?10:6}" height="${l?10:6}" fill="${l?'#E3202F':'#0A1230'}" transform="rotate(45 ${x(i)} ${y(n)})"/>`});
+document.getElementById('chart').innerHTML=c+`<text x="6" y="${H-2}" font-size="9" font-family="Inter" fill="#6B7493">10 derniers matchs · points</text></svg>`;
+document.getElementById('wave').innerHTML=[8,14,22,12,18,26,16,10,20,24,14,8,18,22,12,16,9,14,20,11].map(h=>`<i style="height:${h}px"></i>`).join('');
+</script>
+</body>
+</html>

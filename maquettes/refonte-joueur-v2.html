@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPF — maquette A v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e9ebf2;font-family:Nunito,"Segoe UI",system-ui,sans-serif;color:#0A1230;padding:26px 20px 60px}
+h1{font-size:21px;font-weight:900}
+.intro{color:#5b6485;font-size:14px;font-weight:700;margin:4px 0 22px;max-width:700px}
+.row{display:flex;gap:24px;flex-wrap:wrap}
+.cap{font-size:12.5px;color:#5b6485;text-align:center;margin-top:10px;font-weight:800}
+.phone{--ink:#0A1230;--mut:#9AA3BD;--line:#E6E9F2;--red:#E3202F;--redd:#B0121F;--gold:#FFC42E;--goldd:#D99A00;
+  width:300px;height:640px;border-radius:40px;border:8px solid #10152b;overflow:hidden;position:relative;background:#fff;color:var(--ink);box-shadow:0 18px 40px rgba(10,18,48,.22)}
+.scr{height:100%;padding:14px 14px 76px;display:flex;flex-direction:column}
+svg.g{width:1em;height:1em;display:block}
+.lbl{font-size:11px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;color:var(--mut)}
+
+/* barre du haut : compteurs flottants, sans boîte */
+.top{display:flex;align-items:center;justify-content:space-between;height:34px}
+.stat{display:flex;align-items:center;gap:5px;font-weight:900;font-size:16px}
+.stat svg{width:26px;height:26px}
+.stat.s{color:#FF8A00}.stat.x{color:var(--goldd)}.stat.l{color:#3B6BFF}
+.lvl{width:28px;height:30px;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:900;background:#3B6BFF;clip-path:polygon(50% 0,100% 18%,100% 62%,50% 100%,0 62%,0 18%);}
+
+/* bandeau du jour */
+.ban{margin-top:10px;background:var(--ink);border-radius:16px;box-shadow:0 4px 0 #000418;color:#fff;padding:11px 14px;display:flex;align-items:center;justify-content:space-between}
+.ban small{display:block;font-size:10.5px;font-weight:900;letter-spacing:.9px;color:#9fb0ea;text-transform:uppercase}
+.ban b{font-size:17px;font-weight:900}
+.week{display:flex;gap:5px}
+.week i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2)}
+.week i.ok{background:var(--gold)}.week i.now{background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+
+/* parcours du jour */
+.path{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;padding:6px 4px 0}
+.step{display:flex;align-items:center;gap:14px;margin-left:var(--x)}
+.node{position:relative;width:62px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:30px;
+  background:var(--c);box-shadow:0 7px 0 color-mix(in srgb,var(--c) 68%,#000),inset 0 -6px 0 rgba(0,0,0,.08),inset 0 5px 0 rgba(255,255,255,.28)}
+.node.done{--c:var(--gold)}
+.node.cur::before{content:"";position:absolute;inset:-9px -9px -15px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--c);border-right-color:var(--c)}
+.bub{position:absolute;top:-34px;left:50%;transform:translateX(-50%);background:#fff;border:2px solid var(--line);border-radius:10px;padding:4px 9px;font-size:11px;font-weight:900;letter-spacing:.7px;color:var(--c);white-space:nowrap}
+.bub::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:#fff;border:2px solid var(--line);border-top:0;border-left:0;transform:translateX(-50%) rotate(45deg)}
+.step .t b{display:block;font-size:14.5px;font-weight:900;line-height:1.15}
+.step .t span{font-size:11.5px;font-weight:800;color:var(--mut)}
+.step .t span u{text-decoration:none;color:var(--c)}
+.step .t em{font-style:normal;color:var(--goldd)}
+.step.done .t b{color:var(--mut);text-decoration:line-through;text-decoration-thickness:2px}
+.chest{width:62px;height:56px;flex:none}
+
+/* navigation : icônes seules */
+.nav{position:absolute;left:0;right:0;bottom:0;height:66px;background:#fff;border-top:2px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:0 8px 4px}
+.nav span{width:46px;height:44px;border-radius:12px;display:grid;place-items:center;border:2px solid transparent}
+.nav span svg{width:30px;height:30px}
+.nav span.on{background:#EEF2FF;border-color:#B9C6F5}
+.dot{position:relative}.dot::after{content:"2";position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:900;display:grid;place-items:center;border:2px solid #fff}
+
+/* ma carte */
+.who{display:flex;align-items:center;gap:12px;margin-top:10px}
+.ava{width:58px;height:58px;border-radius:50%;background:linear-gradient(160deg,#1b2a6b,#0A1230);color:#fff;display:grid;place-items:center;font-weight:900;font-size:21px;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--gold)}
+.who .n{flex:1}.who .n b{font-size:19px;font-weight:900;display:block;line-height:1.1}
+.ovr{width:56px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#3a2600;background:linear-gradient(165deg,#FFE58A,#FFC42E 50%,#E09E00);clip-path:polygon(50% 0,100% 16%,100% 66%,50% 100%,0 66%,0 16%);filter:drop-shadow(0 4px 0 #b77f00)}
+.ovrw{filter:drop-shadow(0 4px 0 #B77F00)}
+.ovr b{font-size:25px;font-weight:900;line-height:.95}.ovr i{font-style:normal;font-size:8px;font-weight:900;letter-spacing:1px}
+.radar{margin:4px -6px 0}
+.radar svg{display:block;width:100%;height:250px}
+.doms{display:flex;justify-content:space-between;align-items:flex-end;margin-top:2px}
+.dom{width:36px;height:33px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:18px;background:var(--c);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 68%,#000);opacity:.38}
+.dom.on{opacity:1;width:46px;height:42px;font-size:23px;box-shadow:0 5px 0 color-mix(in srgb,var(--c) 68%,#000),inset 0 4px 0 rgba(255,255,255,.28)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 2px}
+.dh b{font-size:16px;font-weight:900}.dh b span{color:#FF7A1A}
+.sb{display:grid;grid-template-columns:82px 1fr 26px;align-items:center;gap:8px;font-size:12.5px;font-weight:800;margin-top:7px}
+.sb .bar{height:12px;border-radius:9px;background:var(--line);overflow:hidden}
+.sb .bar i{display:block;height:100%;border-radius:9px;background:#FF7A1A;box-shadow:inset 0 3px 0 rgba(255,255,255,.35)}
+.sb b{text-align:right;font-weight:900}
+
+/* récompense */
+.rew{align-items:center;text-align:center;padding-bottom:18px;background:radial-gradient(circle at 50% 30%,#FFF6DB,#fff 62%)}
+.rew .big{width:190px;height:190px;margin-top:34px}
+.rew h3{font-size:25px;font-weight:900;margin-top:6px;color:#FF8A00;line-height:1.1}
+.rew p{font-size:13.5px;font-weight:800;color:var(--mut);margin-top:4px}
+.gains{display:flex;gap:10px;margin-top:20px;width:100%}
+.gain{flex:1;border:2px solid var(--c);border-radius:14px;overflow:hidden;background:var(--c)}
+.gain small{display:block;color:#fff;font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;padding:4px 0}
+.gain div{background:#fff;border-radius:11px;padding:9px 0;font-size:17px;font-weight:900;color:var(--c);display:flex;align-items:center;justify-content:center;gap:4px}
+.gain div svg{width:20px;height:20px}
+.btn{margin-top:auto;width:100%;border:0;border-radius:15px;padding:14px;font:inherit;font-size:15px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:#fff;background:var(--red);box-shadow:0 5px 0 var(--redd);margin-bottom:5px}
+.conf{position:absolute;width:9px;height:14px;border-radius:3px}
+</style>
+</head>
+<body>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="g-phy" viewBox="0 0 24 24"><path fill="currentColor" d="M1.5 9.5h2.6v5H1.5zM4.6 6.8h3.2v10.4H4.6zM16.2 6.8h3.2v10.4h-3.2zM19.9 9.5h2.6v5h-2.6zM8.3 10.4h7.4v3.2H8.3z"/></symbol>
+  <symbol id="g-tec" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.7 5.7c3 3.2 3 9.4 0 12.6M18.3 5.7c-3 3.2-3 9.4 0 12.6"/></g></symbol>
+  <symbol id="g-pre" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l8.5 3v6.2c0 5-3.5 8.9-8.5 10.8-5-1.9-8.5-5.800-8.500-10.800V5z"/></symbol>
+  <symbol id="g-sco" viewBox="0 0 24 24"><path fill="currentColor" d="M2.500 5.200c3-1.300 6.200-1.200 8.500.600v13.700c-2.300-1.700-5.500-1.800-8.500-.600zM21.500 5.200c-3-1.300-6.200-1.200-8.500.600v13.700c2.300-1.700 5.500-1.800 8.500-.600z"/></symbol>
+  <symbol id="g-men" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.600" fill="none" stroke="currentColor" stroke-width="2.800"/><circle cx="12" cy="12" r="3.600" fill="currentColor"/></symbol>
+  <symbol id="g-hyg" viewBox="0 0 24 24"><path fill="currentColor" d="M12 7.300c-2.100-1.700-6.200-1-6.700 3.500C4.800 15.300 8 21.500 10.600 21.500c.7 0 .9-.4 1.400-.4s.7.4 1.400.4c2.600 0 5.800-6.200 5.300-10.700-.5-4.500-4.600-5.200-6.700-3.500zM12.300 6c0-2.100 1.300-3.600 3.400-4.100.2 2.100-1.100 3.700-3.400 4.100z"/></symbol>
+  <symbol id="g-ok" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.800" stroke-linecap="round" stroke-linejoin="round" d="M5 12.800l4.600 4.500L19 7.500"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="#FFC42E" stroke="#D99A00" stroke-width="1.400" stroke-linejoin="round" d="M13.500 1.500L4 13.800h6.300L9 22.500 20 9.800h-6.800z"/><path fill="#FFE58A" d="M12.300 4.200L7 11.400h3z"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 48 48">
+    <path fill="#FF4B2B" d="M24 1c2 8 13 11 13 25a13 13 0 0 1-26 0c0-5 2-8 4-10 .5 4 2.500 5.500 4 5.500C19 14 20.500 7 24 1z"/>
+    <path fill="#FFB020" d="M24 9c1.200 5 8 7.500 8 16a8 8 0 0 1-16 0c0-2.500 1-4.500 2.200-5.800.4 2.500 1.600 3.400 2.600 3.400C20.600 17.500 21.800 12.800 24 9z"/>
+    <circle cx="24" cy="31" r="14" fill="#FF8A1F"/><circle cx="24" cy="31" r="14" fill="none" stroke="#B4500A" stroke-width="2"/>
+    <path fill="none" stroke="#B4500A" stroke-width="1.800" d="M10 31h28M24 17v28M14.300 21c4.200 4.600 4.200 15.400 0 20M33.700 21c-4.200 4.600-4.200 15.400 0 20"/>
+    <ellipse cx="18.500" cy="23.500" rx="4.500" ry="2.400" fill="#fff" opacity=".45" transform="rotate(-30 18.500 23.500)"/>
+  </symbol>
+  <symbol id="i-chest" viewBox="0 0 62 56">
+    <ellipse cx="31" cy="50" rx="25" ry="4" fill="#0A1230" opacity=".1"/>
+    <path fill="#8A4B12" d="M6 22h50v22a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5z"/>
+    <path fill="#B86A1F" d="M6 22c0-9 6-15 14-15h22c8 0 14 6 14 15z"/>
+    <path fill="#D98A35" d="M11 20c1-6 5-9.500 10-9.500h8V20z" opacity=".6"/>
+    <path fill="#FFC42E" d="M6 20h50v6H6zM27 7h8v42h-8z"/>
+    <rect x="24" y="19" width="14" height="13" rx="3.500" fill="#FFE58A" stroke="#D99A00" stroke-width="2"/>
+    <circle cx="31" cy="25" r="2.200" fill="#8A4B12"/>
+  </symbol>
+  <symbol id="n-prog" viewBox="0 0 32 32"><rect x="6" y="5" width="20" height="24" rx="4" fill="#FF8A1F"/><rect x="9" y="9" width="14" height="17" rx="2" fill="#fff"/><rect x="11.500" y="3" width="9" height="6" rx="2.500" fill="#B4500A"/><path stroke="#FFB877" stroke-width="2.200" stroke-linecap="round" d="M12 14h8M12 18h8M12 22h5"/></symbol>
+  <symbol id="n-plan" viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="22" rx="5" fill="#fff" stroke="#C9D1E6" stroke-width="2"/><path fill="#E3202F" d="M4 11a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v2H4z"/><g fill="#0A1230"><rect x="9" y="16" width="4" height="4" rx="1"/><rect x="14" y="16" width="4" height="4" rx="1"/><rect x="19" y="16" width="4" height="4" rx="1" fill="#FFC42E"/><rect x="9" y="21.500" width="4" height="4" rx="1"/><rect x="14" y="21.500" width="4" height="4" rx="1"/></g></symbol>
+  <symbol id="n-card" viewBox="0 0 32 32"><path fill="#FFC42E" stroke="#D99A00" stroke-width="1.600" d="M16 3l11 4v8.500c0 6.500-4.500 11.200-11 13.500-6.500-2.300-11-7-11-13.500V7z"/><path fill="#fff" d="M16 9.500l2 4.200 4.600.600-3.400 3.200.9 4.500-4.100-2.300-4.100 2.300.9-4.500-3.400-3.200 4.600-.600z"/></symbol>
+  <symbol id="n-stat" viewBox="0 0 32 32"><rect x="5" y="17" width="6" height="11" rx="2" fill="#2F7BFF"/><rect x="13" y="10" width="6" height="18" rx="2" fill="#10B981"/><rect x="21" y="4" width="6" height="24" rx="2" fill="#FF8A1F"/></symbol>
+  <symbol id="n-msg" viewBox="0 0 32 32"><path fill="#2F7BFF" d="M5 9a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-7l-6 5.500V22a5 5 0 0 1-4-5z"/><path stroke="#fff" stroke-width="2.400" stroke-linecap="round" d="M11 11h10M11 15.500h6"/></symbol>
+</svg>
+
+<h1>VPF — direction A, version 2</h1>
+<p class="intro">Moins de blocs, plus d'objets : compteurs flottants en haut, la journée en parcours de pastilles à relief, navigation en icônes seules. Les pictos sont dessinés à la main ici, ils seront remplacés par les illustrations Flow.</p>
+
+<div class="row">
+
+<!-- ============ AUJOURD'HUI ============ -->
+<div><div class="phone"><div class="scr">
+  <div class="top">
+    <div class="stat s"><svg><use href="#i-ball"/></svg>12</div>
+    <div class="stat x"><svg><use href="#i-bolt"/></svg>2 340</div>
+    <div class="stat l"><div class="lvl">7</div>Titulaire</div>
+  </div>
+  <div class="ban">
+    <div><small>Jeudi 18 décembre</small><b>1 sur 4 faites</b></div>
+    <div class="week"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="now"></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="path">
+    <div class="step done" style="--x:8px;--c:#06B6D4"><div class="node done"><svg class="g"><use href="#g-ok"/></svg></div><div class="t"><b>Routine chevilles</b><span><u>Prévention</u> · fait</span></div></div>
+    <div class="step" style="--x:44px;--c:#FF7A1A;margin-top:22px"><div class="node cur"><div class="bub">COMMENCER</div><svg class="g"><use href="#g-phy"/></svg></div><div class="t"><b>Explosivité</b><span><u>Physique</u> · 35 min · <em>+20</em></span></div></div>
+    <div class="step" style="--x:68px;--c:#2F7BFF"><div class="node"><svg class="g"><use href="#g-tec"/></svg></div><div class="t"><b>100 lancers</b><span><u>Technique</u> · <em>+10</em></span></div></div>
+    <div class="step" style="--x:44px;--c:#EAB308"><div class="node"><svg class="g"><use href="#g-sco"/></svg></div><div class="t"><b>Révision</b><span><u>Scolaire</u> · 45 min · <em>+10</em></span></div></div>
+    <div class="step" style="--x:8px"><svg class="chest"><use href="#i-chest"/></svg><div class="t"><b>Coffre du jour</b><span>Tout faire pour l'ouvrir</span></div></div>
+  </div>
+</div>
+<div class="nav"><span><svg><use href="#n-prog"/></svg></span><span class="on"><svg><use href="#n-plan"/></svg></span><span><svg><use href="#n-card"/></svg></span><span><svg><use href="#n-stat"/></svg></span><span class="dot"><svg><use href="#n-msg"/></svg></span></div>
+</div><div class="cap">Aujourd'hui</div></div>
+
+<!-- ============ MA CARTE ============ -->
+<div><div class="phone"><div class="scr">
+  <div class="top">
+    <div class="stat s"><svg><use href="#i-ball"/></svg>12</div>
+    <div class="stat x"><svg><use href="#i-bolt"/></svg>2 340</div>
+    <div class="stat l"><div class="lvl">7</div>Titulaire</div>
+  </div>
+  <div class="who">
+    <div class="ava">YT</div>
+    <div class="n"><b>Yanis Traoré</b><span class="lbl">Meneur · U18</span></div>
+    <div class="ovrw"><div class="ovr"><b>78</b><i>GLOBAL</i></div></div>
+  </div>
+  <div class="radar" id="radar"></div>
+  <div class="doms">
+    <div class="dom on" style="--c:#FF7A1A"><svg class="g"><use href="#g-phy"/></svg></div>
+    <div class="dom" style="--c:#2F7BFF"><svg class="g"><use href="#g-tec"/></svg></div>
+    <div class="dom" style="--c:#8B5CF6"><svg class="g"><use href="#g-men"/></svg></div>
+    <div class="dom" style="--c:#10B981"><svg class="g"><use href="#g-hyg"/></svg></div>
+    <div class="dom" style="--c:#06B6D4"><svg class="g"><use href="#g-pre"/></svg></div>
+    <div class="dom" style="--c:#EAB308"><svg class="g"><use href="#g-sco"/></svg></div>
+  </div>
+  <div class="dh"><b>Physique <span>81</span></b><span class="lbl">4 dernières semaines</span></div>
+  <div class="sb"><span>Explosivité</span><div class="bar"><i style="width:88%"></i></div><b>88</b></div>
+  <div class="sb"><span>Vitesse</span><div class="bar"><i style="width:79%"></i></div><b>79</b></div>
+  <div class="sb"><span>Force</span><div class="bar"><i style="width:74%"></i></div><b>74</b></div>
+  <div class="sb"><span>Endurance</span><div class="bar"><i style="width:62%"></i></div><b>62</b></div>
+</div>
+<div class="nav"><span><svg><use href="#n-prog"/></svg></span><span><svg><use href="#n-plan"/></svg></span><span class="on"><svg><use href="#n-card"/></svg></span><span><svg><use href="#n-stat"/></svg></span><span class="dot"><svg><use href="#n-msg"/></svg></span></div>
+</div><div class="cap">Ma carte</div></div>
+
+<!-- ============ RÉCOMPENSE ============ -->
+<div><div class="phone"><div class="scr rew" id="rew">
+  <svg class="big"><use href="#i-ball"/></svg>
+  <h3>13 jours de série !</h3>
+  <p>Séance « Explosivité » terminée</p>
+  <div class="gains">
+    <div class="gain" style="--c:#D99A00"><small>XP gagnés</small><div><svg><use href="#i-bolt"/></svg>+20</div></div>
+    <div class="gain" style="--c:#FF7A1A"><small>Explosivité</small><div>88 → 91</div></div>
+  </div>
+  <button class="btn">Continuer</button>
+</div></div><div class="cap">Fin de séance</div></div>
+
+</div>
+
+<script>
+const D=[['phy','#FF7A1A',.81],['tec','#2F7BFF',.69],['men','#8B5CF6',.54],['hyg','#10B981',.65],['pre','#06B6D4',.40],['sco','#EAB308',.59]];
+const cx=150,cy=124,R=82,pt=(r,i)=>{const a=(-90+i*60)*Math.PI/180;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+const P=f=>D.map((d,i)=>pt(R*(f??d[2]),i).map(n=>n.toFixed(1)).join(',')).join(' ');
+let s='<svg viewBox="0 0 300 250"><defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3202F" stop-opacity=".42"/><stop offset="1" stop-color="#E3202F" stop-opacity=".12"/></linearGradient></defs>';
+[[1,'#F1F3F9'],[.75,'#fff'],[.5,'#F1F3F9'],[.25,'#fff']].forEach(x=>s+=`<polygon points="${P(x[0])}" fill="${x[1]}" stroke="#E0E4EF" stroke-width="1.5" stroke-linejoin="round"/>`);
+D.forEach((d,i)=>{const p=pt(R,i);s+=`<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="#E0E4EF" stroke-width="1.5"/>`});
+s+=`<polygon points="${P()}" fill="url(#rg)" stroke="#E3202F" stroke-width="3.5" stroke-linejoin="round"/>`;
+D.forEach((d,i)=>{const p=pt(R*d[2],i),c=pt(R+22,i),right=c[0]>cx+5,left=c[0]<cx-5;
+  s+=`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#fff" stroke="#E3202F" stroke-width="3"/>`;
+  s+=`<circle cx="${c[0]}" cy="${c[1]+3}" r="14" fill="${d[1]}" opacity=".35"/><circle cx="${c[0]}" cy="${c[1]}" r="14" fill="${d[1]}"/>`;
+  s+=`<use href="#g-${d[0]}" x="${c[0]-8.500}" y="${c[1]-8.500}" width="17" height="17" color="#fff"/>`;
+  const tx=left?c[0]-19:c[0]+19;
+  s+=`<text x="${tx}" y="${c[1]+5}" text-anchor="${left?'end':'start'}" font-size="15" font-weight="900" fill="${d[1]}">${Math.round(d[2]*100)}</text>`});
+document.getElementById('radar').innerHTML=s+'</svg>';
+const cols=['#E3202F','#FFC42E','#2F7BFF','#10B981','#FF7A1A','#8B5CF6'],rew=document.getElementById('rew');
+[[22,40,20],[250,60,-25],[60,150,40],[232,170,15],[22,330,-30],[266,340,35],[120,26,10],[190,34,-40],[14,120,60],[276,118,-10]].forEach((c,i)=>{const e=document.createElement('i');e.className='conf';e.style.cssText=`left:${c[0]}px;top:${c[1]}px;background:${cols[i%6]};transform:rotate(${c[2]}deg)`;rew.appendChild(e)});
+</script>
+</body>
+</html>
