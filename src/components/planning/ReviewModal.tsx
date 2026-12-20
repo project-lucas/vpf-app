@@ -1,12 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { TuileAction } from "./TuileAction";
 import { WeeklyReviewForm } from "./WeeklyReviewForm";
 import type { ReviewHealthStatus } from "@/lib/types";
 
-/** Contenu du bilan visé, partagé par la pastille et la carte fixe. */
+/** Contenu du bilan visé, partagé par l'icône et le rendez-vous du dimanche. */
 export interface WeeklyReviewState {
   hasReview: boolean;
   initialWentWell: string;
@@ -50,34 +48,5 @@ export function ReviewModal({
         onDone={onClose}
       />
     </Modal>
-  );
-}
-
-/**
- * Pastille « Bilan de la semaine » (bas de la page planning). Un point
- * d'interrogation jaune apparaît le week-end tant que ni le bilan ni la feuille
- * de match n'ont été remplis (`remind`), pour inciter le joueur à le faire.
- */
-export function WeeklyReviewLauncher({
-  review,
-  remind,
-}: {
-  review: WeeklyReviewState;
-  remind: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      <TuileAction
-        illu="bilan"
-        titre="Bilan de la semaine"
-        fait={review.hasReview}
-        rappel={remind}
-        onClick={() => setOpen(true)}
-      />
-
-      <ReviewModal open={open} onClose={() => setOpen(false)} review={review} />
-    </>
   );
 }

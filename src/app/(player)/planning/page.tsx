@@ -10,8 +10,6 @@ import { activeDayStreak } from "@/lib/discipline";
 import { canUseHygiene, toOffer } from "@/lib/offers";
 import { HYGIENE_MISSION_START } from "@/lib/hygiene";
 import { PlanningView } from "@/components/planning/PlanningView";
-import { WeeklyReviewLauncher } from "@/components/planning/WeeklyReviewLauncher";
-import { MatchSheetLauncher } from "@/components/planning/MatchSheetLauncher";
 import { IntegrationCard } from "@/components/planning/IntegrationCard";
 import { getIntegrationRows } from "@/lib/integration-data";
 import { Illu } from "@/components/jeu/Illu";
@@ -158,10 +156,9 @@ export default async function PlanningPage() {
     }
   }
 
-  // Feuille de match + bilan déplacés dans le planning (pastilles en bas). Un
-  // « ? » jaune apparaît le week-end (samedi/dimanche) tant que NI le bilan NI
-  // une feuille de match de la semaine n'ont été remplis — il s'arrête dès que
-  // l'un des deux l'est.
+  // Feuille de match et bilan : deux icônes flottantes. Elles se signalent le
+  // week-end (samedi/dimanche) tant que NI le bilan NI une feuille de match de
+  // la semaine n'ont été remplis — dès que l'un des deux l'est, elles se taisent.
   const records = computeMatchRecords((matchStats ?? []) as MatchStat[]);
 
   // Quelle semaine le bilan vise-t-il ?
@@ -177,7 +174,7 @@ export default async function PlanningPage() {
   const targetReview = isCatchUp ? null : thisWeekReview;
   const hasReview = Boolean(targetReview);
 
-  // état du bilan visé : partagé par la pastille du bas et le rendez-vous fixe
+  // état du bilan visé : partagé par l'icône et le rendez-vous fixe
   // du dimanche 18 h dans le planning
   const weeklyReview = {
     hasReview,
@@ -221,73 +218,64 @@ export default async function PlanningPage() {
   const absent = coachRow?.availability && coachRow.availability !== "available";
 
   return (
-    <div className="space-y-7">
-      <PlanningView
-        playerId={user.id}
-        events={(events ?? []) as PlannedEvent[]}
-        completions={(completions ?? []) as EventCompletion[]}
-        dayHistory={dayHistory}
-        today={now.date}
-        weekStart={weekStart}
-        todayWeekday={now.isoWeekday}
-        nowMinutes={now.minutesOfDay}
-        focus={focus}
-        streakOnComplete={streakOnComplete}
-        hygieneMission={hygieneMission}
-        weeklyReview={weeklyReview}
-        jeu={
-          etat.quetes.pretes && !absent
-            ? {
-                quetes: etat.quetes.liste,
-                recuperees: etat.quetes.recuperees,
-                coffre: etat.coffre,
-              }
-            : null
-        }
-        avant={
-          absent || integration ? (
-            <>
-              {/* Indisponibilité (posée par le coach) : série et discipline gelées */}
-              {absent && (
-                <div className="flex items-center gap-4 rounded-[22px] bg-card px-4 py-4">
-                  <Illu
-                    nom={coachRow.availability === "injured" ? "prevention" : "repos"}
-                    taille={72}
-                  />
-                  <div>
-                    <p className="ed-display text-[24px]">
-                      {coachRow.availability === "injured" ? "Mode blessé" : "Mode vacances"}
-                    </p>
-                    <p className="mt-1.5 text-[14px] leading-snug text-meta">
-                      {coachRow.availability === "injured"
-                        ? "Ta série est gelée le temps de te soigner. Le terrain t'attend."
-                        : "Ta série est gelée pendant tes vacances. Profite et reviens en forme."}
-                    </p>
-                  </div>
+    <PlanningView
+      playerId={user.id}
+      events={(events ?? []) as PlannedEvent[]}
+      completions={(completions ?? []) as EventCompletion[]}
+      dayHistory={dayHistory}
+      today={now.date}
+      weekStart={weekStart}
+      todayWeekday={now.isoWeekday}
+      nowMinutes={now.minutesOfDay}
+      focus={focus}
+      reponseCoach={
+        coachReply
+          ? {
+              texte: coachReply.text,
+              titre: `Réponse du coach à ton bilan du ${formatDateFr(coachReply.weekStart)}`,
+            }
+          : null
+      }
+      match={{ records, rempli: hasMatchThisWeek }}
+      rappelWeekend={remind}
+      streakOnComplete={streakOnComplete}
+      hygieneMission={hygieneMission}
+      weeklyReview={weeklyReview}
+      jeu={
+        etat.quetes.pretes && !absent
+          ? {
+              quetes: etat.quetes.liste,
+              recuperees: etat.quetes.recuperees,
+              coffre: etat.coffre,
+            }
+          : null
+      }
+      avant={
+        absent || integration ? (
+          <>
+            {/* Indisponibilité (posée par le coach) : série et discipline gelées */}
+            {absent && (
+              <div className="flex items-center gap-4 rounded-[22px] bg-card px-4 py-4">
+                <Illu
+                  nom={coachRow.availability === "injured" ? "prevention" : "repos"}
+                  taille={72}
+                />
+                <div>
+                  <p className="ed-display text-[24px]">
+                    {coachRow.availability === "injured" ? "Mode blessé" : "Mode vacances"}
+                  </p>
+                  <p className="mt-1.5 text-[14px] leading-snug text-meta">
+                    {coachRow.availability === "injured"
+                      ? "Ta série est gelée le temps de te soigner. Le terrain t'attend."
+                      : "Ta série est gelée pendant tes vacances. Profite et reviens en forme."}
+                  </p>
                 </div>
-              )}
-              {integration && <IntegrationCard row={integration} />}
-            </>
-          ) : null
-        }
-      />
-
-      {/* Réponse du coach au bilan hebdo */}
-      {coachReply && (
-        <section className="rounded-[22px] bg-card px-4 py-4">
-          <p className="text-[13px] font-semibold text-meta">
-            Réponse du coach à ton bilan du {formatDateFr(coachReply.weekStart)}
-          </p>
-          <p className="mt-1.5 text-[15px] leading-relaxed">{coachReply.text}</p>
-        </section>
-      )}
-
-      {/* Feuille de match + bilan de la semaine ; « ? » de rappel le week-end
-          tant que ni l'un ni l'autre n'est rempli. */}
-      <div className="grid grid-cols-2 gap-3">
-        <MatchSheetLauncher records={records} hasMatch={hasMatchThisWeek} remind={remind} />
-        <WeeklyReviewLauncher review={weeklyReview} remind={remind} />
-      </div>
-    </div>
+              </div>
+            )}
+            {integration && <IntegrationCard row={integration} />}
+          </>
+        ) : null
+      }
+    />
   );
 }

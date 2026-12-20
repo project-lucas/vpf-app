@@ -2,6 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { checkEvent } from "@/app/actions/planning";
 import {
   dayCompleteFeedback,
@@ -12,22 +13,25 @@ import {
 import { eventLabel, formatDuration, WEEKDAY_LABELS, WEEKDAY_LABELS_SHORT } from "@/lib/constants";
 import { addDays, formatTime, parisNow, timeToMinutes } from "@/lib/dates";
 import { isMissionDay } from "@/lib/hygiene";
-import { XP_VALUES } from "@/lib/gamification";
+import { XP_VALUES, type MatchRecords } from "@/lib/gamification";
 import { AXE, AXE_EVENEMENT, illuEvenement } from "@/lib/jeu/axes";
-import type { Quete } from "@/lib/jeu/quetes";
+import { queteFinie, quetesBouclees, type Quete } from "@/lib/jeu/quetes";
 import { CheckIcon } from "@/components/icons";
-import { EnTete, SectionHead } from "@/components/editorial/primitives";
+import { EnTete } from "@/components/editorial/primitives";
 import { EdButton } from "@/components/editorial/forms";
+import { FeuilleMatch } from "@/components/match/FeuilleMatch";
 import { HygieneForm } from "@/components/hygiene/HygieneForm";
+import { IconesFlottantes, type IconeFlottante } from "@/components/jeu/IconesFlottantes";
 import { Illu } from "@/components/jeu/Illu";
 import { useJeu } from "@/components/jeu/Jeu";
 import { QuetesDuJour } from "@/components/jeu/QuetesDuJour";
+import { useFenetre } from "@/components/jeu/useFenetre";
 import { Modal } from "@/components/ui/Modal";
 import { DisciplineCalendar, type DayOutcome } from "./DisciplineCalendar";
 import { EventDetailModal } from "./EventDetailModal";
 import { LigneAction } from "./LigneAction";
 import { PlanningEditor } from "./PlanningEditor";
-import { ReviewModal, type WeeklyReviewState } from "./WeeklyReviewLauncher";
+import { ReviewModal, type WeeklyReviewState } from "./ReviewModal";
 import type { CompletionStatus, EventCompletion, HygieneLog, PlannedEvent } from "@/lib/types";
 
 /** La mission d'hygiène et le bilan se signalent à partir de 18 h. */
@@ -45,6 +49,11 @@ interface Props {
   nowMinutes: number;
   /** Focus de la semaine : consigne du coach, sinon axe du bilan du joueur */
   focus: { text: string; source: "coach" | "player" } | null;
+  /** ce que le coach a répondu au dernier bilan */
+  reponseCoach: { texte: string; titre: string } | null;
+  match: { records: MatchRecords; rempli: boolean };
+  /** week-end sans bilan ni feuille de match : les deux icônes se signalent */
+  rappelWeekend: boolean;
   /** série atteinte en bouclant aujourd'hui (série jusqu'à hier + 1) */
   streakOnComplete: number;
   /**
@@ -70,10 +79,11 @@ interface Props {
 }
 
 /**
- * L'écran du jour. On arrive sur « Aujourd'hui » : l'action du moment, le
- * reste de la journée, les quêtes. La semaine est dans la bande du haut, un
- * tap ouvre un autre jour. Les séances du programme vivent dans l'onglet
- * Programme, elles ne s'affichent pas ici.
+ * L'écran du jour. On arrive sur « Aujourd'hui » : l'action du moment et le
+ * reste de la journée, ce qui est déjà fait replié. La semaine est dans la
+ * bande du haut, un tap ouvre un autre jour. Tout le reste (quêtes, feuille de
+ * match, bilan, focus, semaine type) est dans les icônes flottantes. Les
+ * séances du programme vivent dans l'onglet Programme, pas ici.
  */
 export function PlanningView({
   playerId,
@@ -85,6 +95,9 @@ export function PlanningView({
   todayWeekday,
   nowMinutes,
   focus,
+  reponseCoach,
+  match,
+  rappelWeekend,
   streakOnComplete,
   hygieneMission,
   weeklyReview,
@@ -97,7 +110,8 @@ export function PlanningView({
   const [editMode, setEditMode] = useState(false);
   const [detail, setDetail] = useState<PlannedEvent | null>(null);
   const [missionOuverte, setMissionOuverte] = useState(false);
-  const [bilanOuvert, setBilanOuvert] = useState(false);
+  const [voirFaites, setVoirFaites] = useState(false);
+  const { fenetre, ouvrir, fermer } = useFenetre({ quetes: "quetes" });
   const [erreur, setErreur] = useState("");
   // mission notée à l'instant : la bande et la célébration réagissent sans
   // attendre le rendu serveur (les props reprennent la main juste après)
@@ -237,17 +251,75 @@ export function PlanningView({
     ? (aFaire.find((e) => timeToMinutes(e.event_time) + 30 >= nowMinutes) ?? aFaire[0])
     : undefined;
   const liste = dayEvents.filter((e) => e !== vedette);
-  const ordonnee = [...liste.filter((e) => !isDone(e)), ...liste.filter(isDone)];
+  const restantes = liste.filter((e) => !isDone(e));
+  const faites = liste.filter(isDone);
+  // ce qui est fait se range sous une ligne, sauf s'il ne reste que ça à voir
+  const replier = faites.length > 1 && (restantes.length > 0 || Boolean(vedette));
   const missionVisible = isToday && hygieneMission;
   const bilanVisible = selectedDay === 7;
   const repos = dayEvents.length === 0 && !missionVisible && !bilanVisible;
 
+  const ligne = (e: PlannedEvent) => (
+    <LigneAction
+      key={e.id}
+      illu={illuEvenement(e)}
+      titre={eventLabel(e)}
+      detail={`${formatTime(e.event_time)} · ${formatDuration(e.duration_minutes)}`}
+      xp={selectedDay <= todayWeekday ? XP_VALUES.eventDone : undefined}
+      fait={isDone(e)}
+      couleur={AXE[AXE_EVENEMENT[e.event_type] ?? "mental"].couleur}
+      onOuvrir={() => setDetail(e)}
+      onCocher={selectedDay <= todayWeekday ? (b) => check(e, b) : undefined}
+    />
+  );
+
+  const icones: IconeFlottante[] = [];
+  if (jeu) {
+    const bouclees = quetesBouclees(jeu.quetes);
+    const coffrePret = jeu.coffre.fait >= jeu.coffre.cible && !jeu.coffre.ouvert;
+    const aPrendre = (bouclees && !jeu.recuperees) || coffrePret;
+    const reste = jeu.quetes.filter((q) => !queteFinie(q)).length;
+    icones.push({
+      cle: "quetes",
+      illu: coffrePret ? "coffre-ferme" : "parchemin",
+      label: "Quêtes",
+      badge: aPrendre
+        ? { texte: "!", ton: "or" }
+        : reste > 0
+          ? { texte: String(reste), ton: "rouge" }
+          : bouclees
+            ? "ok"
+            : null,
+      aide: aPrendre ? "récompense à prendre" : reste > 0 ? `encore ${reste}` : bouclees ? "bouclées" : undefined,
+    });
+  }
+  const rappel = { texte: "1", ton: "rouge" } as const;
+  icones.push(
+    {
+      cle: "match",
+      illu: "match",
+      label: "Match",
+      badge: match.rempli ? "ok" : rappelWeekend ? rappel : null,
+      aide: match.rempli ? "feuille remplie" : "remplir ma feuille de match",
+    },
+    {
+      cle: "bilan",
+      illu: "bilan",
+      label: "Bilan",
+      badge: weeklyReview.hasReview ? "ok" : rappelWeekend || weeklyReview.isCatchUp ? rappel : null,
+      aide: weeklyReview.hasReview ? "envoyé" : "bilan de la semaine",
+    }
+  );
+  if (focus || reponseCoach) icones.push({ cle: "focus", illu: "objectif", label: "Focus" });
+  if (events.length > 0) icones.push({ cle: "semaine", illu: "reglages", label: "Semaine", aide: "modifier ma semaine type" });
+
   return (
-    <div className="space-y-7">
+    <div className="space-y-4">
       <div>
         <EnTete
           titre={
-            <>
+            // sur une ligne dès 360 px : le reste de la journée remonte d'autant
+            <span className="text-[clamp(28px,8.2vw,38px)]">
               {isToday ? "Aujourd'hui" : WEEKDAY_LABELS[selectedDay - 1]}
               {jour.total > 0 && (
                 <span className={jour.complete ? "text-or-encre" : "text-orange"}>
@@ -255,13 +327,13 @@ export function PlanningView({
                   {jour.done}/{jour.total}
                 </span>
               )}
-            </>
+            </span>
           }
           action={<DisciplineCalendar history={dayHistory} today={today} />}
         />
 
         {/* La semaine : navy et coche d'or = journée bouclée, rouge = aujourd'hui */}
-        <div className="mt-5 grid grid-cols-7 gap-1.5" role="group" aria-label="Jours de la semaine">
+        <div className="mt-4 grid grid-cols-7 gap-1.5 pb-1.5" role="group" aria-label="Jours de la semaine">
           {dayStates.map((d, i) => {
             const ceJour = d.day === todayWeekday;
             const choisi = d.day === selectedDay;
@@ -278,7 +350,7 @@ export function PlanningView({
                 aria-label={`${WEEKDAY_LABELS[i]} ${Number(d.date.slice(8))}, ${
                   d.total === 0 ? "repos" : `${d.done} sur ${d.total}`
                 }`}
-                className={`relative h-[58px] -skew-x-[11deg] overflow-visible rounded-[7px] border-2 transition-transform active:scale-95 ${
+                className={`relative h-[54px] -skew-x-[11deg] overflow-visible rounded-[7px] border-2 transition-transform active:scale-95 ${
                   d.complete
                     ? "border-ink bg-ink text-warm"
                     : ceJour
@@ -374,20 +446,9 @@ export function PlanningView({
             </div>
           )}
 
-          <ul className={`divide-y divide-hair ${vedette || isToday ? "mt-3" : ""}`}>
-            {ordonnee.map((e) => (
-              <LigneAction
-                key={e.id}
-                illu={illuEvenement(e)}
-                titre={eventLabel(e)}
-                detail={`${formatTime(e.event_time)} · ${formatDuration(e.duration_minutes)}`}
-                xp={selectedDay <= todayWeekday ? XP_VALUES.eventDone : undefined}
-                fait={isDone(e)}
-                couleur={AXE[AXE_EVENEMENT[e.event_type] ?? "mental"].couleur}
-                onOuvrir={() => setDetail(e)}
-                onCocher={selectedDay <= todayWeekday ? (b) => check(e, b) : undefined}
-              />
-            ))}
+          <ul className={`divide-y divide-hair ${vedette || isToday ? "mt-2" : ""}`}>
+            {restantes.map(ligne)}
+            {!replier && faites.map(ligne)}
             {missionVisible && (
               <LigneAction
                 illu="hygiene"
@@ -409,9 +470,32 @@ export function PlanningView({
                 fait={weeklyReview.hasReview}
                 couleur={AXE.mental.couleur}
                 rappel={todayWeekday === 7 && !weeklyReview.hasReview && nowMinutes >= SOIR}
-                onOuvrir={() => setBilanOuvert(true)}
+                onOuvrir={() => ouvrir("bilan")}
               />
             )}
+            {replier && (
+              <li>
+                <button
+                  type="button"
+                  aria-expanded={voirFaites}
+                  onClick={() => setVoirFaites((v) => !v)}
+                  className="flex min-h-[52px] w-full items-center gap-3 text-left"
+                >
+                  <span className="flex -space-x-3 opacity-60" aria-hidden>
+                    {faites.slice(0, 4).map((e) => (
+                      <Illu key={e.id} nom={illuEvenement(e)} taille={30} />
+                    ))}
+                  </span>
+                  <span className="flex-1 text-[15px] font-semibold text-meta">{faites.length} déjà faites</span>
+                  <ChevronDown
+                    size={20}
+                    aria-hidden
+                    className={`mr-2 shrink-0 text-meta transition-transform ${voirFaites ? "rotate-180" : ""}`}
+                  />
+                </button>
+              </li>
+            )}
+            {replier && voirFaites && faites.map(ligne)}
           </ul>
 
           {!isToday && dayEvents.length > 0 && (
@@ -421,31 +505,49 @@ export function PlanningView({
                 : "Jour passé : tu peux encore valider ce que tu as fait."}
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => setEditMode(true)}
-            className="mt-2 flex min-h-11 items-center text-[14px] font-semibold text-meta underline decoration-bord decoration-2 underline-offset-4"
-          >
-            Modifier ma semaine type
-          </button>
         </div>
       )}
 
-      {isToday && jeu && (
-        <QuetesDuJour quetes={jeu.quetes} recuperees={jeu.recuperees} coffre={jeu.coffre} />
-      )}
+      <IconesFlottantes
+        icones={icones}
+        onOuvrir={(cle) => (cle === "semaine" ? setEditMode(true) : ouvrir(cle))}
+      />
 
-      {isToday && focus && (
-        <section>
-          <SectionHead droite={focus.source === "coach" ? "par ton coach" : "de ton bilan"}>
-            Mon focus
-          </SectionHead>
-          <div className="mt-2 flex items-center gap-4">
-            <Illu nom="objectif" taille={66} />
-            <p className="ed-serif min-w-0 flex-1 text-[21px]">{focus.text}</p>
-          </div>
-        </section>
+      {jeu && (
+        <Modal open={fenetre === "quetes"} onClose={fermer} title="Quêtes du jour" variant="retro">
+          <QuetesDuJour
+            quetes={jeu.quetes}
+            recuperees={jeu.recuperees}
+            coffre={jeu.coffre}
+            onPartir={fermer}
+          />
+        </Modal>
       )}
+      <FeuilleMatch open={fenetre === "match"} onClose={fermer} records={match.records} />
+      <Modal
+        open={fenetre === "focus"}
+        onClose={fermer}
+        title={focus ? "Mon focus" : "Réponse du coach"}
+        variant="retro"
+      >
+        {focus && (
+          <div className="flex items-center gap-4">
+            <Illu nom="objectif" taille={66} />
+            <div className="min-w-0 flex-1">
+              <p className="ed-serif text-[21px]">{focus.text}</p>
+              <p className="mt-1.5 text-[13px] text-meta">
+                {focus.source === "coach" ? "Donné par ton coach" : "Tiré de ton dernier bilan"}
+              </p>
+            </div>
+          </div>
+        )}
+        {reponseCoach && (
+          <div className={focus ? "mt-5 border-t border-hair pt-4" : ""}>
+            <p className="text-[13px] font-semibold text-meta">{reponseCoach.titre}</p>
+            <p className="mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed">{reponseCoach.texte}</p>
+          </div>
+        )}
+      </Modal>
 
       {detail && (
         <EventDetailModal
@@ -485,7 +587,7 @@ export function PlanningView({
           />
         </Modal>
       )}
-      <ReviewModal open={bilanOuvert} onClose={() => setBilanOuvert(false)} review={weeklyReview} />
+      <ReviewModal open={fenetre === "bilan"} onClose={fermer} review={weeklyReview} />
     </div>
   );
 }
@@ -502,21 +604,22 @@ function ActionDuMoment({
   onCocher: (bouton: Element) => void;
   onDetail: () => void;
 }) {
-  const axe = AXE[AXE_EVENEMENT[event.event_type] ?? "mental"];
   const seances = event.event_type === "training_basket" || event.event_type === "prep_physique";
   return (
-    <div className="ed-nuit relative overflow-hidden px-5 pb-5 pt-4">
-      <Illu nom={illuEvenement(event)} taille={142} className="absolute -right-5 top-1" priority />
-      <div className="relative max-w-[66%]">
-        <span className="ed-tag" style={{ background: enRetard ? "var(--color-warm)" : "var(--color-orange)" }}>
-          <span className={enRetard ? "text-ink" : ""}>{enRetard ? "À rattraper" : "Maintenant"}</span>
-        </span>
-        <p className="ed-display mt-3 text-[34px] text-white">{eventLabel(event)}</p>
-        <p className="mt-2 text-[14px] text-white/75">
-          {formatTime(event.event_time)} · {formatDuration(event.duration_minutes)} · {axe.label}
+    <div className="ed-nuit relative overflow-hidden px-4 pb-4 pt-3.5">
+      <Illu nom={illuEvenement(event)} taille={112} className="absolute -right-3 -top-1" priority />
+      <div className="relative max-w-[72%]">
+        <p className="flex items-center gap-2.5 text-[13px] font-semibold text-white/80">
+          <span className="ed-tag" style={{ background: enRetard ? "var(--color-warm)" : "var(--color-orange)" }}>
+            <span className={enRetard ? "text-ink" : ""}>{enRetard ? "À rattraper" : "Maintenant"}</span>
+          </span>
+          <span className="whitespace-nowrap">
+            {formatTime(event.event_time)} · {formatDuration(event.duration_minutes)}
+          </span>
         </p>
+        <p className="ed-display mt-2.5 text-[30px] text-white">{eventLabel(event)}</p>
       </div>
-      <div className="relative mt-4 flex flex-wrap items-center gap-2.5">
+      <div className="relative mt-3.5 flex flex-wrap items-center gap-2.5">
         <button
           type="button"
           onClick={(e) => onCocher(e.currentTarget)}

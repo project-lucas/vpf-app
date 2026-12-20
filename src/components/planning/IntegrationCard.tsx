@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { ChevronRight } from "lucide-react";
 import { validateIntegrationTask } from "@/app/actions/integration";
 import { CheckIcon } from "@/components/icons";
-import { SectionHead } from "@/components/editorial/primitives";
+import { Modal } from "@/components/ui/Modal";
 import { Illu } from "@/components/jeu/Illu";
 import { successFeedback } from "@/lib/feedback";
 import {
@@ -29,8 +30,8 @@ const ILLU_TACHE: Record<IntegrationItemKey, string> = {
 };
 
 /**
- * « Mon intégration » sur l'accueil du joueur : la liste des tâches de sa
- * semaine (A à E), posée d'office. Les habitudes se valident d'un geste (une
+ * « Mon intégration » en tête du Planning : une ligne qui dit où il en est et
+ * ouvre les tâches de sa semaine (A à E), posées d'office. Les habitudes se valident d'un geste (une
  * case par session), le bilan, la feuille de match et la visio se valident
  * seuls. Tout valider ouvre la semaine suivante.
  */
@@ -39,6 +40,7 @@ export function IntegrationCard({ row }: { row: IntegrationRow }) {
   // ce que le joueur vient de toucher, appliqué tout de suite (clé → nombre de sessions validées)
   const [local, setLocal] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
+  const [ouvert, setOuvert] = useState(false);
   const [, startTransition] = useTransition();
 
   if (!row.start || progress.finished || progress.currentIndex < 0) return null;
@@ -48,7 +50,7 @@ export function IntegrationCard({ row }: { row: IntegrationRow }) {
 
   // les cinq semaines, comme les jours du planning : navy et or une fois faites
   const etapes = (
-    <div className="mt-3 grid grid-cols-5 gap-2 px-1" role="img" aria-label={`Semaine ${letter} sur E`}>
+    <div className="grid grid-cols-5 gap-2 px-1" role="img" aria-label={`Semaine ${letter} sur E`}>
       {row.weeks.map((w, i) => (
         <span
           key={INTEGRATION_LETTERS[i]}
@@ -68,17 +70,38 @@ export function IntegrationCard({ row }: { row: IntegrationRow }) {
     </div>
   );
 
+  const enFenetre = (resume: string, contenu: React.ReactNode) => (
+    <>
+      <button
+        type="button"
+        onClick={() => setOuvert(true)}
+        aria-haspopup="dialog"
+        className="flex min-h-[60px] w-full items-center gap-3 rounded-[20px] bg-card px-3.5 py-2 text-left"
+      >
+        <Illu nom="embleme" taille={42} />
+        <span className="min-w-0 flex-1">
+          <span className="ed-value block text-[18px] leading-tight">Mon intégration, semaine {letter}</span>
+          <span className="mt-0.5 block text-[13px] text-meta">{resume}</span>
+        </span>
+        <ChevronRight size={20} aria-hidden className="shrink-0 text-meta" />
+      </button>
+      <Modal open={ouvert} onClose={() => setOuvert(false)} title="Mon intégration" variant="retro">
+        {contenu}
+      </Modal>
+    </>
+  );
+
   if (step.phase === "upcoming") {
-    return (
-      <section aria-label="Mon intégration">
-        <SectionHead droite={`semaine ${letter}`}>Mon intégration</SectionHead>
+    return enFenetre(
+      "Elle démarre lundi",
+      <>
         {etapes}
         <p className="mt-3 text-[15px] leading-relaxed text-meta">
           {index === 0
             ? "Ta semaine A démarre lundi."
             : `Semaine ${INTEGRATION_LETTERS[index - 1]} validée, bravo. La semaine ${letter} (${INTEGRATION_WEEKS[index].title.toLowerCase()}) démarre lundi.`}
         </p>
-      </section>
+      </>
     );
   }
 
@@ -104,9 +127,9 @@ export function IntegrationCard({ row }: { row: IntegrationRow }) {
     });
   };
 
-  return (
-    <section aria-label="Mon intégration">
-      <SectionHead droite={`semaine ${letter}`}>Mon intégration</SectionHead>
+  return enFenetre(
+    left === 0 ? "Tout est validé" : `Encore ${left} à valider`,
+    <>
       {etapes}
       <ul className="mt-2 divide-y divide-hair">
         {step.items.map((it) => {
@@ -173,6 +196,6 @@ export function IntegrationCard({ row }: { row: IntegrationRow }) {
             : "Tout est validé : ton intégration est terminée, bravo."
           : `Encore ${left} à valider pour ${index < 4 ? `passer à la semaine ${INTEGRATION_LETTERS[index + 1]}` : "terminer ton intégration"}.`}
       </p>
-    </section>
+    </>
   );
 }

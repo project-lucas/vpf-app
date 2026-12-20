@@ -49,9 +49,9 @@ export function LigneAction({
       <button
         type="button"
         onClick={onOuvrir}
-        className="flex min-h-[68px] min-w-0 flex-1 items-center gap-3 py-2 text-left"
+        className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-1.5 text-left"
       >
-        <Illu nom={illu} taille={48} className={fait ? "opacity-45" : ""} />
+        <Illu nom={illu} taille={44} className={fait ? "opacity-45" : ""} />
         <span className="min-w-0 flex-1">
           <span
             className={`ed-value block text-[20px] leading-[1.05] ${fait ? "text-meta line-through decoration-2" : "text-ink"}`}
