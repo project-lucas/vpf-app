@@ -8,7 +8,7 @@ import { EditorialSwitch } from "@/components/editorial/EditorialSwitch";
 /**
  * Interrupteur des notifications push.
  *
- * variant "editorial" : écran joueur (thème Retro Varsity, scope .ed).
+ * variant "editorial" : écran joueur (scope .ed).
  * variant "coach"     : réglages coach/admin, style navy — mêmes actions, mais
  *                       la promesse change (messages et alertes santé, pas des
  *                       rappels de séance).
@@ -75,15 +75,15 @@ export function NotificationsToggle({
   }
 
   return (
-    <div className="flex items-start justify-between gap-4 rounded-md border-2 border-ink bg-card p-4">
+    <div className="flex items-center justify-between gap-4">
       <div>
-        <p className="ed-value text-xl text-ink">Rappels &amp; bilan</p>
-        <p className="mt-1.5 font-body text-sm leading-relaxed text-meta">
-          30 min avant chaque événement — bilan dim. 18h45.
+        <p className="text-[17px] font-bold leading-tight">Notifications</p>
+        <p className="mt-1 text-[14px] leading-snug text-meta">
+          Un rappel 30 minutes avant chaque action, tes messages et le bilan du dimanche.
         </p>
         {blocked && (
-          <p className="ed-meta mt-1.5 text-[10px] leading-relaxed text-orange">
-            Bloquées par le navigateur — voir réglages du téléphone.
+          <p className="mt-1.5 text-[14px] font-semibold leading-snug text-danger">
+            Bloquées par le téléphone : autorise-les dans ses réglages.
           </p>
         )}
       </div>

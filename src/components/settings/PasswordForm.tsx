@@ -62,8 +62,9 @@ export function PasswordForm() {
       </div>
       {message && (
         <p
-          className={`ed-meta flex items-center gap-1.5 text-[11px] ${
-            message.ok ? "text-ink" : "text-orange"
+          role={message.ok ? "status" : "alert"}
+          className={`flex items-center gap-1.5 text-[14px] font-semibold ${
+            message.ok ? "text-ink" : "text-danger"
           }`}
         >
           {message.ok && <CheckIcon size={14} />}

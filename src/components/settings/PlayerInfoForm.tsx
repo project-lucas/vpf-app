@@ -42,7 +42,7 @@ export function PlayerInfoForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-2 gap-3">
         <EdField label="Catégorie">
           <EdSelect value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">—</option>
@@ -64,12 +64,12 @@ export function PlayerInfoForm({
           </EdSelect>
         </EdField>
       </div>
-      <div className="grid grid-cols-[1fr_auto] gap-5">
+      <div className="grid grid-cols-2 gap-3">
         <EdField label="Club / équipe">
           <EdInput
             value={club}
             onChange={(e) => setClub(e.target.value)}
-            placeholder="AS MEAUX BASKET"
+            placeholder="AS Meaux Basket"
           />
         </EdField>
         <EdField label="Niveau">
@@ -96,8 +96,9 @@ export function PlayerInfoForm({
       </EdField>
       {message && (
         <p
-          className={`ed-meta flex items-center gap-1.5 text-[11px] ${
-            message.ok ? "text-ink" : "text-orange"
+          role={message.ok ? "status" : "alert"}
+          className={`flex items-center gap-1.5 text-[14px] font-semibold ${
+            message.ok ? "text-ink" : "text-danger"
           }`}
         >
           {message.ok && <CheckIcon size={14} />}

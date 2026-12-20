@@ -6,18 +6,16 @@ import { createClient } from "@/lib/supabase/client";
 import { CameraIcon } from "@/components/icons";
 
 /**
- * Avatar du joueur : photo si définie, sinon initiales. Le badge appareil
- * photo ouvre le sélecteur de fichier ; upload dans le bucket "avatars"
- * (dossier <user_id>/, imposé par les policies) puis mise à jour du profil.
+ * La photo du joueur (ou ses initiales) : un toucher ouvre le sélecteur. Upload
+ * dans le bucket "avatars" (dossier <user_id>/, imposé par les policies) puis
+ * mise à jour du profil.
  */
 export function AvatarUploader({
   avatarUrl,
   initials,
-  tag,
 }: {
   avatarUrl: string | null;
   initials: string;
-  tag?: string;
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -72,52 +70,32 @@ export function AvatarUploader({
 
   return (
     <div className="shrink-0">
-      <div className="relative">
-        {/* Écusson rond : navy cerclé de rouge, photo ou initiales + club */}
-        <div className="flex h-[68px] w-[68px] flex-col items-center justify-center overflow-hidden rounded-full border-[3px] border-orange bg-ink text-paper">
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        disabled={uploading}
+        aria-label="Changer ma photo"
+        className="relative block h-[108px] w-[108px] rounded-full transition-transform active:scale-95 disabled:opacity-60"
+      >
+        <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-4 border-warm bg-ink">
           {avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- URL Supabase externe, avatar 68px
-            <img
-              src={avatarUrl}
-              alt="Ma photo de profil"
-              width={68}
-              height={68}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
+            // eslint-disable-next-line @next/next/no-img-element -- URL Supabase externe
+            <img src={avatarUrl} alt="" decoding="async" className="h-full w-full object-cover" />
           ) : (
-            <>
-              <span className="font-cond text-xl font-extrabold uppercase leading-none">
-                {initials || "?"}
-              </span>
-              {tag && (
-                <span className="ed-meta mt-0.5 text-[6px] leading-none text-warm">
-                  {tag} · 01
-                </span>
-              )}
-            </>
+            <span className="ed-display text-[42px] text-white">{initials || "?"}</span>
           )}
-        </div>
-        <button
-          onClick={() => inputRef.current?.click()}
-          disabled={uploading}
-          aria-label="Changer ma photo"
-          title="Changer ma photo"
-          className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-paper bg-orange text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
-          <CameraIcon size={12} />
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handleFile}
-        />
-      </div>
-      {uploading && <p className="ed-meta mt-2 text-[9px] text-meta">Upload…</p>}
-      {error && <p className="ed-meta mt-2 text-[9px] text-orange">{error}</p>}
+        </span>
+        <span className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-paper bg-orange text-white">
+          <CameraIcon size={16} />
+        </span>
+      </button>
+      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+      {uploading && <p className="mt-2 text-center text-[13px] text-meta">Envoi…</p>}
+      {error && (
+        <p role="alert" className="mt-2 max-w-[108px] text-[13px] font-semibold text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
