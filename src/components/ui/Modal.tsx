@@ -17,7 +17,7 @@ export function Modal({
   onClose?: () => void;
   title?: React.ReactNode;
   children: React.ReactNode;
-  /** "retro" : panneau crème bordé navy, titre varsity (écrans joueur) */
+  /** "retro" : panneau arrondi à tranche, titre italique (écrans joueur) */
   variant?: "default" | "retro";
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -90,7 +90,7 @@ export function Modal({
     // portal vers <body> pour échapper aux transforms des parents
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className={`absolute inset-0 ${retro ? "bg-[#1c3a4b]/60" : "bg-navy-900/50"}`}
+        className={`absolute inset-0 ${retro ? "bg-ink/65" : "bg-navy-900/50"}`}
         onClick={onClose}
       />
       <div
@@ -101,7 +101,7 @@ export function Modal({
         tabIndex={-1}
         className={`animate-pop relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto focus:outline-none ${
           retro
-            ? "rounded-lg border-2 border-ink bg-card p-5"
+            ? "ed ed-carte p-5"
             : "rounded-3xl bg-white p-5 shadow-xl"
         }`}
       >
@@ -109,7 +109,7 @@ export function Modal({
           {title ? (
             <h2
               id={titleId}
-              className={retro ? "ed-value text-2xl text-ink" : "text-lg font-extrabold text-navy-900"}
+              className={retro ? "ed-display text-[26px] text-ink" : "text-lg font-extrabold text-navy-900"}
             >
               {title}
             </h2>
@@ -123,7 +123,7 @@ export function Modal({
               aria-label="Fermer"
               className={
                 retro
-                  ? "rounded-md p-1 text-ink hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
+                  ? "-m-1.5 rounded-xl p-3 text-ink hover:bg-ink/5"
                   : "rounded-full p-1 text-navy-400 hover:bg-navy-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-600/40"
               }
             >

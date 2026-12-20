@@ -1,11 +1,8 @@
 "use client";
 
 /**
- * Interrupteur rétro : piste navy cerclée, pastille rouge brique.
- * ON = piste navy pleine + pastille à droite ; OFF = piste tan + pastille à gauche.
- *
- * `tone="navy"` reprend la même mécanique dans le langage des écrans staff
- * (blanc/navy) : le tan crème du thème joueur détonnerait sur une carte blanche.
+ * Interrupteur : piste navy quand c'est actif, claire au repos.
+ * `tone="navy"` = la même mécanique dans les couleurs des écrans staff.
  */
 export function EditorialSwitch({
   checked,
@@ -23,8 +20,8 @@ export function EditorialSwitch({
   const navy = tone === "navy";
   const track = navy
     ? `border-navy-200 ${checked ? "bg-navy-800" : "bg-navy-50"}`
-    : `border-ink ${checked ? "bg-ink" : "bg-tan"}`;
-  const knob = navy ? (checked ? "bg-white" : "bg-navy-300") : "bg-orange";
+    : `${checked ? "border-ink bg-ink" : "border-bord bg-tan"}`;
+  const knob = navy ? (checked ? "bg-white" : "bg-navy-300") : "bg-white shadow-sm";
 
   return (
     <button

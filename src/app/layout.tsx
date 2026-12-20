@@ -1,13 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Archivo,
-  Barlow_Condensed,
-  DM_Serif_Display,
-  Inter,
-  JetBrains_Mono,
-  Manrope,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import { Barlow_Condensed, Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import { PwaRegister } from "@/components/PwaRegister";
 import { NoPinchZoom } from "@/components/NoPinchZoom";
@@ -15,35 +7,13 @@ import { NoPinchZoom } from "@/components/NoPinchZoom";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 // staff (direction « Parquet ») : sans arrondie, lisible en tableau
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
-// display "scoreboard" : condensée sportive (écrans admin/coach)
+// titres et chiffres : condensée sportive. Droite côté staff, italique côté
+// joueur (la direction du site vpf-basket).
 const barlow = Barlow_Condensed({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-barlow",
-});
-// « Retro Varsity » : Archivo pour les gros chiffres block et titres varsity
-const archivo = Archivo({
-  subsets: ["latin"],
   weight: ["600", "700", "800", "900"],
-  variable: "--font-archivo",
-});
-// serif d'affichage : nom du joueur et citations, toujours en italique
-const dmSerif = DM_Serif_Display({
-  subsets: ["latin"],
-  weight: ["400"],
   style: ["normal", "italic"],
-  variable: "--font-dm-serif",
-});
-// mono pour surtitres/labels/tags, sans pour texte long
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-jetbrains",
-});
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-jakarta",
+  variable: "--font-barlow",
 });
 
 export const metadata: Metadata = {
@@ -94,7 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr">
       <body
-        className={`${inter.variable} ${barlow.variable} ${archivo.variable} ${dmSerif.variable} ${jetbrains.variable} ${jakarta.variable} ${manrope.variable} antialiased`}
+        className={`${inter.variable} ${barlow.variable} ${manrope.variable} antialiased`}
       >
         <PwaRegister />
         <NoPinchZoom />

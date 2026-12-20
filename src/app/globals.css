@@ -36,29 +36,34 @@
   /* display "scoreboard" : titres et gros chiffres, toujours en uppercase */
   --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  /* ── Direction « Retro Varsity » (écrans joueur) ───────────────────────────
-     Club de basket vintage : papier crème, encre navy, rouge brique en accent.
-     Écussons ronds, filets doubles, gros chiffres block, citations serif.
-     Les noms de tokens sont réutilisés depuis l'ancienne direction pour garder
-     les composants câblés ; « ink » = navy, « orange » = rouge brique. */
-  --color-ink: #1c3a4b; /* navy — encre principale */
-  --color-paper: #f0e4cc; /* papier crème (fond) */
-  --color-card: #f7efdc; /* crème carte (un ton plus clair) */
-  --color-orange: #c0392b; /* rouge brique — accent (chiffres clés, actif) */
-  --color-tan: #e4d4b4; /* tan — nav basse, pistes */
-  --color-warm: #e8a87c; /* ambre chaud — flammes, chiffres trophées */
-  --color-meta: #5a6a62; /* texte doux */
-  --color-muted: #a1937a; /* désactivé / placeholder */
-  --color-hair: rgba(28, 58, 75, 0.22); /* filet navy translucide */
+  /* ── Côté joueur : la direction du site vpf-basket, en clair (20/12/2026) ──
+     Fond blanc cassé, structure navy. UNE COULEUR PAR RÔLE :
+       rouge = l'action (bouton principal, onglet actif, non-lu),
+       or    = la récompense (XP, niveau, série, record),
+       navy  = le texte et la structure.
+     Les noms de tokens sont ceux de l'ancienne direction, pour garder les
+     composants câblés : « ink » = navy, « orange » = rouge, « warm » = or. */
+  --color-ink: #0a1230; /* navy — encre et structure */
+  --color-ink2: #121c4a; /* navy clair — second plan des blocs foncés */
+  --color-paper: #f4f5f9; /* blanc cassé (fond) */
+  --color-card: #ffffff; /* cartes */
+  --color-orange: #e3202f; /* rouge — l'action */
+  --color-rouge-bord: #a91420; /* tranche des boutons rouges */
+  --color-tan: #e6e9f2; /* pistes, boutons au repos */
+  --color-warm: #d9a441; /* or — la récompense */
+  --color-or-encre: #8a5f12; /* or lisible en texte sur blanc */
+  --color-or-pale: #fbf3e2;
+  --color-meta: #59617f; /* texte doux */
+  --color-muted: #737b9a; /* désactivé / placeholder */
+  --color-hair: rgba(10, 18, 48, 0.1); /* filet */
+  --color-bord: #dde1ec; /* contour et tranche des cartes */
 
-  /* Archivo : gros chiffres block, titres varsity, valeurs (MAJUSCULES) */
-  --font-cond: var(--font-archivo), "Arial Black", ui-sans-serif, sans-serif;
-  /* DM Serif Display : nom du joueur, citations (italique) */
-  --font-serif: var(--font-dm-serif), ui-serif, Georgia, serif;
-  /* Mono : surtitres, labels de champ, tags, index */
-  --font-mono-ed: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
-  /* Sans : texte long en casse normale uniquement */
-  --font-body: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  /* Barlow Condensed italique : titres, chiffres, boutons (MAJUSCULES) */
+  --font-cond: var(--font-barlow), "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-serif: var(--font-barlow), "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-mono-ed: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Inter : tout le texte courant */
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -80,8 +85,8 @@ body {
 }
 
 /* Le rebond de défilement (iOS, PWA) peint la couleur de canevas, c'est-à-dire
-   celle de <html>. Côté joueur, le contenu vit sur le papier crème de `.ed`
-   mais le canevas restait au gris-blanc du thème staff : tirer au-delà du
+   celle de <html>. Côté joueur, le contenu vit sur le blanc cassé de `.ed`
+   mais le canevas restait à la couleur du thème staff : tirer au-delà du
    haut ou du bas d'une page (dashboard, profil…) révélait un fond blanc, comme
    si la page continuait. Aligner le canevas sur le papier fait disparaître la
    bande ; `:has` est lu avant l'hydratation, donc sans flash. */
@@ -364,11 +369,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   DIRECTION « RETRO VARSITY » — écrans joueur
-   Club de basket vintage : papier crème, encre navy, rouge brique en accent.
-   Coins 6–8px, bordures navy 2px, filets doubles, gros chiffres block Archivo,
-   citations serif italique. Le scope `.ed` isole ce langage des écrans
-   admin/coach (inchangés).
+   CÔTÉ JOUEUR — la direction du site vpf-basket, en clair.
+   Blanc cassé et navy, titres Barlow Condensed italique, grosses cartes
+   arrondies et boutons « à tranche » : un bord épais dessous qui s'enfonce
+   quand on appuie. Le scope `.ed` isole ce langage des écrans staff.
    Classes en @layer components : les utilitaires Tailwind `text-*`/`bg-*`
    (layer utilities, prioritaire) peuvent surcharger leurs couleurs par défaut.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -379,63 +383,73 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
+/* Lignes de terrain en filigrane, posées une fois derrière tout l'écran */
+.ed-terrain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='460' viewBox='0 0 640 640'%3E%3Cg fill='none' stroke='%230A1230' stroke-opacity='0.045' stroke-width='2'%3E%3Cline x1='0' y1='320' x2='640' y2='320'/%3E%3Ccircle cx='320' cy='320' r='82'/%3E%3Cpath d='M110 0 L110 120 A210 210 0 0 0 530 120 L530 0'/%3E%3Crect x='236' y='0' width='168' height='190'/%3E%3Cpath d='M110 640 L110 520 A210 210 0 0 1 530 520 L530 640'/%3E%3C/g%3E%3C/svg%3E");
+  background-position: top center;
+}
 .ed ::selection {
   background: var(--color-orange);
-  color: var(--color-paper);
+  color: #fff;
 }
 
-/* Surtitre / label mono rouge : MAJUSCULES, interlettrage large */
+/* Surtitre : petit, espacé, discret — jamais rouge (le rouge, c'est l'action) */
 .ed-overline {
-  font-family: var(--font-mono-ed);
+  font-family: var(--font-body);
   font-weight: 700;
   font-size: 11px;
   line-height: 1.3;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-orange);
-}
-
-/* Titre varsity Archivo : MAJUSCULES, block serré */
-.ed-display {
-  font-family: var(--font-cond);
-  font-weight: 900;
-  line-height: 0.92;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: var(--color-ink);
-}
-
-/* Nom / citation en serif d'affichage italique */
-.ed-serif {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1.05;
-  color: var(--color-ink);
-}
-
-/* Valeurs / chiffres block Archivo (non-titres) */
-.ed-value {
-  font-family: var(--font-cond);
-  font-weight: 800;
-  line-height: 0.9;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Méta en mono, casse haute, texte doux */
-.ed-meta {
-  font-family: var(--font-mono-ed);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--color-meta);
 }
 
-/* Filets : simple (2px navy) et fin */
+/* Titre */
+.ed-display {
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+/* Nom du joueur, citation */
+.ed-serif {
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.02;
+  color: var(--color-ink);
+}
+
+/* Valeurs, libellés forts, boutons */
+.ed-value {
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Méta : casse normale, lisible. Un plancher de 11 px protège les vieux
+   composants qui demandent `text-[8px]` ou `text-[9px]`. */
+.ed-meta {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--color-meta);
+}
+.ed .ed-meta {
+  font-size: max(11px, 1em);
+}
+
+/* Filets */
 .ed-rule {
   border: 0;
-  border-top: 2px solid var(--color-ink);
+  border-top: 2px solid var(--color-bord);
   margin: 0;
 }
 .ed-rule-thin {
@@ -444,15 +458,106 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   margin: 0;
 }
 
-/* Champ texte / select rétro : fond crème, bordure navy 2px, coins 6px */
+/* Carte : blanche, très arrondie, contour clair et tranche plus épaisse */
+.ed-carte {
+  background: var(--color-card);
+  border: 2px solid var(--color-bord);
+  border-bottom-width: 5px;
+  border-radius: 22px;
+}
+/* Carte foncée : le navy du site, lumières rouge et bleue, lignes de terrain */
+.ed-nuit {
+  color: #fff;
+  border-radius: 24px;
+  background-color: var(--color-ink);
+  background-image:
+    radial-gradient(circle at 88% 8%, rgba(227, 32, 47, 0.3), transparent 48%),
+    radial-gradient(circle at 4% 96%, rgba(22, 92, 224, 0.3), transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 640 640'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-opacity='0.06' stroke-width='2'%3E%3Cline x1='0' y1='320' x2='640' y2='320'/%3E%3Ccircle cx='320' cy='320' r='82'/%3E%3Cpath d='M110 0 L110 120 A210 210 0 0 0 530 120 L530 0'/%3E%3Crect x='236' y='0' width='168' height='190'/%3E%3C/g%3E%3C/svg%3E");
+  background-position: center;
+}
+
+/* Bouton à tranche : la tranche est un bord bas plus foncé ; appuyer le fait
+   descendre dessus. `--t` = couleur de la tranche. */
+.ed-btn {
+  --t: #050919;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 16px;
+  padding: 0.8rem 1.25rem;
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--color-ink);
+  box-shadow: 0 4px 0 var(--t);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, filter 0.15s;
+  touch-action: manipulation;
+}
+.ed-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--t);
+}
+.ed-btn:disabled {
+  cursor: not-allowed;
+  background: var(--color-tan);
+  color: var(--color-muted);
+  --t: #cfd5e4;
+}
+.ed-btn-rouge {
+  --t: var(--color-rouge-bord);
+  background: var(--color-orange);
+}
+.ed-btn-or {
+  --t: #a87a24;
+  background: var(--color-warm);
+  color: #2a1c00;
+}
+.ed-btn-clair {
+  --t: var(--color-bord);
+  background: var(--color-card);
+  color: var(--color-ink);
+  border: 2px solid var(--color-bord);
+}
+
+/* Étiquette inclinée du site */
+.ed-tag {
+  display: inline-flex;
+  align-items: center;
+  transform: skewX(-11deg);
+  border-radius: 4px;
+  padding: 3px 9px;
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  background: var(--color-ink);
+  color: #fff;
+}
+.ed-tag > * {
+  transform: skewX(11deg);
+}
+
+/* Champ texte / select */
 .ed-field {
   width: 100%;
   background: var(--color-card);
-  border: 2px solid var(--color-ink);
-  border-radius: 6px;
+  border: 2px solid var(--color-bord);
+  border-radius: 14px;
   padding: 12px 14px;
   font-family: var(--font-body);
-  font-size: 15px;
+  /* 16 px : en dessous, iOS zoome la page au focus */
+  font-size: 16px;
   color: var(--color-ink);
 }
 .ed-field::placeholder {
@@ -460,34 +565,31 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .ed-field:focus-visible {
   outline: none;
-  border-color: var(--color-orange);
+  border-color: var(--color-ink);
 }
 
-/* Valeur de select rétro : Archivo bold navy, chevron custom */
 .ed-select {
   appearance: none;
   -webkit-appearance: none;
   width: 100%;
   background: var(--color-card);
-  border: 2px solid var(--color-ink);
-  border-radius: 6px;
+  border: 2px solid var(--color-bord);
+  border-radius: 14px;
   padding: 12px 38px 12px 14px;
-  font-family: var(--font-cond);
-  font-weight: 800;
-  font-size: 17px;
-  line-height: 1;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
   color: var(--color-ink);
   cursor: pointer;
 }
 .ed-select:focus-visible {
   outline: none;
-  border-color: var(--color-orange);
+  border-color: var(--color-ink);
 }
 
-/* Focus visible générique dans le scope rétro */
 .ed :focus-visible {
-  outline: 2px solid var(--color-orange);
+  outline: 3px solid #165ce0;
   outline-offset: 2px;
 }
 }
@@ -871,4 +973,47 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .jarvis-float-pos {
     bottom: 2rem;
   }
+}
+
+/* ─── Le jeu : moments plein écran ─────────────────────────────────────── */
+@keyframes jeu-fete-fond {
+  from { opacity: 0; }
+}
+@keyframes jeu-fete-illu {
+  0% { transform: scale(0.2) rotate(-14deg); opacity: 0; }
+  55% { transform: scale(1.14) rotate(4deg); opacity: 1; }
+  75% { transform: scale(0.96) rotate(-1deg); }
+  100% { transform: none; }
+}
+@keyframes jeu-fete-texte {
+  from { transform: translateY(18px); opacity: 0; }
+}
+@keyframes jeu-rayons {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+.jeu-fete { animation: jeu-fete-fond 0.25s ease-out; }
+.jeu-fete-illu { animation: jeu-fete-illu 0.75s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.jeu-fete-texte { animation: jeu-fete-texte 0.45s 0.35s ease-out both; }
+.jeu-rayons {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 150vmax;
+  height: 150vmax;
+  transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(rgba(217, 164, 65, 0.1) 0 8deg, transparent 8deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 4%, transparent 36%);
+  mask-image: radial-gradient(circle, #000 4%, transparent 36%);
+  animation: jeu-rayons 40s linear infinite;
+}
+@keyframes jeu-coffre {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-5deg) scale(1.03); }
+  40% { transform: rotate(5deg) scale(1.03); }
+  60% { transform: rotate(-3deg); }
+  80% { transform: rotate(3deg); }
+}
+.jeu-coffre-pret { animation: jeu-coffre 1.1s ease-in-out infinite; transform-origin: 50% 85%; }
+@media (prefers-reduced-motion: reduce) {
+  .jeu-fete, .jeu-fete-illu, .jeu-fete-texte, .jeu-rayons, .jeu-coffre-pret { animation: none; }
 }

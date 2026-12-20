@@ -13,7 +13,8 @@ import {
 } from "react";
 import { ChevronDownIcon } from "@/components/icons";
 
-/** Bouton rétro : navy plein, rouge plein (CTA), ou ghost (crème bordé navy). */
+/** Bouton à tranche : navy, rouge (l'action principale, une par écran), or
+ *  (une récompense à prendre) ou clair (secondaire). */
 export function EdButton({
   variant = "navy",
   full = false,
@@ -21,29 +22,25 @@ export function EdButton({
   children,
   ...props
 }: {
-  variant?: "navy" | "red" | "ghost";
+  variant?: "navy" | "red" | "gold" | "ghost";
   full?: boolean;
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const styles =
     variant === "red"
-      ? "bg-orange text-paper hover:brightness-95 disabled:opacity-40"
-      : variant === "ghost"
-        ? "bg-card text-ink border-2 border-ink hover:bg-ink/5 disabled:opacity-40"
-        : "bg-ink text-paper hover:brightness-110 disabled:opacity-40";
+      ? "ed-btn-rouge"
+      : variant === "gold"
+        ? "ed-btn-or"
+        : variant === "ghost"
+          ? "ed-btn-clair"
+          : "";
   return (
-    <button
-      type="button"
-      className={`ed-value inline-flex items-center justify-center gap-2 rounded-md px-5 py-3.5 text-base tracking-wide transition-all disabled:cursor-not-allowed ${styles} ${
-        full ? "w-full" : ""
-      } ${className}`}
-      {...props}
-    >
+    <button type="button" className={`ed-btn ${styles} ${full ? "w-full" : ""} ${className}`} {...props}>
       {children}
     </button>
   );
 }
 
-/** Champ rétro : label mono rouge au-dessus, contrôle bordé navy en dessous. */
+/** Champ : libellé au-dessus, contrôle en dessous. */
 export function EdField({ label, children }: { label: string; children: ReactNode }) {
   const generatedId = useId();
   let control = children;
@@ -55,7 +52,7 @@ export function EdField({ label, children }: { label: string; children: ReactNod
   }
   return (
     <div>
-      <label htmlFor={htmlFor} className="ed-overline mb-1.5 block">
+      <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-semibold text-ink">
         {label}
       </label>
       {control}
@@ -63,17 +60,17 @@ export function EdField({ label, children }: { label: string; children: ReactNod
   );
 }
 
-/** Saisie texte rétro : fond crème, bordure navy 2px, coins 6px. */
+/** Saisie texte. */
 export function EdInput({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={`ed-field ${className}`} {...props} />;
 }
 
-/** Textarea rétro : texte long en casse normale (Jakarta). */
+/** Texte long. */
 export function EdTextarea({ className = "", ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea className={`ed-field min-h-20 resize-none ${className}`} {...props} />;
 }
 
-/** Select rétro : valeur Archivo bold navy + chevron. */
+/** Liste déroulante + chevron. */
 export function EdSelect({ className = "", ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <div className="relative flex items-center">
