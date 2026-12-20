@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Minus, Plus } from "lucide-react";
 import { noterChallenge, retirerEssai } from "@/app/actions/jeu";
 import { chiffre, chronoDe, type EtatChallenge } from "@/lib/jeu/challenges";
+import { AXE_CHALLENGE } from "@/lib/jeu/niveaux";
 import { successFeedback } from "@/lib/feedback";
 import { formatDateFr } from "@/lib/dates";
 import { EdButton, EdInput } from "@/components/editorial/forms";
@@ -35,7 +36,7 @@ export function SaisieEssai({ etat, onFermer }: { etat: EtatChallenge; onFermer:
       if (!r.ok) return setErreur(r.error);
       successFeedback();
       onFermer();
-      if (r.xp > 0) gagner(r.xp, "or", r.recordVpf || r.reussi ? null : milieu());
+      if (r.xp > 0) gagner(r.xp, AXE_CHALLENGE[c.kind], r.recordVpf || r.reussi ? null : milieu());
       if (r.recordVpf) {
         feter({
           illu: "record",

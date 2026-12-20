@@ -7,6 +7,7 @@ import { canUseHygiene, toOffer } from "@/lib/offers";
 import type { CompletionStatus, EventType, MatchStat, PlayerOffer, SessionPole } from "@/lib/types";
 import { calculerRadar, FENETRE_JOURS, type ActeSeance, type Radar } from "./radar";
 import { CIBLE_COFFRE, quetesBouclees, quetesDuJour, type Quete } from "./quetes";
+import { calculerNiveaux, type Niveaux } from "./niveaux";
 import { etatChallenges, type Challenge, type ChallengeResult, type EtatChallenge } from "./challenges";
 
 // Tout ce que le jeu lit d'un joueur, en UNE vague de requêtes par rendu
@@ -221,6 +222,9 @@ export interface EtatJeu {
   meilleureSerie: number;
   /** la journée en cours a déjà nourri la série */
   serieFaite: boolean;
+  /** les niveaux des six domaines : ce que montre le radar du joueur */
+  niveaux: Niveaux;
+  /** le travail des six dernières semaines : note globale, alertes du staff */
   radar: Radar;
   position: string | null;
   offer: PlayerOffer;
@@ -285,6 +289,17 @@ export function calculerEtat(userId: string, a: Actes): EtatJeu {
     serie: activeDayStreak(a.pointages, date),
     meilleureSerie: bestActiveDayStreak(a.pointages, date),
     serieFaite: pointesDuJour.length > 0,
+    niveaux: calculerNiveaux({
+      position: a.position,
+      evenements: a.pointages,
+      seances: a.seances,
+      matchs: a.matchs,
+      journeesNotees: a.hygieneTotal,
+      bilans: a.bilansTotal,
+      habitudes: a.habitChecks,
+      recompenses: a.recompenses,
+      challenges: challenges.map((c) => ({ xp: c.xp, kind: c.challenge.kind })),
+    }),
     radar: calculerRadar(
       {
         position: a.position,

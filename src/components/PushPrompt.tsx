@@ -5,6 +5,7 @@ import { savePushSubscription } from "@/app/actions/settings";
 import { Button } from "@/components/ui/Button";
 import { BellIcon } from "@/components/icons";
 import { Illu } from "@/components/jeu/Illu";
+import { usePlaceBandeau } from "./usePlaceBandeau";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -66,6 +67,7 @@ export function PushPrompt({
   /** espace coach / admin : « Plus tard » retenu 7 jours, bandeau au-dessus du bouton Jarvis */
   staff?: boolean;
 }) {
+  const place = usePlaceBandeau();
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -92,8 +94,9 @@ export function PushPrompt({
   if (!visible) return null;
 
   if (!staff) {
+    if (!place) return null;
     return (
-      <div className="animate-slide-down fixed inset-x-4 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md">
+      <div className={`animate-slide-down fixed inset-x-4 ${place} z-30 mx-auto max-w-md`}>
         <div className="ed-carte flex items-center gap-3 p-3.5">
           <Illu nom="notifications" taille={56} />
           <div className="min-w-0 flex-1">

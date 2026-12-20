@@ -1014,8 +1014,8 @@ export default async function PlayerDetailPage({
 
                 {/* Les six domaines de « Ma carte » : le staff lit la même chose que le joueur */}
                 <Card>
-                  <CardTitle>Travail fourni</CardTitle>
-                  <RadarStaff radar={etatJeu.radar} />
+                  <CardTitle>Niveaux par domaine</CardTitle>
+                  <RadarStaff niveaux={etatJeu.niveaux} radar={etatJeu.radar} />
                 </Card>
 
                 {/* Carte de tirs : la moyenne de toutes ses feuilles de match */}

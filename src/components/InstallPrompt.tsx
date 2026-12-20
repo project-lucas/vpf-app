@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { SquarePlus, Upload, X } from "lucide-react";
 import { Illu } from "@/components/jeu/Illu";
+import { usePlaceBandeau } from "./usePlaceBandeau";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -32,6 +33,7 @@ function isSnoozed(): boolean {
  * Masquée en mode installé ; un refus la reporte de quelques jours.
  */
 export function InstallPrompt() {
+  const place = usePlaceBandeau();
   const [evt, setEvt] = useState<BeforeInstallPromptEvent | null>(null);
   const [mode, setMode] = useState<"hidden" | "native" | "ios">("hidden");
 
@@ -71,12 +73,12 @@ export function InstallPrompt() {
     dismiss();
   }
 
-  if (mode === "hidden") return null;
+  if (mode === "hidden" || !place) return null;
 
   if (mode === "native" && !evt) return null;
 
   return (
-    <div className="animate-slide-down fixed inset-x-4 bottom-[calc(92px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md">
+    <div className={`animate-slide-down fixed inset-x-4 ${place} z-40 mx-auto max-w-md`}>
       <div className="ed-carte flex items-start gap-3 p-3.5">
         <Illu nom="carte" taille={52} />
         <div className="min-w-0 flex-1">

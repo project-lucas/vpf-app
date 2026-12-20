@@ -82,6 +82,7 @@ export default async function PlayerLayout({ children }: { children: React.React
     <JeuProvider
       joueurId={user.id}
       xp={etat.xp.xp}
+      niveaux={etat.niveaux.map((n) => n.level).join(",")}
       serie={etat.serie}
       serieFaite={etat.serieFaite}
     >

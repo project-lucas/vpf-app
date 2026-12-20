@@ -9,17 +9,17 @@ export interface PointRadar {
   illu: string;
   couleur: string;
   encre: string;
-  score: number;
-  /** même mesure il y a sept jours : le contour pointillé */
-  avant?: number;
+  niveau: number;
+  /** avance vers le niveau suivant, 0 à 1 */
+  avance: number;
   etiquette?: string;
 }
 
 const TAILLE = 360;
 const CENTRE = TAILLE / 2;
 const RAYON = 104;
-/** un axe à zéro garde un début de pointe : la forme reste lisible */
-const MIN = 0.07;
+/** sous le niveau 4, la toile garde de la place pour grandir */
+const ECHELLE_MIN = 4;
 
 const angle = (i: number, n: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
 const pt = (i: number, n: number, r: number) => ({
@@ -28,7 +28,6 @@ const pt = (i: number, n: number, r: number) => ({
 });
 const trace = (pts: { x: number; y: number }[]) =>
   pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-const rayonDe = (score: number) => RAYON * Math.max(MIN, score / 99);
 const milieu = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
   x: (a.x + b.x) / 2,
   y: (a.y + b.y) / 2,
@@ -36,17 +35,21 @@ const milieu = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
 
 /**
  * Le radar dessiné : chaque domaine colore son quartier, les illustrations
- * sont posées aux sommets et se touchent du doigt. Sert pour les six axes et
- * pour les sous-domaines (de trois à cinq pointes).
+ * sont posées aux sommets avec leur NIVEAU et se touchent du doigt. La toile
+ * grandit avec le joueur : son bord est le prochain niveau de son meilleur
+ * domaine. Sert pour les six axes et pour les sous-domaines (trois à cinq).
  */
 export function RadarDessin({
   points,
   onChoisir,
   titre,
+  largeur = "400px",
 }: {
   points: PointRadar[];
   onChoisir?: (key: string) => void;
   titre: string;
+  /** largeur maximale (CSS) */
+  largeur?: string;
 }) {
   const n = points.length;
   const id = useId().replace(/:/g, "");
@@ -56,16 +59,16 @@ export function RadarDessin({
     return () => cancelAnimationFrame(t);
   }, []);
 
-  const sommets = points.map((p, i) => pt(i, n, rayonDe(p.score)));
-  const bouge = points.some((p) => p.avant !== undefined && p.avant !== p.score);
+  const echelle = Math.max(ECHELLE_MIN, ...points.map((p) => p.niveau + 1));
+  const sommets = points.map((p, i) => pt(i, n, (RAYON * (p.niveau + p.avance)) / echelle));
 
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[400px]">
+    <div className="relative mx-auto aspect-square w-full" style={{ maxWidth: largeur }}>
       <svg
         viewBox={`0 0 ${TAILLE} ${TAILLE}`}
         className="absolute inset-0 h-full w-full"
         role="img"
-        aria-label={`${titre} : ${points.map((p) => `${p.label} ${p.score}`).join(", ")}`}
+        aria-label={`${titre} : ${points.map((p) => `${p.label} niveau ${p.niveau}`).join(", ")}`}
       >
         <defs>
           <radialGradient id={`f${id}`} cx="50%" cy="50%" r="50%">
@@ -128,16 +131,6 @@ export function RadarDessin({
             strokeWidth="3.5"
             strokeLinejoin="round"
           />
-          {bouge && (
-            <polygon
-              points={trace(points.map((p, i) => pt(i, n, rayonDe(p.avant ?? p.score))))}
-              fill="none"
-              stroke="#59617f"
-              strokeWidth="1.6"
-              strokeDasharray="4 4"
-              strokeLinejoin="round"
-            />
-          )}
           {sommets.map((s, i) => (
             <circle
               key={points[i].key}
@@ -153,18 +146,26 @@ export function RadarDessin({
       </svg>
 
       {points.map((p, i) => {
-        const s = pt(i, n, RAYON + 42);
+        // en haut et en bas, l'étiquette est posée sur sa hauteur : un peu plus loin
+        const ecart = Math.abs(Math.sin(angle(i, n))) > 0.99 ? (p.etiquette ? 18 : 8) : 0;
+        const s = pt(i, n, RAYON + 42 + ecart);
         const contenu = (
           <>
             <Illu nom={p.illu} taille={46} />
-            <span className="ed-value -mt-0.5 block text-[21px]" style={{ color: p.encre }}>
-              {p.score}
+            <span className="ed-value -mt-0.5 block text-[19px]" style={{ color: p.encre }}>
+              Niv. {p.niveau}
             </span>
-            <span className="block whitespace-nowrap text-[12px] font-bold leading-tight text-ink">
+            <span aria-hidden className="mt-[3px] block h-[5px] w-12 overflow-hidden rounded-full bg-bord">
+              <i
+                className="block h-full rounded-full"
+                style={{ width: `${p.avance * 100}%`, background: p.couleur }}
+              />
+            </span>
+            <span className="mt-[3px] block whitespace-nowrap text-[13px] font-bold leading-tight text-ink">
               {p.label}
             </span>
             {p.etiquette && (
-              <span className="mt-0.5 whitespace-nowrap rounded-full bg-or-pale px-1.5 text-[11px] font-bold text-or-encre">
+              <span className="mt-0.5 whitespace-nowrap rounded-full bg-or-pale px-2 text-[12px] font-bold leading-[17px] text-or-encre">
                 {p.etiquette}
               </span>
             )}
@@ -172,13 +173,13 @@ export function RadarDessin({
         );
         const style = { left: `${(s.x / TAILLE) * 100}%`, top: `${(s.y / TAILLE) * 100}%` };
         const classe =
-          "absolute flex w-[84px] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center";
+          "absolute flex w-[88px] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center";
         return onChoisir ? (
           <button
             key={p.key}
             type="button"
             onClick={() => onChoisir(p.key)}
-            aria-label={`${p.label} : ${p.score} sur 99. Voir le détail`}
+            aria-label={`${p.label} : niveau ${p.niveau}. Voir le détail`}
             className={`${classe} transition-transform active:scale-95`}
             style={style}
           >

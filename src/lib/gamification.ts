@@ -47,15 +47,17 @@ export function computeXp(counts: {
   );
 }
 
-/** Niveau et avancement pour un total d'XP donné (aussi côté client, en direct). */
-export function xpState(xp: number): XpState {
+/** Niveau et avancement pour un total d'XP donné (aussi côté client, en direct).
+ *  `depart` et `pas` : le premier palier et ce que chaque niveau ajoute (les
+ *  domaines ont les leurs, cf. jeu/niveaux.ts). */
+export function xpState(xp: number, depart = 100, pas = 50): XpState {
   let level = 1;
   let remaining = xp;
-  let target = 100;
+  let target = depart;
   while (remaining >= target) {
     remaining -= target;
     level += 1;
-    target += 50;
+    target += pas;
   }
   return { xp, level, levelXp: remaining, levelTarget: target };
 }

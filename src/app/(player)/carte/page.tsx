@@ -3,17 +3,15 @@ import { formatDateFr } from "@/lib/dates";
 import { canUseHygiene } from "@/lib/offers";
 import { computeHygieneAverages } from "@/lib/hygiene";
 import { getEtatJeu } from "@/lib/jeu/etat";
-import { CarteJoueur } from "@/components/jeu/CarteJoueur";
-import { RadarJoueur } from "@/components/jeu/RadarJoueur";
-import { HygieneJoueur } from "@/components/hygiene/HygieneJoueur";
+import { MaCarte } from "@/components/jeu/MaCarte";
 import type { HygieneLog, HygieneVideo } from "@/lib/types";
 
 export const metadata = { title: "Ma carte — VPF" };
 export const dynamic = "force-dynamic";
 
 /**
- * « Ma carte » : la carte du joueur, son radar, et le suivi d'hygiène de vie
- * (offre formation) qui en nourrit un axe. Remplace l'ancien onglet Hygiène.
+ * « Ma carte » : la carte du joueur, ses niveaux dans les six domaines, et le
+ * suivi d'hygiène de vie (offre formation) qui nourrit l'un d'eux.
  */
 export default async function CartePage() {
   const user = await getCachedUser();
@@ -38,31 +36,34 @@ export default async function CartePage() {
       supabase.from("hygiene_videos").select("*").order("category").order("title"),
     ]);
 
-  const hygiene = canUseHygiene(etat.offer);
   const historique = (logs ?? []) as HygieneLog[];
+  const mois = etat.aujourdhui.slice(0, 7);
 
   return (
-    <div className="space-y-9">
-      <CarteJoueur
-        prenom={profile?.first_name ?? ""}
-        nom={profile?.last_name ?? ""}
-        avatarUrl={profile?.avatar_url ?? null}
-        position={etat.position}
-        club={player?.club ?? null}
-        categorie={player?.category ?? null}
-        note={etat.radar.note}
-        tendance={etat.radar.tendance}
-      />
-      <RadarJoueur radar={etat.radar} position={etat.position} hygieneOuverte={hygiene} />
-      {hygiene && (
-        <HygieneJoueur
-          aujourdhui={etat.aujourdhui}
-          dateLabel={formatDateFr(etat.aujourdhui)}
-          log={historique.find((l) => l.log_date === etat.aujourdhui) ?? null}
-          moyennes={computeHygieneAverages(historique)}
-          videos={(videos ?? []) as HygieneVideo[]}
-        />
-      )}
-    </div>
+    <MaCarte
+      prenom={profile?.first_name ?? ""}
+      nom={profile?.last_name ?? ""}
+      avatarUrl={profile?.avatar_url ?? null}
+      position={etat.position}
+      club={player?.club ?? null}
+      categorie={player?.category ?? null}
+      note={etat.radar.note}
+      tendance={etat.radar.tendance}
+      niveaux={etat.niveaux}
+      challenges={
+        etat.challenges.filter((c) => c.challenge.month.slice(0, 7) === mois && !c.reussi).length
+      }
+      hygiene={
+        canUseHygiene(etat.offer)
+          ? {
+              date: etat.aujourdhui,
+              dateLabel: formatDateFr(etat.aujourdhui),
+              log: historique.find((l) => l.log_date === etat.aujourdhui) ?? null,
+              moyennes: computeHygieneAverages(historique),
+              videos: (videos ?? []) as HygieneVideo[],
+            }
+          : null
+      }
+    />
   );
 }

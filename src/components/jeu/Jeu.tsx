@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { levelIllu, levelTitle, xpState, type XpState } from "@/lib/gamification";
-import { AXE, type AxeKey } from "@/lib/jeu/axes";
+import { AXE, AXES, type AxeKey } from "@/lib/jeu/axes";
 import { palierSerie } from "@/lib/jeu/serie";
 import { perfectWeekFeedback, recordBeatenFeedback } from "@/lib/feedback";
 import { Confetti } from "@/components/Confetti";
@@ -34,6 +34,8 @@ export interface Fete {
   bouton?: string;
   /** appelé quand la fête s'affiche vraiment, pas quand elle entre dans la file */
   vue?: () => void;
+  /** une fête du même genre encore en attente est remplacée par la nouvelle */
+  genre?: string;
 }
 
 interface JeuContexte {
@@ -65,6 +67,8 @@ interface Vol {
   id: number;
   xp: number;
   couleur: string;
+  /** le dessin du domaine qui reçoit l'XP */
+  illu: string | null;
   x: number;
   y: number;
 }
@@ -131,15 +135,63 @@ function ecrire(cle: string, v: number) {
   }
 }
 
+/** Les niveaux des domaines déjà fêtés sur cet appareil. */
+function lireDomaines(cle: string): Partial<Record<AxeKey, number>> | null {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(cle) ?? "null");
+    return v && typeof v === "object" ? (v as Partial<Record<AxeKey, number>>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Niveau général et domaines montés d'un coup : une seule fête pour tout. */
+function feteNiveau(avant: number | null, niveau: number, montes: { key: AxeKey; niveau: number }[]): Fete {
+  const lignes = montes.map((m) => ({ illu: AXE[m.key].illu, texte: `${AXE[m.key].label} : niveau ${m.niveau}` }));
+  if (avant !== null) {
+    const grade = levelTitle(niveau) !== levelTitle(avant);
+    return {
+      genre: "niveau",
+      illu: levelIllu(niveau),
+      surtitre: grade ? "Nouveau grade" : "Niveau supérieur",
+      titre: grade ? levelTitle(niveau) : `Niveau ${niveau}`,
+      phrase: grade
+        ? `Niveau ${niveau}. Cet écusson est à toi, il s'affiche sur ta carte.`
+        : "Ton travail paie. On continue.",
+      lignes: lignes.length > 0 ? lignes : undefined,
+    };
+  }
+  if (montes.length === 1) {
+    const { key, niveau: n } = montes[0];
+    return {
+      genre: "niveau",
+      illu: AXE[key].illu,
+      surtitre: AXE[key].label,
+      titre: `Niveau ${n}`,
+      phrase: "Ton radar vient de grandir.",
+    };
+  }
+  return {
+    genre: "niveau",
+    illu: "xp",
+    surtitre: "Ton radar grandit",
+    titre: `${montes.length} niveaux gagnés`,
+    lignes,
+  };
+}
+
 export function JeuProvider({
   joueurId,
   xp: xpServeur,
+  niveaux,
   serie,
   serieFaite,
   children,
 }: {
   joueurId: string;
   xp: number;
+  /** niveau de chaque domaine, dans l'ordre du radar : « 4,3,1,5,2,6 » */
+  niveaux: string;
   serie: number;
   serieFaite: boolean;
   children: React.ReactNode;
@@ -161,7 +213,14 @@ export function JeuProvider({
   // dernière, plus belle, remplace la première si elle n'a pas été vue
   const feter = useCallback(
     (f: Fete) =>
-      setFile((q) => [...q.filter((o, i) => i === 0 || o.ballon === undefined || f.ballon === undefined), f]),
+      setFile((q) => [
+        ...q.filter(
+          (o, i) =>
+            i === 0 ||
+            !((o.ballon !== undefined && f.ballon !== undefined) || (o.genre && o.genre === f.genre))
+        ),
+        f,
+      ]),
     []
   );
 
@@ -183,6 +242,7 @@ export function JeuProvider({
         id: prochain.current++,
         xp: gain,
         couleur: axe === "or" ? "#b5832b" : AXE[axe].couleur,
+        illu: axe === "or" ? null : AXE[axe].illu,
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
       },
@@ -203,32 +263,45 @@ export function JeuProvider({
     );
   }, []);
 
-  // Passage de niveau et nouveau ballon : fêtés une fois par appareil, sur les
-  // chiffres du SERVEUR (une XP annulée ne déclenche rien).
+  // Passage de niveau (général ou d'un domaine) et nouveau ballon : fêtés une
+  // fois par appareil, sur les chiffres du SERVEUR (une XP annulée ne déclenche
+  // rien).
   const niveau = xpState(xpServeur).level;
   const ballon = palierSerie(serie).min;
   useEffect(() => {
     const cle = `vpf-niveau-${joueurId}`;
+    const cleDomaines = `vpf-domaines-${joueurId}`;
+    const liste = niveaux.split(",").map(Number);
+    const domaines = AXES.map((a, i) => ({ key: a.key, niveau: liste[i] ?? 1 }));
+    const noterDomaines = () => {
+      try {
+        localStorage.setItem(cleDomaines, JSON.stringify(Object.fromEntries(domaines.map((d) => [d.key, d.niveau]))));
+      } catch {
+        // stockage coupé : la fête se rejouera, sans gravité
+      }
+    };
     const vu = lire(cle);
+    const vus = lireDomaines(cleDomaines);
+    // première ouverture sur cet appareil : on note sans fêter
     if (vu === null) ecrire(cle, niveau);
-    if (vu === null || niveau <= vu) return;
-    const nouveauTitre = levelTitle(niveau) !== levelTitle(vu);
+    if (vus === null) noterDomaines();
+    const passe = vu !== null && niveau > vu;
+    const montes = vus ? domaines.filter((d) => d.niveau > (vus[d.key] ?? Infinity)) : [];
+    if (!passe && montes.length === 0) return;
     // la pastille finit d'abord son vol
     // (noté seulement à l'affichage : app fermée entre-temps, ou pendant la
     // fête du coffre qui passe avant, celle-ci attend la prochaine ouverture)
     const attente = setTimeout(() => {
       feter({
-        vue: () => ecrire(cle, niveau),
-        illu: levelIllu(niveau),
-        surtitre: nouveauTitre ? "Nouveau grade" : "Niveau supérieur",
-        titre: nouveauTitre ? levelTitle(niveau) : `Niveau ${niveau}`,
-        phrase: nouveauTitre
-          ? `Niveau ${niveau}. Cet écusson est à toi, il s'affiche sur ta carte.`
-          : "Ton travail paie. On continue.",
+        ...feteNiveau(passe ? vu : null, niveau, montes),
+        vue: () => {
+          if (passe) ecrire(cle, niveau);
+          noterDomaines();
+        },
       });
     }, 900);
     return () => clearTimeout(attente);
-  }, [niveau, joueurId, feter]);
+  }, [niveau, niveaux, joueurId, feter]);
   useEffect(() => {
     const cle = `vpf-ballon-${joueurId}`;
     const vu = lire(cle);
@@ -326,9 +399,14 @@ function VolXp({ vol, onArrivee }: { vol: Vol; onArrivee: (v: Vol) => void }) {
       style={{ left: vol.x, top: vol.y }}
     >
       <span
-        className="ed-value absolute whitespace-nowrap rounded-full px-3 py-1.5 text-[19px] text-white opacity-0 shadow-[0_4px_14px_rgba(10,18,48,.28)]"
+        className="ed-value absolute flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[19px] text-white opacity-0 shadow-[0_4px_14px_rgba(10,18,48,.28)]"
         style={{ background: vol.couleur }}
       >
+        {vol.illu && (
+          <span className="-my-1 -ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white">
+            <Illu nom={vol.illu} taille={22} priority />
+          </span>
+        )}
         +{vol.xp} XP
       </span>
       {Array.from({ length: 7 }, (_, i) => (

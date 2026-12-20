@@ -1,6 +1,7 @@
-// Le radar du joueur : six axes de 0 à 99 qui mesurent le TRAVAIL FOURNI sur
-// les six dernières semaines — pas le niveau réel. Lâcher un domaine le fait
-// redescendre ; l'XP, elle, ne baisse jamais.
+// La forme du moment : six domaines de 0 à 99 qui mesurent le TRAVAIL FOURNI
+// sur les six dernières semaines. Lâcher un domaine le fait redescendre. Elle
+// donne la note globale de la carte et les alertes du staff ; le radar affiché,
+// lui, montre les NIVEAUX (niveaux.ts), qui ne baissent jamais.
 // Tout est recalculé depuis les pointages existants, rien n'est stocké.
 
 import { addDays, daysBetween } from "@/lib/dates";
@@ -150,6 +151,21 @@ const cibles = (tags: string[], table: Record<string, string[]>) => [
   ...new Set(tags.flatMap((t) => table[t] ?? [])),
 ];
 
+/** Les sous-domaines que travaille une séance (son profil vidéo, sinon ses
+ *  catégories). Vide = on ne sait pas, tout le domaine en profite. */
+export function sousDeSeance(s: {
+  sessionId: string | null;
+  pole: SessionPole;
+  categories?: string[];
+}): string[] {
+  const tags = (s.sessionId && SESSION_PROFILES[s.sessionId]?.tags) || [];
+  if (s.pole === "basket") return cibles(tags, TAGS_TECHNIQUE);
+  if (s.pole === "routine") return cibles(tags, TAGS_PREVENTION);
+  return tags.length
+    ? cibles(tags, TAGS_PHYSIQUE)
+    : (s.categories ?? []).map((c) => CATEGORIES_PHYSIQUE[c]).filter(Boolean);
+}
+
 /** 45 min = une unité ; on borne pour qu'une durée fantaisiste ne pèse pas tout. */
 const duree = (minutes: number | null | undefined) =>
   Math.min(2, Math.max(0.5, (minutes || 45) / 45));
@@ -186,19 +202,11 @@ function mesurer(d: DonneesRadar, jour: string): Map<AxeKey, AxeScore> {
 
   // ── Séances de la bibliothèque : le profil vidéo dit ce qu'elles travaillent
   for (const s of d.seances) {
-    const tags = (s.sessionId && SESSION_PROFILES[s.sessionId]?.tags) || [];
-    const u = 1.2 * duree(s.duration_minutes);
-    if (s.pole === "basket") {
-      ajouter("technique", s.date, u, cibles(tags, TAGS_TECHNIQUE));
-    } else if (s.pole === "physique") {
-      const vises = tags.length
-        ? cibles(tags, TAGS_PHYSIQUE)
-        : s.categories.map((c) => CATEGORIES_PHYSIQUE[c]).filter(Boolean);
-      ajouter("physique", s.date, u, vises);
+    ajouter(AXE_POLE[s.pole], s.date, 1.2 * duree(s.duration_minutes), sousDeSeance(s));
+    if (s.pole === "physique") {
+      const tags = (s.sessionId && SESSION_PROFILES[s.sessionId]?.tags) || [];
       const soin = cibles(tags, TAGS_PREVENTION);
       if (soin.length) ajouter("prevention", s.date, 0.35, soin);
-    } else {
-      ajouter("prevention", s.date, u, cibles(tags, TAGS_PREVENTION));
     }
   }
 
@@ -374,17 +382,6 @@ export function calculerRadar(d: DonneesRadar, aujourdhui: string): Radar {
   };
 }
 
-/** L'axe à travailler : le plus bas, à égalité celui qui pèse le plus. */
-export function axeFaible(radar: Radar): AxeScore {
-  return [...radar.axes].sort(
-    (a, b) => a.score - b.score || POIDS_NOTE[b.key] - POIDS_NOTE[a.key]
-  )[0];
-}
-/** L'axe fort : celui qu'on met en avant sur la carte. */
-export function axeFort(radar: Radar): AxeScore {
-  return [...radar.axes].sort((a, b) => b.score - a.score)[0];
-}
-
 /**
  * Ce que travaille une séance : son axe et ses sous-domaines (lus dans le
  * profil de la vidéo, sinon l'axe du pôle). Sert aux illustrations de l'onglet
@@ -395,11 +392,7 @@ export function cibleSeance(
   pole: SessionPole
 ): { axe: AxeKey; sous: SousAxe[]; illu: string } {
   const axe = AXE_POLE[pole];
-  const tags = SESSION_PROFILES[sessionId]?.tags ?? [];
-  const table =
-    axe === "technique" ? TAGS_TECHNIQUE : axe === "physique" ? TAGS_PHYSIQUE : TAGS_PREVENTION;
-  const vises = cibles(tags, table);
-  const sous = vises
+  const sous = sousDeSeance({ sessionId, pole })
     .map((k) => AXE[axe].sous.find((x) => x.key === k))
     .filter((x): x is SousAxe => Boolean(x))
     .slice(0, 3);
