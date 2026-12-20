@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { tapFeedback } from "@/lib/feedback";
+import { ouvreFeedback } from "@/lib/feedback";
 import { CheckIcon } from "@/components/icons";
+import { Burger } from "./Burger";
 import { Illu } from "./Illu";
 
 export interface IconeFlottante {
@@ -14,6 +15,8 @@ export interface IconeFlottante {
   /** lu à la place du badge par les lecteurs d'écran */
   aide?: string;
   href?: string;
+  /** trois barres (le burger) au lieu d'une illustration */
+  burger?: boolean;
 }
 
 /**
@@ -49,12 +52,21 @@ export function IconesFlottantes({
                     badge && badge !== "ok" && badge.ton === "or" ? "jeu-coffre-pret" : ""
                   }`}
                 >
-                  <Illu
-                    nom={i.illu}
-                    taille={52}
-                    priority
-                    className="drop-shadow-[0_5px_5px_rgba(10,18,48,.2)]"
-                  />
+                  {i.burger ? (
+                    <span
+                      data-burger
+                      className="flex h-[52px] w-[52px] items-center justify-center drop-shadow-[0_5px_5px_rgba(10,18,48,.2)]"
+                    >
+                      <Burger grand />
+                    </span>
+                  ) : (
+                    <Illu
+                      nom={i.illu}
+                      taille={52}
+                      priority
+                      className="drop-shadow-[0_5px_5px_rgba(10,18,48,.2)]"
+                    />
+                  )}
                   {badge && (
                     <span
                       aria-hidden
@@ -87,7 +99,7 @@ export function IconesFlottantes({
                 key={i.cle}
                 type="button"
                 onClick={() => {
-                  tapFeedback();
+                  ouvreFeedback();
                   onOuvrir(i.cle);
                 }}
                 aria-haspopup="dialog"

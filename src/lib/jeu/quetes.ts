@@ -73,7 +73,7 @@ export function quetesDuJour(c: ContexteQuetes): Quete[] {
   if (c.prevus >= 4)
     pool.push({ key: "trois", titre: "Coche 3 actions", illu: "xp", fait: Math.min(3, c.faits), cible: 3, href: "/planning", rang: 2 });
   if (c.challengeOuvert || c.challengeTente)
-    pool.push({ key: "challenge", titre: "Tente un challenge du mois", illu: "challenges", fait: oui(c.challengeTente), cible: 1, href: "/challenges", rang: 3 });
+    pool.push({ key: "challenge", titre: "Tente un challenge du mois", illu: "challenges", fait: oui(c.challengeTente), cible: 1, href: "/planning#challenges", rang: 3 });
 
   // les piliers d'abord (rang), puis un tirage du jour pour varier
   return pool

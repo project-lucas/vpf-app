@@ -3,10 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { levelIllu, levelTitle } from "@/lib/gamification";
+import { Burger } from "./Burger";
 import { Illu } from "./Illu";
 import { Ballon } from "./Ballon";
 import { useJeu } from "./Jeu";
-import { MenuJoueur, type MenuInfos } from "./MenuJoueur";
+import { usePathname } from "next/navigation";
+import { useMenu } from "./MenuContexte";
 import { SerieFenetre } from "./SerieFenetre";
 
 /**
@@ -14,9 +16,11 @@ import { SerieFenetre } from "./SerieFenetre";
  * des pastilles qui volent), série. Collée en haut : on voit toujours monter
  * sa barre, même au milieu d'une longue liste.
  */
-export function BarreHaut({ infos, meilleureSerie }: { infos: MenuInfos; meilleureSerie: number }) {
+export function BarreHaut({ meilleureSerie }: { meilleureSerie: number }) {
   const { xp, serie, serieFaite } = useJeu();
-  const [menu, setMenu] = useState(false);
+  const { ouvert: menu, ouvrir, infos } = useMenu();
+  // sur Planning, le menu est l'icône flottante en bas à droite
+  const surPlanning = usePathname().startsWith("/planning");
   const [fenetreSerie, setFenetreSerie] = useState(false);
   const pastille = infos.annoncesNonLues > 0;
 
@@ -24,22 +28,24 @@ export function BarreHaut({ infos, meilleureSerie }: { infos: MenuInfos; meilleu
     <>
       <header className="sticky top-0 z-30 border-b border-hair bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
         <div className="mx-auto flex h-[58px] w-full max-w-3xl items-center gap-2.5 px-4">
+          {!surPlanning && (
           <button
             type="button"
-            onClick={() => setMenu(true)}
+            onClick={() => ouvrir()}
             aria-label={
               pastille ? `Ouvrir le menu, ${infos.annoncesNonLues} message(s) du club à lire` : "Ouvrir le menu"
             }
             aria-expanded={menu}
-            className="relative -ml-1.5 flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-[5px] rounded-xl active:bg-ink/5"
+            className="relative -ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl active:bg-ink/5"
           >
-            <i className="block h-[3px] w-[22px] -skew-x-[18deg] bg-ink" />
-            <i className="block h-[3px] w-[22px] -skew-x-[18deg] bg-ink" />
-            <i className="block h-[3px] w-[14px] -translate-x-1 -skew-x-[18deg] bg-orange" />
+            <span data-burger>
+              <Burger />
+            </span>
             {pastille && (
               <span className="absolute right-0.5 top-1 h-3 w-3 rounded-full border-2 border-paper bg-orange" />
             )}
           </button>
+          )}
 
           <Link
             href="/carte"
@@ -84,7 +90,6 @@ export function BarreHaut({ infos, meilleureSerie }: { infos: MenuInfos; meilleu
           </button>
         </div>
       </header>
-      <MenuJoueur ouvert={menu} onFermer={() => setMenu(false)} infos={infos} />
       <SerieFenetre
         ouverte={fenetreSerie}
         onFermer={() => setFenetreSerie(false)}

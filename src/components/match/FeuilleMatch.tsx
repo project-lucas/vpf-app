@@ -66,7 +66,7 @@ export function useFeuilleEnregistree() {
     const fete = feteMatch(persos, exploits);
     const centre = new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0);
     gagner(XP_VALUES.match + (exploits.challenge?.xp ?? 0), "technique", fete ? null : centre);
-    if (fete) feter(fete);
+    if (fete) feter({ ...fete, axe: "technique" });
   };
 }
 

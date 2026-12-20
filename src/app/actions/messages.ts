@@ -34,8 +34,11 @@ import type {
   ConversationMessage,
   ConversationMessageWithSender,
   MessageAttachmentInput,
+  MessageReaction,
+  ReactionEmoji,
   UserRole,
 } from "@/lib/types";
+import { REACTIONS } from "@/lib/types";
 
 /** Push à un utilisateur s'il n'a pas coupé ses notifications. */
 async function pushToUserIfEnabled(userId: string, payload: PushPayload): Promise<void> {
@@ -91,11 +94,12 @@ async function withSenders(
   const paths = [...new Set(messages.map((m) => m.attachment_path).filter(Boolean))] as string[];
 
   const admin = createAdminClient();
-  const [{ data: profiles }, signed] = await Promise.all([
+  const [{ data: profiles }, signed, reactions] = await Promise.all([
     senderIds.length > 0
       ? admin.from("profiles").select("id, first_name, last_name, role").in("id", senderIds)
       : Promise.resolve({ data: [] as { id: string; first_name: string; last_name: string; role: string }[] }),
     signAttachments(paths),
+    reactionsOf(messages.map((m) => m.id)),
   ]);
 
   const byId = new Map(
@@ -113,7 +117,54 @@ async function withSenders(
       : (m.sender_id && byId.get(m.sender_id)?.name) || "Compte supprimé",
     sender_role: (m.sender_id && byId.get(m.sender_id)?.role) || null,
     attachment_url: (m.attachment_path && signed.get(m.attachment_path)) || null,
+    reactions: reactions.get(m.id) ?? [],
   }));
+}
+
+/**
+ * Les réactions des messages affichés (0058), lues sous la RLS de l'appelant.
+ * Tant que la migration n'est pas passée, la table manque : pas de réactions.
+ */
+async function reactionsOf(ids: string[]): Promise<Map<string, MessageReaction[]>> {
+  const out = new Map<string, MessageReaction[]>();
+  if (ids.length === 0) return out;
+  const [supabase, user] = await Promise.all([createClient(), getCachedUser()]);
+  const { data } = await supabase
+    .from("message_reactions")
+    .select("message_id, user_id, emoji")
+    .in("message_id", ids);
+  for (const r of (data ?? []) as { message_id: string; user_id: string; emoji: ReactionEmoji }[]) {
+    const liste = out.get(r.message_id) ?? [];
+    let ligne = liste.find((l) => l.emoji === r.emoji);
+    if (!ligne) liste.push((ligne = { emoji: r.emoji, count: 0, mine: false }));
+    ligne.count += 1;
+    if (r.user_id === user?.id) ligne.mine = true;
+    out.set(r.message_id, liste);
+  }
+  return out;
+}
+
+/**
+ * Pose, change ou retire (`null`) sa réaction sur un message. La RLS décide :
+ * on ne réagit qu'à un message qu'on peut lire.
+ */
+export async function reactToMessage(
+  messageId: string,
+  emoji: ReactionEmoji | null
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getCachedUser();
+  if (!user) return { ok: false, error: "Session expirée. Reconnecte-toi." };
+  if (emoji !== null && !(REACTIONS as readonly string[]).includes(emoji)) {
+    return { ok: false, error: "Réaction inconnue." };
+  }
+  const supabase = await createClient();
+  const { error } =
+    emoji === null
+      ? await supabase.from("message_reactions").delete().eq("message_id", messageId).eq("user_id", user.id)
+      : await supabase
+          .from("message_reactions")
+          .upsert({ message_id: messageId, user_id: user.id, emoji }, { onConflict: "message_id,user_id" });
+  return error ? { ok: false, error: "Réaction impossible pour l'instant." } : { ok: true };
 }
 
 /**

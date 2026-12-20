@@ -96,6 +96,7 @@ export function SeanceOuverte({
         surtitre: "Séance terminée",
         titre: session.name,
         xp: XP_VALUES.sessionDone,
+        axe: seance.axe,
         lignes: [
           { illu: "sablier", texte: `${session.duration_minutes} min de travail` },
           ...(note !== null && session.challenge

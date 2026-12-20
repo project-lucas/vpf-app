@@ -8,6 +8,7 @@ import { successFeedback } from "@/lib/feedback";
 import { CheckIcon } from "@/components/icons";
 import { Illu } from "./Illu";
 import { useJeu } from "./Jeu";
+import { useChallenges } from "@/components/challenges/ChallengesFenetre";
 
 /**
  * Trois quêtes par jour, un coffre par semaine. Finir ses quêtes rapporte une
@@ -28,6 +29,7 @@ export function QuetesDuJour({
   onPartir: () => void;
 }) {
   const { gagner, feter } = useJeu();
+  const { ouvrir: ouvrirChallenges } = useChallenges();
   const bouton = useRef<HTMLButtonElement>(null);
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState("");
@@ -55,6 +57,7 @@ export function QuetesDuJour({
         titre: "Bien joué",
         phrase: "Quatre jours de quêtes bouclés. Le prochain coffre t'attend lundi.",
         xp: r.xp,
+        axe: "mental",
         bouton: "Je prends",
       });
     });
@@ -71,7 +74,17 @@ export function QuetesDuJour({
             const ok = queteFinie(q);
             return (
               <li key={q.key}>
-                <Link href={q.href} onClick={onPartir} className="flex min-h-[58px] items-center gap-3 py-2">
+                <Link
+                  href={q.href}
+                  onClick={(e) => {
+                    onPartir();
+                    // les challenges s'ouvrent par-dessus, sans changer d'écran
+                    if (q.key !== "challenge") return;
+                    e.preventDefault();
+                    ouvrirChallenges();
+                  }}
+                  className="flex min-h-[58px] items-center gap-3 py-2"
+                >
                   <Illu nom={q.illu} taille={40} />
                   <span className="min-w-0 flex-1">
                     <span

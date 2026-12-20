@@ -1,9 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Pencil, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Pencil, SmilePlus, Trash2, X } from "lucide-react";
 import { MESSAGE_MAX_LENGTH } from "@/lib/constants";
-import type { ConversationMessageWithSender, UserRole } from "@/lib/types";
+import { REACTIONS, type ConversationMessageWithSender, type ReactionEmoji, type UserRole } from "@/lib/types";
 import { MessageAttachment } from "./MessageAttachment";
 
 /** Étiquette de rôle à côté du nom de l'expéditeur (rien pour le joueur). */
@@ -50,6 +50,7 @@ export function MessageBubble({
   disabled,
   onEdit,
   onDelete,
+  onReact,
 }: {
   message: ConversationMessageWithSender;
   own: boolean;
@@ -62,7 +63,16 @@ export function MessageBubble({
   disabled: boolean;
   onEdit: (id: string, body: string) => Promise<{ ok: boolean; error?: string }>;
   onDelete: (id: string) => void;
+  /** poser, changer ou retirer (`null`) sa réaction ; absent = pas de réactions */
+  onReact?: (id: string, emoji: ReactionEmoji | null) => void;
 }) {
+  const [choix, setChoix] = useState(false);
+  const reactions = message.reactions ?? [];
+  const mienne = reactions.find((r) => r.mine)?.emoji ?? null;
+  const reagir = (emoji: ReactionEmoji) => {
+    setChoix(false);
+    onReact?.(message.id, emoji === mienne ? null : emoji);
+  };
   const [isEditing, setIsEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -129,8 +139,27 @@ export function MessageBubble({
     </span>
   );
 
+  const bouton = onReact && !isEditing && (
+    <button
+      type="button"
+      onClick={() => setChoix((v) => !v)}
+      aria-label="Réagir au message"
+      aria-expanded={choix}
+      className={`flex h-11 w-9 shrink-0 items-center justify-center self-center opacity-45 transition-opacity hover:opacity-100 ${
+        ed ? "text-meta" : "text-[#667781]"
+      } ${choix ? "!opacity-100" : ""}`}
+    >
+      <SmilePlus size={19} />
+    </button>
+  );
+
   return (
-    <div className={`flex ${ed ? "px-4" : "px-[6%]"} ${own ? "justify-end" : "justify-start"}`}>
+    <div
+      className={`flex ${ed ? "px-4" : "px-[6%]"} ${own ? "justify-end" : "justify-start"} ${
+        reactions.length > 0 ? "mb-4" : ""
+      }`}
+    >
+      {own && bouton}
       <div
         className={
           ed
@@ -279,7 +308,51 @@ export function MessageBubble({
         )}
 
         {error && <p className="mt-1 text-[11px] font-semibold text-[#ea0038]">{error}</p>}
+
+        {choix && (
+          <div
+            role="group"
+            aria-label="Choisir une réaction"
+            className={`absolute -top-12 z-10 flex rounded-full bg-white px-1 shadow-[0_2px_14px_rgba(11,20,26,0.25)] ${
+              own ? "right-0" : "left-0"
+            }`}
+          >
+            {REACTIONS.map((e) => (
+              <button
+                key={e}
+                type="button"
+                onClick={() => reagir(e)}
+                aria-pressed={e === mienne}
+                className={`flex h-11 w-10 items-center justify-center text-[22px] transition-transform active:scale-125 ${
+                  e === mienne ? "rounded-full bg-black/10" : ""
+                }`}
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+        )}
+        {reactions.length > 0 && (
+          <div className={`absolute -bottom-4 flex gap-1 ${own ? "right-2" : "left-2"}`}>
+            {reactions.map((r) => (
+              <button
+                key={r.emoji}
+                type="button"
+                disabled={!onReact}
+                onClick={() => reagir(r.emoji)}
+                aria-label={`${r.emoji} ${r.count}${r.mine ? ", ta réaction : la retirer" : ""}`}
+                className={`flex h-6 items-center gap-0.5 rounded-full border bg-white px-1.5 text-[13px] leading-none text-[#111b21] shadow-[0_1px_2px_rgba(11,20,26,0.15)] ${
+                  r.mine ? "border-[#0a1230]" : "border-black/10"
+                }`}
+              >
+                {r.emoji}
+                {r.count > 1 && <span className="text-[11px] font-semibold tabular-nums">{r.count}</span>}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+      {!own && bouton}
     </div>
   );
 }

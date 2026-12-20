@@ -35,7 +35,10 @@ export function EditorialTabs({
             type="button"
             aria-selected={isActive}
             onClick={() => onChange(tab.key)}
-            className={`ed-value flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-[17px] max-[350px]:text-[15px] transition-colors ${
+            className={`ed-value flex min-h-11 min-w-0 ${
+              // à quatre, chaque onglet prend la largeur de son mot
+              tabs.length > 3 ? "flex-auto px-1.5" : "flex-1 px-2"
+            } items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-[17px] max-[350px]:text-[15px] transition-colors ${
               isActive ? "bg-ink text-white" : "text-meta"
             }`}
           >

@@ -9,7 +9,7 @@ export interface PointMatch {
 }
 
 const L = 340;
-const H = 140;
+const H = 170;
 const MARGE = { haut: 28, bas: 22, gauche: 8, droite: 8 };
 
 /**

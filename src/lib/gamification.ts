@@ -1,5 +1,5 @@
 import { addDays } from "./dates";
-import type { MatchStat } from "./types";
+import type { EventType, MatchStat } from "./types";
 
 // ---------------------------------------------------------------------------
 // XP et niveaux — tout est dérivé des données existantes, rien n'est stocké.
@@ -7,12 +7,21 @@ import type { MatchStat } from "./types";
 
 export const XP_VALUES = {
   eventDone: 10, // événement du planning pointé "fait"
+  routineDone: 5, // geste d'hygiène du planning (dormir, repas, boire) : quotidien, donc moitié moins
+  activeDay: 5, // premier pointage « fait » d'une journée : la régularité nourrit le Mental
   habitCheck: 5, // jour d'habitude tenu
-  sessionDone: 20, // séance assignée terminée
+  sessionDone: 30, // séance assignée terminée
   match: 25, // match enregistré
   hygiene: 10, // journée notée (sommeil, hydratation, repas)
   bilan: 20, // bilan de la semaine envoyé
 } as const;
+
+/** Les gestes d'hygiène du planning : ils reviennent chaque jour, plusieurs fois. */
+const ROUTINES: readonly EventType[] = ["dormir", "petit_dejeuner", "collation", "hydratation"];
+
+/** Ce que rapporte une action du planning cochée. */
+export const xpEvenement = (type: EventType): number =>
+  ROUTINES.includes(type) ? XP_VALUES.routineDone : XP_VALUES.eventDone;
 
 export interface XpState {
   xp: number;
@@ -25,7 +34,10 @@ export interface XpState {
 
 /** Palier croissant : 100 XP pour le niveau 2, puis +50 par niveau. */
 export function computeXp(counts: {
-  eventsDone: number;
+  /** actions du planning cochées : déjà en XP (cf. `xpEvenement`) */
+  eventsXp: number;
+  /** jours avec au moins une action cochée */
+  activeDays: number;
   habitChecks: number;
   sessionsDone: number;
   matches: number;
@@ -37,7 +49,8 @@ export function computeXp(counts: {
   bonus?: number;
 }): XpState {
   return xpState(
-    counts.eventsDone * XP_VALUES.eventDone +
+    counts.eventsXp +
+      counts.activeDays * XP_VALUES.activeDay +
       counts.habitChecks * XP_VALUES.habitCheck +
       counts.sessionsDone * XP_VALUES.sessionDone +
       counts.matches * XP_VALUES.match +
@@ -156,7 +169,6 @@ export type BadgeKey =
   | "semaines-5"
   | "seances-10"
   | "seances-50"
-  | "checks-100"
   | "pointages-100"
   | "niveau-10";
 
@@ -267,7 +279,6 @@ export function computeBadges(input: BadgeInput): BadgeStatus[] {
     ),
     counted("seances-10", "10 séances", "10 séances du coach terminées.", input.sessionsDone, 10),
     counted("seances-50", "50 séances", "50 séances terminées — le travail paie.", input.sessionsDone, 50),
-    counted("checks-100", "100 habitudes", "100 jours d'habitudes cochés au total.", input.habitChecks, 100),
     counted(
       "pointages-100",
       "100 pointages",

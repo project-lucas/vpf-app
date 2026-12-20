@@ -2,11 +2,13 @@ import { formatDateFr } from "@/lib/dates";
 import {
   ZONES,
   ZONE_COLORS,
+  ZONE_COLORS_JOUEUR,
   ZONE_ORDER,
   formatAvg,
   type ShootingSummary,
 } from "@/lib/shooting-zones";
 import { ShootingCourt, type CourtVariant } from "./ShootingCourt";
+import { TerrainColonnes } from "./TerrainColonnes";
 
 /**
  * Récap de toutes les feuilles de match : la carte de tirs (part des paniers
@@ -82,6 +84,7 @@ export function ShootingRecap({
   partie?: "carte" | "chiffres";
 }) {
   const skin = SKINS[variant];
+  const couleurs = variant === "player" ? ZONE_COLORS_JOUEUR : ZONE_COLORS;
   const { zones, hotZone } = summary;
   const span =
     summary.matches === 1
@@ -117,13 +120,38 @@ export function ShootingRecap({
         )}
       </div>
 
-      <div className="mt-3 overflow-hidden rounded-[18px]">
-        <ShootingCourt zones={zones} hotZone={hotZone} variant={variant} />
-      </div>
-      <p className={`mt-2 ${skin.meta}`}>
-        <strong>%</strong> = part de {skin.you.possessive} points ·{" "}
-        <strong>chiffre</strong> = points par match
-      </p>
+      {variant === "player" ? (
+        <>
+          {/* la maquette : une colonne par catégorie, les points par match dessous */}
+          <div className="mt-1">
+            <TerrainColonnes zones={zones} hotZone={hotZone} />
+          </div>
+          <dl className="grid grid-cols-4 gap-1 text-center">
+            {ZONE_ORDER.map((k) => (
+              <div key={k}>
+                <dd className="ed-value text-[22px] leading-none text-ink">{formatAvg(zones[k].pointsPerMatch)}</dd>
+                <dt className="mt-1 flex items-center justify-center gap-1.5 text-[13px] leading-tight text-meta">
+                  <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: couleurs[k] }} aria-hidden />
+                  {ZONES[k].short}
+                </dt>
+              </div>
+            ))}
+          </dl>
+          <p className={`mt-2 text-center ${skin.meta}`}>
+            <strong>%</strong> = part de tes points · <strong>chiffre</strong> = points par match
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="mt-3 overflow-hidden rounded-[18px]">
+            <ShootingCourt zones={zones} hotZone={hotZone} variant={variant} />
+          </div>
+          <p className={`mt-2 ${skin.meta}`}>
+            <strong>%</strong> = part de {skin.you.possessive} points ·{" "}
+            <strong>chiffre</strong> = points par match
+          </p>
+        </>
+      )}
 
     </>
   );
@@ -146,7 +174,7 @@ export function ShootingRecap({
           <div key={k} className={`relative overflow-hidden ${skin.statBox}`}>
             <span
               className="absolute inset-x-0 top-0 h-1"
-              style={{ background: ZONE_COLORS[k] }}
+              style={{ background: couleurs[k] }}
               aria-hidden
             />
             <p className={skin.statValue}>{formatAvg(zones[k].madePerMatch)}</p>
@@ -199,7 +227,7 @@ export function ShootingRecap({
             const segments = ZONE_ORDER.map((k) => ({
               key: k,
               value: m.byZone[k],
-              color: ZONE_COLORS[k],
+              color: couleurs[k],
             }));
             return (
               <div
@@ -232,7 +260,7 @@ export function ShootingRecap({
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
         {ZONE_ORDER.map((k) => (
           <span key={k} className={`inline-flex items-center gap-1.5 ${skin.meta}`}>
-            <span className="size-2.5 rounded-[2px]" style={{ background: ZONE_COLORS[k] }} aria-hidden />
+            <span className="size-2.5 rounded-[2px]" style={{ background: couleurs[k] }} aria-hidden />
             {ZONES[k].short}
           </span>
         ))}

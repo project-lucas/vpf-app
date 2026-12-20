@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getNavUnreadFlag } from "@/app/actions/messages";
+import { navFeedback } from "@/lib/feedback";
 import { Illu } from "./Illu";
+import { ONGLET_CARTE_ID } from "./Jeu";
 
 const ONGLETS = [
-  { href: "/seances", label: "Programme", illu: "programme" },
   { href: "/carte", label: "Ma carte", illu: "carte" },
+  { href: "/seances", label: "Programme", illu: "programme" },
   { href: "/planning", label: "Planning", illu: "planning" },
   { href: "/dashboard", label: "Stats", illu: "stats" },
   { href: "/messages", label: "Messages", illu: "messages" },
@@ -55,7 +57,10 @@ export function NavJoueur({ nonLu }: { nonLu: boolean }) {
             <Link
               key={o.href}
               href={o.href}
-              onNavigate={() => setVise(o.href)}
+              onNavigate={() => {
+                setVise(o.href);
+                navFeedback();
+              }}
               aria-current={actif ? "page" : undefined}
               aria-label={pastille ? `${o.label}, message non lu` : o.label}
               className={`group relative flex min-w-0 basis-0 items-center justify-center transition-[flex-grow] duration-300 ease-[cubic-bezier(.3,1.3,.6,1)] motion-reduce:transition-none ${
@@ -72,6 +77,7 @@ export function NavJoueur({ nonLu }: { nonLu: boolean }) {
                 <span className="absolute -top-[2px] left-1/2 h-1 w-9 -translate-x-1/2 -skew-x-[18deg] bg-orange" />
               </span>
               <span
+                id={o.href === "/carte" ? ONGLET_CARTE_ID : undefined}
                 className={`relative transition-transform duration-300 ease-[cubic-bezier(.3,1.6,.6,1)] motion-reduce:transition-none ${
                   actif ? "-translate-y-2.5 scale-[1.2]" : "group-active:scale-90"
                 }`}

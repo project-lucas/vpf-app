@@ -5,7 +5,7 @@
 // Fichier PUR (aucun accès serveur).
 
 import { addDays } from "@/lib/dates";
-import { XP_VALUES, xpState, type XpState } from "@/lib/gamification";
+import { XP_VALUES, xpEvenement, xpState, type XpState } from "@/lib/gamification";
 import type { EventType, SessionPole } from "@/lib/types";
 import { AXE, AXE_EVENEMENT, AXE_POLE, AXES, clesPoste, type AxeKey } from "./axes";
 import type { ChallengeKind } from "./catalogue-challenges";
@@ -51,6 +51,8 @@ export interface ActesXp {
   journeesNotees: number;
   bilans: number;
   habitudes: number;
+  /** jours avec au moins une action cochée */
+  joursActifs: number;
   recompenses: { kind: "quetes" | "coffre"; xp: number }[];
   challenges: { xp: number; kind: ChallengeKind }[];
 }
@@ -107,7 +109,7 @@ export function calculerNiveaux(a: ActesXp): Niveaux {
         parts = { focus: 1 };
         break;
     }
-    ajouter(axe, XP_VALUES.eventDone, parts);
+    ajouter(axe, xpEvenement(e.event_type), parts);
   }
   for (const s of a.seances) ajouter(AXE_POLE[s.pole], XP_VALUES.sessionDone, egales(sousDeSeance(s)));
   // la feuille dit d'où viennent les paniers
@@ -119,6 +121,8 @@ export function calculerNiveaux(a: ActesXp): Niveaux {
   ajouter("hygiene", a.journeesNotees * XP_VALUES.hygiene, egales(["sommeil", "hydratation", "nutrition"]));
   ajouter("mental", a.bilans * XP_VALUES.bilan, { recul: 1 });
   ajouter("mental", a.habitudes * XP_VALUES.habitCheck, { regularite: 1 });
+  // la discipline nourrit le mental : chaque jour où l'on coche quelque chose
+  ajouter("mental", a.joursActifs * XP_VALUES.activeDay, { regularite: 1 });
   for (const r of a.recompenses)
     ajouter("mental", r.xp, r.kind === "quetes" ? { focus: 1 } : { regularite: 1 });
   for (const c of a.challenges)

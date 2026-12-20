@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { getConversationMessages, getUnreadChannels } from "@/app/actions/messages";
 import { createClient } from "@/lib/supabase/client";
 import { verrouillerDefilement } from "@/lib/defilement";
@@ -27,14 +26,11 @@ export function Messagerie({
   actif: actifInitial,
   joueurId,
   messages: messagesInitiaux,
-  club,
 }: {
   fils: ConversationChannel[];
   actif: string;
   joueurId: string;
   messages: ConversationMessageWithSender[];
-  /** messages du club non lus ; null = il n'y en a jamais eu */
-  club: { nonLus: number } | null;
 }) {
   const cadre = useRef<HTMLDivElement>(null);
   const [clavier, setClavier] = useState(false);
@@ -122,6 +118,13 @@ export function Messagerie({
 
   const fil = fils.find((f) => f.id === actif) ?? fils[0];
   const { nom, role } = nomDuFil(fil);
+  // Le fil commun ne s'affiche que s'il a quelque chose à dire (non lu, ou
+  // ouvert par une notification) : les messages automatiques y arrivent. Sans
+  // coach à qui écrire en direct, il reste la seule discussion.
+  const aUnCoach = fils.some((f) => f.kind !== "global" && f.kind !== "legacy");
+  const visibles = fils.filter(
+    (f) => f.kind !== "global" || !aUnCoach || f.id === fil.id || nonLus.has(f.id)
+  );
 
   return (
     <div
@@ -138,7 +141,7 @@ export function Messagerie({
         <div className="shrink-0 border-b border-hair bg-card">
           <div className="mx-auto flex w-full max-w-3xl overflow-x-auto px-2 pt-2 scrollbar-none">
             <div role="tablist" aria-label="Mes discussions" className="flex min-w-0 flex-1">
-              {fils.map((f) => {
+              {visibles.map((f) => {
                 const choisi = f.id === fil.id;
                 return (
                   <button
@@ -153,12 +156,23 @@ export function Messagerie({
                     className="relative flex min-w-[76px] flex-1 flex-col items-center pb-2 transition-transform active:scale-95"
                   >
                     <span className="relative">
-                      <Illu
-                        nom={illuDuFil(f)}
-                        taille={50}
-                        priority
-                        className={choisi ? "" : "opacity-60"}
-                      />
+                      {nomDuFil(f).role ? (
+                        // une personne : son visage, ou son initiale, jamais un dessin générique
+                        <span
+                          className={`flex h-[50px] w-[50px] items-center justify-center overflow-hidden rounded-full border-[3px] bg-ink ${
+                            choisi ? "border-orange" : "border-bord opacity-60"
+                          }`}
+                        >
+                          {f.avatarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- URL Supabase externe
+                            <img src={f.avatarUrl} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <span className="ed-display text-[24px] text-white">{nomDuFil(f).nom[0]}</span>
+                          )}
+                        </span>
+                      ) : (
+                        <Illu nom={illuDuFil(f)} taille={50} priority className={choisi ? "" : "opacity-60"} />
+                      )}
                       {nonLus.has(f.id) && <Point />}
                     </span>
                     <span
@@ -175,26 +189,22 @@ export function Messagerie({
                 );
               })}
             </div>
-            {club && (
-              <Link
-                href="/annonces"
-                aria-label={`Messages du club${club.nonLus > 0 ? `, ${club.nonLus} à lire` : ""}`}
-                className="relative flex min-w-[76px] flex-col items-center border-l border-hair pb-2 transition-transform active:scale-95"
-              >
-                <span className="relative">
-                  <Illu nom="messages-club" taille={50} priority className={club.nonLus > 0 ? "" : "opacity-60"} />
-                  {club.nonLus > 0 && <Point />}
-                </span>
-                <span className="mt-1 text-[14px] font-semibold leading-tight text-meta">Club</span>
-              </Link>
-            )}
           </div>
         </div>
       )}
 
+      {/* onglets visibles : le nom y est déjà, l'en-tête dit à quoi sert le fil */}
       <header className="mx-auto flex w-full max-w-3xl shrink-0 items-baseline gap-2 px-4 pb-1 pt-2">
-        <h1 className="ed-display shrink-0 text-[22px]">{nom}</h1>
-        <p className="min-w-0 truncate text-[13px] text-meta">{role ? `${role} · ${sousDuFil(fil)}` : sousDuFil(fil)}</p>
+        <h1 className={clavier ? "ed-display shrink-0 text-[22px]" : "sr-only"}>{nom}</h1>
+        <p className="min-w-0 truncate text-[13px] text-meta">
+          {role ? (
+            <>
+              <strong className="text-ink">{role}</strong> · {sousDuFil(fil)}
+            </>
+          ) : (
+            sousDuFil(fil)
+          )}
+        </p>
       </header>
 
       {charge ? (

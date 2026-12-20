@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 
 /** Écrans joueur qui portent des icônes flottantes au-dessus de la barre du bas. */
-const AVEC_ICONES = ["/carte", "/planning", "/dashboard"];
+const AVEC_ICONES = ["/carte", "/planning"];
 
 /**
  * Où poser un bandeau d'invite (notifications, installation) : au-dessus de la

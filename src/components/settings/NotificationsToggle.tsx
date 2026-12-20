@@ -16,9 +16,12 @@ import { EditorialSwitch } from "@/components/editorial/EditorialSwitch";
 export function NotificationsToggle({
   enabled,
   variant = "editorial",
+  sobre = false,
 }: {
   enabled: boolean;
   variant?: "editorial" | "coach";
+  /** le nom et l'interrupteur, sans la phrase qui explique */
+  sobre?: boolean;
 }) {
   const [isEnabled, setIsEnabled] = useState(enabled);
   const [permission, setPermission] = useState<NotificationPermission | null>(null);
@@ -78,9 +81,11 @@ export function NotificationsToggle({
     <div className="flex items-center justify-between gap-4">
       <div>
         <p className="text-[17px] font-bold leading-tight">Notifications</p>
-        <p className="mt-1 text-[14px] leading-snug text-meta">
-          Un rappel 30 minutes avant chaque action, tes messages et le bilan du dimanche.
-        </p>
+        {!sobre && (
+          <p className="mt-1 text-[14px] leading-snug text-meta">
+            Un rappel 30 minutes avant chaque action, tes messages et le bilan du dimanche.
+          </p>
+        )}
         {blocked && (
           <p className="mt-1.5 text-[14px] font-semibold leading-snug text-danger">
             Bloquées par le téléphone : autorise-les dans ses réglages.

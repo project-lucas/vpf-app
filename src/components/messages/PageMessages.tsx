@@ -1,5 +1,5 @@
 import { createClient, getCachedUser } from "@/lib/supabase/server";
-import { getConversationMessages, getMyAnnouncements } from "@/app/actions/messages";
+import { getConversationMessages } from "@/app/actions/messages";
 import { getConversationChannels } from "@/lib/conversations";
 import { Messagerie } from "./Messagerie";
 
@@ -14,10 +14,11 @@ export async function PageMessages({ canal }: { canal?: string }) {
   const user = await getCachedUser();
   if (!user) return null;
   const supabase = await createClient();
-  const [fils, { announcements, unreadIds }] = await Promise.all([
-    getConversationChannels(supabase, { playerId: user.id, viewerId: user.id, viewer: "player" }),
-    getMyAnnouncements(),
-  ]);
+  const fils = await getConversationChannels(supabase, {
+    playerId: user.id,
+    viewerId: user.id,
+    viewer: "player",
+  });
   // une archive demandée reste ouvrable, mais ne passe jamais devant
   const ranges = [...fils].sort((a, b) => RANG[a.kind] - RANG[b.kind]);
   const actif = ranges.find((f) => f.id === canal) ?? ranges[0];
@@ -28,7 +29,6 @@ export async function PageMessages({ canal }: { canal?: string }) {
       actif={actif.id}
       joueurId={user.id}
       messages={await getConversationMessages(user.id, actif.id)}
-      club={announcements.length > 0 ? { nonLus: unreadIds.length } : null}
     />
   );
 }

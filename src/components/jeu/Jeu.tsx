@@ -36,6 +36,8 @@ export interface Fete {
   vue?: () => void;
   /** une fête du même genre encore en attente est remplacée par la nouvelle */
   genre?: string;
+  /** le domaine qui reçoit `xp` : à la fermeture, l'XP s'envole à sa couleur */
+  axe?: AxeKey | "or";
 }
 
 interface JeuContexte {
@@ -44,6 +46,8 @@ interface JeuContexte {
   serieFaite: boolean;
   /** « +N XP » s'envole de `origine` vers la barre, à la couleur du domaine. */
   gagner: (xp: number, axe: AxeKey | "or", origine?: Element | DOMRect | null) => void;
+  /** Le même envol, pour une XP que la barre compte déjà (après un plein écran). */
+  montrer: (xp: number, axe: AxeKey | "or", origine?: Element | DOMRect | null) => void;
   /** Le serveur a refusé : on rend l'XP affichée en avance. */
   annuler: (xp: number) => void;
   feter: (fete: Fete) => void;
@@ -56,6 +60,7 @@ const REPLI: JeuContexte = {
   serie: 0,
   serieFaite: false,
   gagner: () => {},
+  montrer: () => {},
   annuler: () => {},
   feter: () => {},
 };
@@ -69,6 +74,10 @@ interface Vol {
   couleur: string;
   /** le dessin du domaine qui reçoit l'XP */
   illu: string | null;
+  /** « Physique » : ce qui s'écrit au-dessus de l'onglet Ma carte à l'arrivée */
+  domaine: string | null;
+  /** la barre a déjà ce gain : on ne montre que l'envol */
+  muet: boolean;
   x: number;
   y: number;
 }
@@ -118,6 +127,8 @@ function compter(
 }
 
 const CIBLE_ID = "jeu-barre-xp";
+/** l'onglet Ma carte de la barre du bas : les orbes du domaine y arrivent */
+export const ONGLET_CARTE_ID = "jeu-onglet-carte";
 
 function lire(cle: string): number | null {
   try {
@@ -224,35 +235,43 @@ export function JeuProvider({
     []
   );
 
-  const gagner = useCallback<JeuContexte["gagner"]>((gain, axe, origine) => {
-    if (gain <= 0) return;
-    const rect =
-      origine instanceof Element ? origine.getBoundingClientRect() : (origine ?? null);
-    const calme =
-      typeof window === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    agir({ type: "decoller", xp: gain });
-    if (!rect || calme) {
-      agir({ type: "atterrir", xp: gain });
-      return;
-    }
-    setVols((v) => [
-      ...v,
-      {
-        id: prochain.current++,
-        xp: gain,
-        couleur: axe === "or" ? "#b5832b" : AXE[axe].couleur,
-        illu: axe === "or" ? null : AXE[axe].illu,
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2,
-      },
-    ]);
-  }, []);
+  const envoler = useCallback(
+    (gain: number, axe: AxeKey | "or", origine: Element | DOMRect | null | undefined, muet: boolean) => {
+      if (gain <= 0) return;
+      const rect =
+        origine instanceof Element ? origine.getBoundingClientRect() : (origine ?? null);
+      const calme =
+        typeof window === "undefined" ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!muet) agir({ type: "decoller", xp: gain });
+      if (!rect || calme) {
+        if (!muet) agir({ type: "atterrir", xp: gain });
+        return;
+      }
+      setVols((v) => [
+        ...v,
+        {
+          id: prochain.current++,
+          xp: gain,
+          couleur: axe === "or" ? "#b5832b" : AXE[axe].couleur,
+          illu: axe === "or" ? null : AXE[axe].illu,
+          domaine: axe === "or" ? null : AXE[axe].court,
+          muet,
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        },
+      ]);
+    },
+    []
+  );
+  const gagner = useCallback<JeuContexte["gagner"]>((g, a, o) => envoler(g, a, o, false), [envoler]);
+  const montrer = useCallback<JeuContexte["montrer"]>((g, a, o) => envoler(g, a, o, true), [envoler]);
   const annuler = useCallback((gain: number) => agir({ type: "annuler", xp: gain }), []);
 
+  // les orbes du domaine arrivent après la pastille : le vol ne s'efface qu'à la fin
+  const finir = useCallback((vol: Vol) => setVols((v) => v.filter((o) => o.id !== vol.id)), []);
   const arriver = useCallback((vol: Vol) => {
-    setVols((v) => v.filter((o) => o.id !== vol.id));
-    agir({ type: "atterrir", xp: vol.xp });
+    if (!vol.muet) agir({ type: "atterrir", xp: vol.xp });
     document.getElementById(CIBLE_ID)?.animate(
       [
         { transform: "scale(1)" },
@@ -326,70 +345,186 @@ export function JeuProvider({
   }, [ballon, joueurId, feter]);
 
   const valeur = useMemo<JeuContexte>(
-    () => ({ xp: xpState(xpServeur - compte.retenu + compte.avance), serie, serieFaite, gagner, annuler, feter }),
-    [xpServeur, compte, serie, serieFaite, gagner, annuler, feter]
+    () => ({ xp: xpState(xpServeur - compte.retenu + compte.avance), serie, serieFaite, gagner, montrer, annuler, feter }),
+    [xpServeur, compte, serie, serieFaite, gagner, montrer, annuler, feter]
   );
 
   return (
     <Contexte.Provider value={valeur}>
       {children}
       {vols.map((v) => (
-        <VolXp key={v.id} vol={v} onArrivee={arriver} />
+        <VolXp key={v.id} vol={v} onArrivee={arriver} onFin={finir} />
       ))}
-      {file[0] && <PleinEcran fete={file[0]} onFin={() => setFile((q) => q.slice(1))} />}
+      {file[0] && (
+        <PleinEcran
+          fete={file[0]}
+          onFin={() => {
+            const f = file[0];
+            setFile((q) => q.slice(1));
+            // l'XP du plein écran part à son tour vers la barre et vers Ma carte
+            if (f.xp && f.axe)
+              montrer(f.xp, f.axe, new DOMRect(window.innerWidth / 2, window.innerHeight * 0.55, 0, 0));
+          }}
+        />
+      )}
     </Contexte.Provider>
   );
 }
 
-/** La pastille « +10 XP » et sa traînée, de l'action cochée jusqu'à la barre. */
-function VolXp({ vol, onArrivee }: { vol: Vol; onArrivee: (v: Vol) => void }) {
+/** L'onglet Ma carte reçoit les orbes : il sursaute et dit quel domaine monte. */
+function echoCarte(vol: Vol) {
+  const onglet = document.getElementById(ONGLET_CARTE_ID);
+  if (!onglet || !vol.domaine) return;
+  onglet.animate(
+    [
+      { transform: "translateY(0) scale(1)" },
+      { transform: "translateY(-7px) scale(1.16)", offset: 0.35 },
+      { transform: "translateY(0) scale(1)" },
+    ],
+    { duration: 380, easing: "cubic-bezier(.3,1.6,.6,1)" }
+  );
+  const r = onglet.getBoundingClientRect();
+  const mot = document.createElement("span");
+  mot.textContent = `+${vol.xp} ${vol.domaine}`;
+  mot.setAttribute("aria-hidden", "true");
+  Object.assign(mot.style, {
+    position: "fixed",
+    zIndex: "66",
+    left: `${Math.max(8, r.left + r.width / 2)}px`,
+    top: `${r.top - 6}px`,
+    transform: "translate(-50%,-100%)",
+    pointerEvents: "none",
+    whiteSpace: "nowrap",
+    textTransform: "uppercase",
+    padding: "4px 10px",
+    borderRadius: "999px",
+    background: vol.couleur,
+    color: "#fff",
+    font: "italic 800 16px/1 var(--font-cond)",
+    boxShadow: "0 4px 12px rgba(10,18,48,.25)",
+  });
+  document.body.appendChild(mot);
+  // collé au bord gauche, le mot ne sort pas de l'écran
+  const d = mot.getBoundingClientRect().left;
+  if (d < 8) mot.style.left = `${r.left + r.width / 2 + (8 - d)}px`;
+  mot
+    .animate(
+      [
+        { transform: "translate(-50%,-70%) scale(.6)", opacity: 0 },
+        { transform: "translate(-50%,-100%) scale(1.08)", opacity: 1, offset: 0.18 },
+        { transform: "translate(-50%,-110%) scale(1)", opacity: 1, offset: 0.75 },
+        { transform: "translate(-50%,-150%) scale(1)", opacity: 0 },
+      ],
+      { duration: 1300, easing: "ease-out", fill: "both" }
+    )
+    .finished.catch(() => {})
+    .then(() => mot.remove());
+}
+
+const NB_OR = 4;
+const NB_DOMAINE = 6;
+
+/**
+ * Le gain qui se voit : une onde part du bouton, la pastille « +10 XP » file
+ * vers la barre du haut avec ses éclats d'or, et les orbes à la couleur du
+ * domaine descendent vers l'onglet Ma carte.
+ */
+function VolXp({
+  vol,
+  onArrivee,
+  onFin,
+}: {
+  vol: Vol;
+  /** la pastille touche la barre du haut */
+  onArrivee: (v: Vol) => void;
+  /** plus rien ne bouge */
+  onFin: (v: Vol) => void;
+}) {
   const boite = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = boite.current;
     const cible = document.getElementById(CIBLE_ID)?.getBoundingClientRect();
     if (!el || !cible) {
       onArrivee(vol);
+      onFin(vol);
       return;
     }
     const dx = cible.left + cible.width / 2 - vol.x;
     const dy = cible.top + cible.height / 2 - vol.y;
     // arc : on s'écarte du côté opposé à la barre avant de filer dessus
     const ecart = dx > 0 ? -34 : 34;
-    const enfants = [...el.children] as HTMLElement[];
-    const anims = enfants.map((n, i) => {
-      const pastille = i === 0;
-      const angle = (i / enfants.length) * Math.PI * 2;
-      const r = pastille ? 0 : 26 + (i % 3) * 8;
-      return n.animate(
+    const [pastille, onde, ...eclats] = [...el.children] as HTMLElement[];
+    const anims: Animation[] = [];
+
+    anims.push(
+      pastille.animate(
         [
-          { transform: "translate(-50%,-50%) translate(0,0) scale(.4)", opacity: 0 },
+          { transform: "translate(-50%,-50%) scale(.3)", opacity: 0 },
+          { transform: "translate(-50%,-50%) translate(0,-26px) scale(1.18)", opacity: 1, offset: 0.16 },
+          { transform: "translate(-50%,-50%) translate(0,-30px) scale(1)", opacity: 1, offset: 0.34, easing: "ease-in" },
           {
-            transform: `translate(-50%,-50%) translate(${Math.cos(angle) * r}px,${Math.sin(angle) * r - 20}px) scale(1)`,
+            transform: `translate(-50%,-50%) translate(${dx * 0.35 + ecart}px,${dy * 0.5}px) scale(.95)`,
             opacity: 1,
-            offset: 0.22,
+            offset: 0.68,
+            easing: "ease-in",
+          },
+          { transform: `translate(-50%,-50%) translate(${dx}px,${dy}px) scale(.45)`, opacity: 0.9 },
+        ],
+        { duration: 980, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "both" }
+      )
+    );
+    anims.push(
+      onde.animate(
+        [
+          { transform: "translate(-50%,-50%) scale(.2)", opacity: 0.75 },
+          { transform: "translate(-50%,-50%) scale(1)", opacity: 0 },
+        ],
+        { duration: 520, easing: "ease-out", fill: "both" }
+      )
+    );
+
+    const onglet = vol.domaine ? document.getElementById(ONGLET_CARTE_ID)?.getBoundingClientRect() : null;
+    const cx = onglet ? onglet.left + onglet.width / 2 - vol.x : 0;
+    const cy = onglet ? onglet.top + onglet.height / 2 - vol.y : 0;
+    eclats.forEach((n, i) => {
+      const versCarte = i >= NB_OR;
+      if (versCarte && !onglet) return;
+      const angle = (i / eclats.length) * Math.PI * 2 + 0.4;
+      const r = 30 + (i % 3) * 12;
+      const [tx, ty] = versCarte ? [cx, cy] : [dx, dy];
+      const a = n.animate(
+        [
+          { transform: "translate(-50%,-50%) scale(.3)", opacity: 0 },
+          {
+            transform: `translate(-50%,-50%) translate(${Math.cos(angle) * r}px,${Math.sin(angle) * r - 14}px) scale(1)`,
+            opacity: 1,
+            offset: 0.24,
             easing: "ease-in-out",
           },
           {
-            transform: `translate(-50%,-50%) translate(${dx * 0.35 + ecart}px,${dy * 0.5}px) scale(${pastille ? 1 : 0.9})`,
+            transform: `translate(-50%,-50%) translate(${tx * 0.4 + (versCarte ? -ecart : ecart)}px,${ty * 0.45}px) scale(.95)`,
             opacity: 1,
-            offset: 0.6,
+            offset: 0.62,
             easing: "ease-in",
           },
-          {
-            transform: `translate(-50%,-50%) translate(${dx}px,${dy}px) scale(${pastille ? 0.5 : 0.3})`,
-            opacity: pastille ? 0.9 : 0.4,
-          },
+          { transform: `translate(-50%,-50%) translate(${tx}px,${ty}px) scale(.4)`, opacity: 0.5 },
         ],
-        { duration: 820, delay: i * 28, easing: "ease-out", fill: "both" }
+        { duration: versCarte ? 900 : 820, delay: 60 + i * 34, easing: "ease-out", fill: "both" }
       );
+      anims.push(a);
     });
+
     let vivant = true;
     anims[0].finished.then(() => vivant && onArrivee(vol)).catch(() => {});
+    // le premier orbe arrivé fait réagir l'onglet
+    const premiere = anims[2 + NB_OR] as Animation | undefined;
+    if (onglet && premiere) premiere.finished.then(() => vivant && echoCarte(vol)).catch(() => {});
+    void Promise.allSettled(anims.map((a) => a.finished)).then(() => vivant && onFin(vol));
     return () => {
       vivant = false;
       anims.forEach((a) => a.cancel());
     };
-  }, [vol, onArrivee]);
+  }, [vol, onArrivee, onFin]);
 
   return createPortal(
     <div
@@ -399,21 +534,25 @@ function VolXp({ vol, onArrivee }: { vol: Vol; onArrivee: (v: Vol) => void }) {
       style={{ left: vol.x, top: vol.y }}
     >
       <span
-        className="ed-value absolute flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[19px] text-white opacity-0 shadow-[0_4px_14px_rgba(10,18,48,.28)]"
+        className="ed-value absolute flex items-center gap-2 whitespace-nowrap rounded-full border-2 border-white/70 px-3.5 py-2 text-[24px] text-white opacity-0 shadow-[0_6px_18px_rgba(10,18,48,.32)]"
         style={{ background: vol.couleur }}
       >
         {vol.illu && (
-          <span className="-my-1 -ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white">
-            <Illu nom={vol.illu} taille={22} priority />
+          <span className="-my-1.5 -ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white">
+            <Illu nom={vol.illu} taille={28} priority />
           </span>
         )}
         +{vol.xp} XP
       </span>
-      {Array.from({ length: 7 }, (_, i) => (
+      <i
+        className="absolute block h-[150px] w-[150px] rounded-full opacity-0"
+        style={{ border: `5px solid ${vol.couleur}` }}
+      />
+      {Array.from({ length: NB_OR + NB_DOMAINE }, (_, i) => (
         <i
           key={i}
-          className="absolute block h-2 w-2 rounded-full opacity-0"
-          style={{ background: i % 3 === 0 ? "#d9a441" : vol.couleur }}
+          className={`absolute block rounded-full opacity-0 ${i < NB_OR ? "h-2 w-2" : "h-3.5 w-3.5 border-2 border-white/80"}`}
+          style={{ background: i < NB_OR ? "#d9a441" : vol.couleur }}
         />
       ))}
     </div>,

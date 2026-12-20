@@ -13,9 +13,9 @@ import {
 import { eventLabel, formatDuration, WEEKDAY_LABELS, WEEKDAY_LABELS_SHORT } from "@/lib/constants";
 import { addDays, formatTime, parisNow, timeToMinutes } from "@/lib/dates";
 import { isMissionDay } from "@/lib/hygiene";
-import { XP_VALUES, type MatchRecords } from "@/lib/gamification";
+import { XP_VALUES, xpEvenement, type MatchRecords } from "@/lib/gamification";
 import { AXE, AXE_EVENEMENT, illuEvenement } from "@/lib/jeu/axes";
-import { queteFinie, quetesBouclees, type Quete } from "@/lib/jeu/quetes";
+import type { Quete } from "@/lib/jeu/quetes";
 import { CheckIcon } from "@/components/icons";
 import { EnTete } from "@/components/editorial/primitives";
 import { EdButton } from "@/components/editorial/forms";
@@ -26,6 +26,7 @@ import { Illu } from "@/components/jeu/Illu";
 import { useJeu } from "@/components/jeu/Jeu";
 import { QuetesDuJour } from "@/components/jeu/QuetesDuJour";
 import { useFenetre } from "@/components/jeu/useFenetre";
+import { useMenu } from "@/components/jeu/MenuContexte";
 import { Modal } from "@/components/ui/Modal";
 import { DisciplineCalendar, type DayOutcome } from "./DisciplineCalendar";
 import { EventDetailModal } from "./EventDetailModal";
@@ -82,7 +83,7 @@ interface Props {
  * L'écran du jour. On arrive sur « Aujourd'hui » : l'action du moment et le
  * reste de la journée, ce qui est déjà fait replié. La semaine est dans la
  * bande du haut, un tap ouvre un autre jour. Tout le reste (quêtes, feuille de
- * match, bilan, focus, semaine type) est dans les icônes flottantes. Les
+ * match, bilan, semaine type) est dans le menu, en bas à droite. Les
  * séances du programme vivent dans l'onglet Programme, pas ici.
  */
 export function PlanningView({
@@ -112,6 +113,7 @@ export function PlanningView({
   const [missionOuverte, setMissionOuverte] = useState(false);
   const [voirFaites, setVoirFaites] = useState(false);
   const { fenetre, ouvrir, fermer } = useFenetre({ quetes: "quetes" });
+  const menu = useMenu();
   const [erreur, setErreur] = useState("");
   // mission notée à l'instant : la bande et la célébration réagissent sans
   // attendre le rendu serveur (les props reprennent la main juste après)
@@ -196,10 +198,16 @@ export function PlanningView({
 
   function check(event: PlannedEvent, bouton: Element) {
     const status: CompletionStatus = isDone(event) ? "not_done" : "done";
+    const premiere = !events.some((e) => e.weekday === event.weekday && e.id !== event.id && isDone(e));
+    // la carte du bouton peut disparaître aussitôt : on garde sa place
+    const origine = bouton.getBoundingClientRect();
+    const gain = xpEvenement(event.event_type) + (premiere ? XP_VALUES.activeDay : 0);
     setErreur("");
     if (status === "done") {
       successFeedback();
-      gagner(XP_VALUES.eventDone, AXE_EVENEMENT[event.event_type] ?? "mental", bouton);
+      gagner(xpEvenement(event.event_type), AXE_EVENEMENT[event.event_type] ?? "mental", bouton);
+      // première action cochée de cette journée : la régularité nourrit le Mental
+      if (premiere) setTimeout(() => gagner(XP_VALUES.activeDay, "mental", origine), 260);
       if (event.weekday === todayWeekday) {
         // calculé sur l'état optimiste : valider vite plusieurs tâches
         // d'affilée ne rate pas la célébration
@@ -216,7 +224,7 @@ export function PlanningView({
       // réponse — pas de router.refresh() (ce serait un 2e rendu complet)
       const r = await checkEvent(event.id, weekStart, status);
       if (!r.ok) {
-        if (status === "done") annuler(XP_VALUES.eventDone);
+        if (status === "done") annuler(gain);
         setErreur(r.error);
       }
     });
@@ -265,7 +273,7 @@ export function PlanningView({
       illu={illuEvenement(e)}
       titre={eventLabel(e)}
       detail={`${formatTime(e.event_time)} · ${formatDuration(e.duration_minutes)}`}
-      xp={selectedDay <= todayWeekday ? XP_VALUES.eventDone : undefined}
+      xp={selectedDay <= todayWeekday ? xpEvenement(e.event_type) : undefined}
       fait={isDone(e)}
       couleur={AXE[AXE_EVENEMENT[e.event_type] ?? "mental"].couleur}
       onOuvrir={() => setDetail(e)}
@@ -273,45 +281,20 @@ export function PlanningView({
     />
   );
 
-  const icones: IconeFlottante[] = [];
-  if (jeu) {
-    const bouclees = quetesBouclees(jeu.quetes);
-    const coffrePret = jeu.coffre.fait >= jeu.coffre.cible && !jeu.coffre.ouvert;
-    const aPrendre = (bouclees && !jeu.recuperees) || coffrePret;
-    const reste = jeu.quetes.filter((q) => !queteFinie(q)).length;
-    icones.push({
-      cle: "quetes",
-      illu: coffrePret ? "coffre-ferme" : "parchemin",
-      label: "Quêtes",
-      badge: aPrendre
-        ? { texte: "!", ton: "or" }
-        : reste > 0
-          ? { texte: String(reste), ton: "rouge" }
-          : bouclees
-            ? "ok"
-            : null,
-      aide: aPrendre ? "récompense à prendre" : reste > 0 ? `encore ${reste}` : bouclees ? "bouclées" : undefined,
-    });
-  }
-  const rappel = { texte: "1", ton: "rouge" } as const;
-  icones.push(
+  const rappelMatch = !match.rempli && rappelWeekend;
+  const rappelBilan = !weeklyReview.hasReview && (rappelWeekend || weeklyReview.isCatchUp);
+  const nbRappels = menu.infos.annoncesNonLues + (rappelMatch ? 1 : 0) + (rappelBilan ? 1 : 0);
+  // le menu (ex-burger du haut) se déplie ici : match et bilan d'abord, puis le reste
+  const icones: IconeFlottante[] = [
     {
-      cle: "match",
-      illu: "match",
-      label: "Match",
-      badge: match.rempli ? "ok" : rappelWeekend ? rappel : null,
-      aide: match.rempli ? "feuille remplie" : "remplir ma feuille de match",
+      cle: "menu",
+      illu: "club",
+      burger: true,
+      label: "Menu",
+      badge: nbRappels > 0 ? { texte: String(nbRappels), ton: "rouge" } : null,
+      aide: nbRappels > 0 ? `${nbRappels} à voir` : undefined,
     },
-    {
-      cle: "bilan",
-      illu: "bilan",
-      label: "Bilan",
-      badge: weeklyReview.hasReview ? "ok" : rappelWeekend || weeklyReview.isCatchUp ? rappel : null,
-      aide: weeklyReview.hasReview ? "envoyé" : "bilan de la semaine",
-    }
-  );
-  if (focus || reponseCoach) icones.push({ cle: "focus", illu: "objectif", label: "Focus" });
-  if (events.length > 0) icones.push({ cle: "semaine", illu: "reglages", label: "Semaine", aide: "modifier ma semaine type" });
+  ];
 
   return (
     <div className="space-y-4">
@@ -319,7 +302,7 @@ export function PlanningView({
         <EnTete
           titre={
             // sur une ligne dès 360 px : le reste de la journée remonte d'autant
-            <span className="text-[clamp(28px,8.2vw,38px)]">
+            <span className="text-[clamp(24px,6.9vw,38px)]">
               {isToday ? "Aujourd'hui" : WEEKDAY_LABELS[selectedDay - 1]}
               {jour.total > 0 && (
                 <span className={jour.complete ? "text-or-encre" : "text-orange"}>
@@ -329,7 +312,25 @@ export function PlanningView({
               )}
             </span>
           }
-          action={<DisciplineCalendar history={dayHistory} today={today} />}
+          className="!gap-2"
+          action={
+            <div className="flex items-center">
+              {events.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    tapFeedback();
+                    setEditMode(true);
+                  }}
+                  aria-label="Modifier ma semaine type"
+                  className="flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-90 motion-reduce:transition-none"
+                >
+                  <Illu nom="reglages" taille={34} priority />
+                </button>
+              )}
+              <DisciplineCalendar history={dayHistory} today={today} />
+            </div>
+          }
         />
 
         {/* La semaine : navy et coche d'or = journée bouclée, rouge = aujourd'hui */}
@@ -379,6 +380,20 @@ export function PlanningView({
           })}
         </div>
       </div>
+
+      {/* Focus de la semaine : visible seulement si le coach ou le bilan en a posé un */}
+      {focus && (
+        <div className="flex items-center gap-3.5 rounded-2xl border-2 border-bord bg-card px-3.5 py-3">
+          <Illu nom="objectif" taille={52} />
+          <div className="min-w-0 flex-1">
+            <p className="ed-overline">Focus de la semaine</p>
+            <p className="ed-serif mt-0.5 text-[19px] leading-snug">{focus.text}</p>
+            <p className="mt-0.5 text-[13px] text-meta">
+              {focus.source === "coach" ? "Donné par ton coach" : "Tiré de ton dernier bilan"}
+            </p>
+          </div>
+        </div>
+      )}
 
       {isToday && avant}
 
@@ -510,7 +525,25 @@ export function PlanningView({
 
       <IconesFlottantes
         icones={icones}
-        onOuvrir={(cle) => (cle === "semaine" ? setEditMode(true) : ouvrir(cle))}
+        onOuvrir={() =>
+          menu.ouvrir({
+            cote: "droite",
+            extras: [
+              {
+                illu: "match",
+                titre: "Match",
+                badge: rappelMatch ? "1" : undefined,
+                onChoisir: () => ouvrir("match"),
+              },
+              {
+                illu: "bilan",
+                titre: "Bilan",
+                badge: rappelBilan ? "1" : undefined,
+                onChoisir: () => ouvrir("bilan"),
+              },
+            ],
+          })
+        }
       />
 
       {jeu && (
@@ -524,30 +557,6 @@ export function PlanningView({
         </Modal>
       )}
       <FeuilleMatch open={fenetre === "match"} onClose={fermer} records={match.records} />
-      <Modal
-        open={fenetre === "focus"}
-        onClose={fermer}
-        title={focus ? "Mon focus" : "Réponse du coach"}
-        variant="retro"
-      >
-        {focus && (
-          <div className="flex items-center gap-4">
-            <Illu nom="objectif" taille={66} />
-            <div className="min-w-0 flex-1">
-              <p className="ed-serif text-[21px]">{focus.text}</p>
-              <p className="mt-1.5 text-[13px] text-meta">
-                {focus.source === "coach" ? "Donné par ton coach" : "Tiré de ton dernier bilan"}
-              </p>
-            </div>
-          </div>
-        )}
-        {reponseCoach && (
-          <div className={focus ? "mt-5 border-t border-hair pt-4" : ""}>
-            <p className="text-[13px] font-semibold text-meta">{reponseCoach.titre}</p>
-            <p className="mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed">{reponseCoach.texte}</p>
-          </div>
-        )}
-      </Modal>
 
       {detail && (
         <EventDetailModal
@@ -587,7 +596,7 @@ export function PlanningView({
           />
         </Modal>
       )}
-      <ReviewModal open={fenetre === "bilan"} onClose={fermer} review={weeklyReview} />
+      <ReviewModal open={fenetre === "bilan"} onClose={fermer} review={weeklyReview} reponse={reponseCoach} />
     </div>
   );
 }
@@ -626,7 +635,7 @@ function ActionDuMoment({
           className="ed-btn ed-btn-rouge flex-auto whitespace-nowrap !px-4 max-[400px]:!px-2.5"
         >
           C&apos;est fait
-          <span className="text-[17px] text-white/85">+{XP_VALUES.eventDone}</span>
+          <span className="text-[17px] text-white/85">+{xpEvenement(event.event_type)}</span>
         </button>
         {seances ? (
           <Link href="/seances" className="ed-btn flex-auto whitespace-nowrap !bg-white/12 !px-4 !shadow-none max-[400px]:!px-2.5">

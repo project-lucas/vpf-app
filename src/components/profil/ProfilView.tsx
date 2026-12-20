@@ -1,17 +1,18 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { badgeIllu, levelTitle, type BadgeStatus } from "@/lib/gamification";
-import { formatDateFr } from "@/lib/dates";
-import { chiffre, type EtatChallenge, type LigneRecord } from "@/lib/jeu/challenges";
-import { Quote, SectionHead, Tricolore } from "@/components/editorial/primitives";
-import { Illu } from "@/components/jeu/Illu";
-import { Palmares } from "@/components/challenges/Palmares";
+import { ChevronRight } from "lucide-react";
+import type { SuiviActivite } from "@/lib/jeu/stats";
+import { ActivityTrackerCard } from "@/components/stats/ActivityTrackerCard";
+import { useFenetre } from "@/components/jeu/useFenetre";
 import { LogoutButton } from "@/components/LogoutButton";
 import { AvatarUploader } from "@/components/settings/AvatarUploader";
 import { NotificationsToggle } from "@/components/settings/NotificationsToggle";
 import { PasswordForm } from "@/components/settings/PasswordForm";
 import { PlayerInfoForm } from "@/components/settings/PlayerInfoForm";
 import { RulesCard } from "@/components/settings/RulesCard";
-import { Volet } from "@/components/settings/Volet";
+import { Modal } from "@/components/ui/Modal";
 
 export interface Fiche {
   category: string;
@@ -21,7 +22,12 @@ export interface Fiche {
   level: string;
 }
 
-/** Le profil : qui je suis, ce que j'ai accompli, puis les réglages. */
+/**
+ * Le profil : qui je suis, puis une liste de lignes rangées en deux groupes
+ * (trophées, challenges et records sont dans Stats, pas en double ici).
+ * Volontairement sans illustration : un écran de réglages se lit, il ne se
+ * joue pas. Chaque ligne ouvre une fenêtre ou mène à l'écran concerné.
+ */
 export function ProfilView({
   prenom,
   nom,
@@ -29,11 +35,8 @@ export function ProfilView({
   coach,
   fiche,
   notifications,
-  niveau,
-  meilleureSerie,
-  etats,
-  records,
-  badges,
+  activites,
+  today,
 }: {
   prenom: string;
   nom: string;
@@ -41,152 +44,119 @@ export function ProfilView({
   coach: string | null;
   fiche: Fiche;
   notifications: boolean;
-  niveau: number;
-  meilleureSerie: number;
-  etats: EtatChallenge[];
-  /** mes marques, en match puis en challenge */
-  records: LigneRecord[];
-  badges: BadgeStatus[];
+  /** chaque activité pointée au moins une fois, pour « Mon année » */
+  activites: SuiviActivite[];
+  today: string;
 }) {
-  const reussis = etats.filter((e) => e.reussi).length;
-  const mesRecords = records.filter((r) => r.moi !== null);
-  const gagnes = badges.filter((b) => b.earned);
-  const infos = [fiche.position, fiche.club, coach && `Coach ${coach}`].filter(Boolean).join(" · ");
+  const { fenetre, ouvrir, fermer } = useFenetre({ regles: "regles" });
+  // le formulaire repart de la fiche enregistrée à chaque ouverture
+  const [ouverture, setOuverture] = useState(0);
+  const infos = [fiche.position, fiche.category, fiche.club].filter(Boolean).join(" · ");
 
   return (
-    <div className="space-y-10">
-      <header>
-        <div className="flex items-center gap-4">
-          <AvatarUploader
-            avatarUrl={avatarUrl}
-            initials={`${prenom[0] ?? ""}${nom[0] ?? ""}`.toUpperCase()}
-          />
-          <div className="min-w-0">
-            <Tricolore />
-            <h1 className="ed-display mt-2 break-words text-[36px]">
-              {prenom}
-              <br />
-              {nom}
-            </h1>
-          </div>
-        </div>
-        {infos && <p className="mt-3 text-[15px] leading-snug text-meta">{infos}</p>}
-        {fiche.season_goal && <Quote className="mt-3 text-[18px]">{fiche.season_goal}</Quote>}
-        <dl className="mt-5 grid grid-cols-3 divide-x divide-hair">
-          <Chiffre valeur={niveau} label={levelTitle(niveau)} sous="niveau" />
-          <Chiffre valeur={meilleureSerie} label={meilleureSerie > 1 ? "jours" : "jour"} sous="meilleure série" />
-          <Chiffre valeur={reussis} label={reussis > 1 ? "challenges" : "challenge"} sous={reussis > 1 ? "réussis" : "réussi"} />
-        </dl>
+    <div className="space-y-7">
+      <header className="flex flex-col items-center text-center">
+        <AvatarUploader
+          avatarUrl={avatarUrl}
+          initials={`${prenom[0] ?? ""}${nom[0] ?? ""}`.toUpperCase()}
+        />
+        <h1 className="ed-display mt-3 max-w-full break-words text-[32px]">
+          {prenom} {nom}
+        </h1>
+        {infos && <p className="mt-1.5 text-[15px] leading-snug text-meta">{infos}</p>}
       </header>
 
-      <section id="palmares" className="scroll-mt-24">
-        <SectionHead>Mes challenges</SectionHead>
-        <Palmares etats={etats} />
-      </section>
-
-      <section id="records" className="scroll-mt-24">
-        <SectionHead
-          droite={
-            <Link
-              href="/challenges/records"
-              className="inline-flex min-h-11 items-center text-[14px] font-semibold underline decoration-bord decoration-2 underline-offset-4"
-            >
-              Records de VPF
-            </Link>
-          }
-        >
-          Mes records
-        </SectionHead>
-        {mesRecords.length === 0 ? (
-          <p className="mt-2 text-[15px] leading-relaxed text-meta">
-            Remplis une feuille de match ou tente un challenge : ta première marque devient ton record.
-          </p>
-        ) : (
-          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
-            {mesRecords.map((r) => (
-              <li key={r.slug} className="flex items-center gap-3">
-                <Illu nom={r.illu} taille={48} />
-                <div className="min-w-0">
-                  <p className={`ed-display text-[32px] ${r.vpf?.moi ? "text-or-encre" : ""}`}>
-                    {chiffre(r.moi!.valeur)}
-                  </p>
-                  <p className="mt-1 text-[14px] font-semibold leading-tight">{r.label}</p>
-                  <p className="mt-0.5 text-[13px] leading-tight text-meta">
-                    {r.vpf?.moi ? "Record de VPF" : formatDateFr(r.moi!.le)}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+      <Groupe titre="Moi">
+        <Ligne
+          titre="Ma fiche"
+          valeur={infos ? undefined : "À compléter"}
+          onOuvrir={() => {
+            setOuverture((n) => n + 1);
+            ouvrir("fiche");
+          }}
+        />
+        {coach && <Ligne titre="Mon coach" valeur={coach} href="/messages" />}
+        {activites.length > 0 && (
+          <Ligne
+            titre="Mon année"
+            valeur={`${activites.length} activité${activites.length > 1 ? "s" : ""}`}
+            onOuvrir={() => ouvrir("annee")}
+          />
         )}
-      </section>
+      </Groupe>
 
-      <section>
-        <SectionHead
-          droite={
-            <Link
-              href="/dashboard#trophees"
-              className="inline-flex min-h-11 items-center text-[14px] font-semibold underline decoration-bord decoration-2 underline-offset-4"
-            >
-              Voir les {badges.length}
-            </Link>
-          }
-        >
-          Mes trophées
-        </SectionHead>
-        {gagnes.length === 0 ? (
-          <p className="mt-2 text-[15px] leading-relaxed text-meta">
-            Ton premier match enregistré te donne ton premier trophée.
-          </p>
-        ) : (
-          <ul className="scrollbar-none -mx-4 mt-2 flex gap-4 overflow-x-auto px-4 pb-1">
-            {gagnes.map((b) => (
-              <li key={b.key} className="flex w-[76px] shrink-0 flex-col items-center text-center">
-                <Illu nom={badgeIllu(b.key)} taille={64} />
-                <span className="mt-1.5 text-[13px] font-semibold leading-tight">{b.label}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <Groupe titre="Réglages" id="reglages">
+        <li className="px-4 py-3.5">
+          <NotificationsToggle enabled={notifications} sobre />
+        </li>
+        <Ligne titre="Mot de passe" onOuvrir={() => ouvrir("motdepasse")} />
+        <Ligne titre="Comment gagner des XP" onOuvrir={() => ouvrir("regles")} />
+      </Groupe>
 
-      <section id="regles" className="scroll-mt-24">
-        <SectionHead>Les règles</SectionHead>
-        <div className="mt-3">
-          <RulesCard />
-        </div>
-      </section>
+      <LogoutButton discret />
 
-      <section id="reglages" className="scroll-mt-24">
-        <SectionHead>Réglages</SectionHead>
-        <div className="mt-3 border-b border-hair pb-5">
-          <NotificationsToggle enabled={notifications} />
+      <Modal open={fenetre === "fiche"} onClose={fermer} title="Ma fiche" variant="retro">
+        <PlayerInfoForm key={ouverture} initial={fiche} />
+      </Modal>
+      <Modal open={fenetre === "annee"} onClose={fermer} title="Mon année" variant="retro">
+        <div className="-mt-3 divide-y divide-hair">
+          {activites.map((s) => (
+            <ActivityTrackerCard key={s.cle} suivi={s} today={today} />
+          ))}
         </div>
-        <div className="divide-y divide-hair">
-          <Volet
-            titre="Ma fiche basket"
-            sous={[fiche.category, fiche.position, fiche.level].filter(Boolean).join(", ") || "À compléter"}
-          >
-            <PlayerInfoForm initial={fiche} />
-          </Volet>
-          <Volet titre="Mot de passe">
-            <PasswordForm />
-          </Volet>
-        </div>
-        <div className="mt-6">
-          <LogoutButton />
-        </div>
-      </section>
+      </Modal>
+      <Modal open={fenetre === "motdepasse"} onClose={fermer} title="Mot de passe" variant="retro">
+        <PasswordForm />
+      </Modal>
+      <Modal open={fenetre === "regles"} onClose={fermer} title="Gagner des XP" variant="retro">
+        <RulesCard />
+      </Modal>
     </div>
   );
 }
 
-function Chiffre({ valeur, label, sous }: { valeur: number; label: string; sous: string }) {
+function Groupe({ titre, id, children }: { titre: string; id?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col px-3 first:pl-0 last:pr-0">
-      <dd className="ed-display order-1 text-[40px]">{valeur}</dd>
-      <dt className="order-2 mt-1 text-[14px] font-semibold leading-tight">{label}</dt>
-      <dd className="order-3 text-[13px] text-meta">{sous}</dd>
-    </div>
+    <section id={id} className="scroll-mt-24">
+      <h2 className="px-1 text-[15px] font-bold text-meta">{titre}</h2>
+      <ul className="mt-2 divide-y divide-hair overflow-hidden rounded-[20px] border-2 border-bord bg-card">
+        {children}
+      </ul>
+    </section>
+  );
+}
+
+/** Une ligne : un nom, la valeur du moment, un chevron. Rien d'autre. */
+function Ligne({
+  titre,
+  valeur,
+  href,
+  onOuvrir,
+}: {
+  titre: string;
+  valeur?: string;
+  href?: string;
+  onOuvrir?: () => void;
+}) {
+  const classe = "flex min-h-[54px] w-full items-center gap-3 px-4 text-left active:bg-ink/5";
+  const contenu = (
+    <>
+      <span className="shrink-0 text-[17px] font-bold">{titre}</span>
+      <span className="min-w-0 flex-1 truncate text-right text-[15px] text-meta">{valeur}</span>
+      <ChevronRight size={20} aria-hidden className="-mr-1 shrink-0 text-muted" />
+    </>
+  );
+  return (
+    <li>
+      {href ? (
+        <Link href={href} className={classe}>
+          {contenu}
+        </Link>
+      ) : (
+        <button type="button" onClick={onOuvrir} aria-haspopup="dialog" className={classe}>
+          {contenu}
+        </button>
+      )}
+    </li>
   );
 }

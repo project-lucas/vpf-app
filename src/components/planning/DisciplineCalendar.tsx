@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarIcon, ChevronLeftIcon } from "@/components/icons";
+import { ChevronLeftIcon } from "@/components/icons";
+import { Illu } from "@/components/jeu/Illu";
 import { WEEKDAY_LABELS_SHORT } from "@/lib/constants";
 import { isoWeekdayOf } from "@/lib/dates";
 import { EditorialTabs } from "@/components/editorial/EditorialTabs";
@@ -75,7 +76,7 @@ export function DisciplineCalendar({
         aria-label="Voir l'historique de mes journées"
         className="flex h-11 w-11 items-center justify-center rounded-full text-meta transition-colors active:bg-tan"
       >
-        <CalendarIcon size={21} />
+        <Illu nom="planning" taille={32} priority />
       </button>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Mes journées" variant="retro">

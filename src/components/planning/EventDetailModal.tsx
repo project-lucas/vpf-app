@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { EVENT_TYPE_DETAILS, eventLabel, formatDuration, WEEKDAY_LABELS } from "@/lib/constants";
 import { formatTime } from "@/lib/dates";
-import { XP_VALUES } from "@/lib/gamification";
+import { xpEvenement } from "@/lib/gamification";
 import { AXE, AXE_EVENEMENT, illuEvenement } from "@/lib/jeu/axes";
 import { CheckIcon } from "@/components/icons";
 import { Illu } from "@/components/jeu/Illu";
@@ -73,7 +73,7 @@ export function EventDetailModal({
             onClick={(e) => onCocher(e.currentTarget)}
             className="ed-btn ed-btn-rouge w-full"
           >
-            C&apos;est fait <span className="text-[17px] text-white/85">+{XP_VALUES.eventDone} XP</span>
+            C&apos;est fait <span className="text-[17px] text-white/85">+{xpEvenement(event.event_type)} XP</span>
           </button>
         ) : null}
         {avecSeances && (

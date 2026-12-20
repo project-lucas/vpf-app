@@ -129,9 +129,9 @@ export const AXES: Axe[] = [
     couleur: "#6B3FD4",
     encre: "#5430AC",
     pale: "#F0EBFC",
-    phrase: "Tes quêtes bouclées, tes coffres et tes bilans de la semaine.",
+    phrase: "Ta régularité : chaque jour où tu coches, tes quêtes, tes coffres et tes bilans.",
     sous: [
-      { key: "regularite", label: "Régularité", illu: "regularite", aide: "Les coffres de la semaine ouverts" },
+      { key: "regularite", label: "Régularité", illu: "regularite", aide: "Chaque jour où tu coches une action, et tes coffres" },
       { key: "focus", label: "Focus", illu: "concentration", aide: "Les trois quêtes du jour bouclées" },
       { key: "confiance", label: "Confiance", illu: "confiance", aide: "Les challenges hors terrain" },
       { key: "recul", label: "Recul", illu: "bilan", aide: "Tes bilans de la semaine" },

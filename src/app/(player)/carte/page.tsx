@@ -4,7 +4,7 @@ import { canUseHygiene } from "@/lib/offers";
 import { computeHygieneAverages } from "@/lib/hygiene";
 import { getEtatJeu } from "@/lib/jeu/etat";
 import { MaCarte } from "@/components/jeu/MaCarte";
-import type { HygieneLog, HygieneVideo } from "@/lib/types";
+import type { HygieneLog, HygieneVideo, PlayerGoal } from "@/lib/types";
 
 export const metadata = { title: "Ma carte — VPF" };
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function CartePage() {
   if (!user) return null;
   const supabase = await createClient();
 
-  const [etat, { data: profile }, { data: player }, { data: logs }, { data: videos }] =
+  const [etat, { data: profile }, { data: player }, { data: logs }, { data: videos }, { data: objectifs }] =
     await Promise.all([
       getEtatJeu(user.id),
       supabase
@@ -34,6 +34,11 @@ export default async function CartePage() {
         .order("log_date", { ascending: false }),
       // vidéos éducatives activées par le coach : la RLS ne renvoie que les siennes
       supabase.from("hygiene_videos").select("*").order("category").order("title"),
+      supabase
+        .from("player_goals")
+        .select("*")
+        .eq("player_id", user.id)
+        .order("created_at", { ascending: false }),
     ]);
 
   const historique = (logs ?? []) as HygieneLog[];
@@ -53,6 +58,7 @@ export default async function CartePage() {
       challenges={
         etat.challenges.filter((c) => c.challenge.month.slice(0, 7) === mois && !c.reussi).length
       }
+      objectifs={(objectifs ?? []) as PlayerGoal[]}
       hygiene={
         canUseHygiene(etat.offer)
           ? {

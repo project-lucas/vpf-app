@@ -24,13 +24,22 @@ export function ReviewModal({
   open,
   onClose,
   review,
+  reponse,
 }: {
   open: boolean;
   onClose: () => void;
   review: WeeklyReviewState;
+  /** ce que le coach a répondu au dernier bilan, lu ici avant d'écrire le suivant */
+  reponse?: { texte: string; titre: string } | null;
 }) {
   return (
     <Modal open={open} onClose={onClose} title="Bilan de la semaine" variant="retro">
+      {reponse && (
+        <div className="mb-5 border-b border-hair pb-4">
+          <p className="text-[13px] font-semibold text-meta">{reponse.titre}</p>
+          <p className="mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed">{reponse.texte}</p>
+        </div>
+      )}
       {/* La semaine visée est écrite noir sur blanc : le rendez-vous est le
           dimanche, mais on peut le rattraper le lundi — et un bilan rempli sur
           la mauvaise semaine laisse le coach avec une alerte insoluble. */}

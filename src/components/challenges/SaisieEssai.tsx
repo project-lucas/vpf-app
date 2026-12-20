@@ -44,6 +44,7 @@ export function SaisieEssai({ etat, onFermer }: { etat: EtatChallenge; onFermer:
           titre: `${chiffre(valeur)} ${c.unit}`,
           phrase: "Personne au centre n'a fait mieux. Ton nom est sur le tableau.",
           xp: r.xp || undefined,
+          axe: AXE_CHALLENGE[c.kind],
           lignes: r.reussi ? [{ illu: "medaille", texte: "Challenge réussi" }] : undefined,
         });
       } else if (r.reussi) {
@@ -53,6 +54,7 @@ export function SaisieEssai({ etat, onFermer }: { etat: EtatChallenge; onFermer:
           titre: c.title,
           phrase: `${chiffre(valeur)} ${c.unit}, la cible était à ${chiffre(c.target)}.`,
           xp: r.xp,
+          axe: AXE_CHALLENGE[c.kind],
           lignes: r.recordPerso ? [{ illu: "record", texte: "Ton record personnel" }] : undefined,
         });
       } else if (r.recordPerso) {
@@ -62,6 +64,7 @@ export function SaisieEssai({ etat, onFermer }: { etat: EtatChallenge; onFermer:
           titre: `${chiffre(valeur)} ${c.unit}`,
           phrase: `Encore ${chiffre(Math.abs(c.target - valeur))} pour valider le challenge.`,
           xp: r.xp || undefined,
+          axe: AXE_CHALLENGE[c.kind],
         });
       }
     });

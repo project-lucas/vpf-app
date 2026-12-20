@@ -1,16 +1,20 @@
 import { XP_VALUES } from "@/lib/gamification";
 import { CIBLE_COFFRE, XP_QUETES } from "@/lib/jeu/quetes";
+import { XP_TENTATIVE } from "@/lib/jeu/challenges";
 import { Illu } from "@/components/jeu/Illu";
 
 const GAINS = [
   { illu: "planning", texte: "Une action du planning cochée", ou: "son domaine", xp: `${XP_VALUES.eventDone}` },
+  { illu: "hygiene", texte: "Dormir, repas, hydratation cochés", ou: "Hygiène", xp: `${XP_VALUES.routineDone}` },
+  { illu: "regularite", texte: "Ta première action cochée du jour", ou: "Mental : la régularité", xp: `${XP_VALUES.activeDay}` },
   { illu: "programme", texte: "Une séance terminée", ou: "Technique, Physique ou Prévention", xp: `${XP_VALUES.sessionDone}` },
   { illu: "match", texte: "Une feuille de match remplie", ou: "Technique", xp: `${XP_VALUES.match}` },
   { illu: "hygiene", texte: "Une journée notée (sommeil, repas)", ou: "Hygiène", xp: `${XP_VALUES.hygiene}` },
   { illu: "bilan", texte: "Le bilan de la semaine envoyé", ou: "Mental", xp: `${XP_VALUES.bilan}` },
   { illu: "parchemin", texte: "Les trois quêtes du jour", ou: "Mental", xp: `${XP_QUETES}` },
   { illu: "coffre-ferme", texte: `Le coffre, après ${CIBLE_COFFRE} jours de quêtes`, ou: "Mental", xp: "50 à 120" },
-  { illu: "challenges", texte: "Un challenge du mois réussi", ou: "Technique, Physique ou Mental", xp: "150 à 200" },
+  { illu: "challenges", texte: "Un challenge du mois tenté", ou: "Technique, Physique ou Mental", xp: `${XP_TENTATIVE}` },
+  { illu: "medaille", texte: "Un challenge du mois réussi", ou: "Technique, Physique ou Mental", xp: "150 à 200" },
 ];
 
 /** Comment marche le jeu, et les règles du service. */

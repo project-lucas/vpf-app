@@ -3,9 +3,14 @@ import { daysBetween, parisNow } from "@/lib/dates";
 import { hasFamilyUnread } from "@/lib/conversations";
 import { CHECKIN_INTERVAL_DAYS } from "@/lib/constants";
 import { getPlayerGates, type DueMatch, type DueReview } from "@/lib/player-gates";
-import { getEtatJeu } from "@/lib/jeu/etat";
+import { computeMatchRecords } from "@/lib/gamification";
+import { moisDe } from "@/lib/jeu/assurer-challenges";
+import { getActes, getEtatJeu } from "@/lib/jeu/etat";
+import { getParticipation } from "@/lib/jeu/records";
+import { ChallengesProvider } from "@/components/challenges/ChallengesFenetre";
 import { JeuProvider } from "@/components/jeu/Jeu";
 import { BarreHaut } from "@/components/jeu/BarreHaut";
+import { MenuProvider } from "@/components/jeu/MenuContexte";
 import { NavJoueur } from "@/components/jeu/NavJoueur";
 import { CheckinModal } from "@/components/CheckinModal";
 import { PlayerGates } from "@/components/PlayerGates";
@@ -24,8 +29,12 @@ export default async function PlayerLayout({ children }: { children: React.React
   // session non vérifiable à l'instant (voir middleware) : la page s'affiche nue
   if (!user) return <div className="ed min-h-dvh w-full bg-paper">{children}</div>;
 
+  const { date } = parisNow();
+  const mois = moisDe(date);
   const [
     etat,
+    actes,
+    participation,
     { data: lastCheckin },
     { data: profile },
     { data: annonces },
@@ -34,6 +43,8 @@ export default async function PlayerLayout({ children }: { children: React.React
     gates,
   ] = await Promise.all([
     getEtatJeu(user.id),
+    getActes(user.id),
+    getParticipation(mois),
     supabase
       .from("checkins")
       .select("question, created_at")
@@ -74,9 +85,8 @@ export default async function PlayerLayout({ children }: { children: React.React
         : "energy"
       : null;
 
-  const duMois = etat.challenges.filter(
-    (c) => c.challenge.month.slice(0, 7) === etat.aujourdhui.slice(0, 7)
-  );
+  const [annee, numMois, jour] = date.split("-").map(Number);
+  const joursDuMois = new Date(Date.UTC(annee, numMois, 0)).getUTCDate();
 
   return (
     <JeuProvider
@@ -86,23 +96,26 @@ export default async function PlayerLayout({ children }: { children: React.React
       serie={etat.serie}
       serieFaite={etat.serieFaite}
     >
+      <ChallengesProvider
+        donnees={{
+          mois: new Date(`${mois}T12:00:00Z`).toLocaleDateString("fr-FR", { month: "long", timeZone: "UTC" }),
+          joursRestants: joursDuMois - jour + 1,
+          challenges: etat.challenges.filter((c) => moisDe(c.challenge.month) === mois),
+          participation,
+          recordsMatch: computeMatchRecords(actes.matchs),
+        }}
+      >
+      <MenuProvider
+        infos={{
+          annoncesNonLues,
+          avatarUrl: profile?.avatar_url ?? null,
+          initiales: `${profile?.first_name?.[0] ?? ""}${profile?.last_name?.[0] ?? ""}`.toUpperCase(),
+        }}
+      >
       {/* overflow-x-clip : coupe les débordements décoratifs sans créer de
           conteneur de défilement (la barre du haut reste collante) */}
       <div className="ed ed-terrain min-h-dvh w-full overflow-x-clip">
-        <BarreHaut
-          meilleureSerie={etat.meilleureSerie}
-          infos={{
-            prenom: profile?.first_name ?? "",
-            nom: profile?.last_name ?? "",
-            avatarUrl: profile?.avatar_url ?? null,
-            position: etat.position,
-            note: etat.radar.note,
-            annoncesNonLues,
-            challenges: duMois.length
-              ? { faits: duMois.filter((c) => c.reussi).length, total: duMois.length }
-              : null,
-          }}
-        />
+        <BarreHaut meilleureSerie={etat.meilleureSerie} />
         <main className="mx-auto w-full max-w-3xl px-4 pb-32 pt-5 sm:px-6">{children}</main>
         {/* les portes (0043/0044), une à la fois : le bilan d'abord, puis la
             feuille de match ; le check-in seulement quand rien n'attend */}
@@ -116,6 +129,8 @@ export default async function PlayerLayout({ children }: { children: React.React
         <InstallPrompt />
         <NavJoueur nonLu={nonLu} />
       </div>
+      </MenuProvider>
+      </ChallengesProvider>
     </JeuProvider>
   );
 }

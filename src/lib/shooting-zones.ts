@@ -35,6 +35,17 @@ export const ZONE_COLORS: Record<ZoneKey, string> = {
   ft: "#d9a94e",
 };
 
+/**
+ * Côté joueur, les couleurs de la charte (le tricolore du site et l'or) :
+ * rouge la raquette, bleu le 2 pts extérieur, navy le 3 pts, or les lancers.
+ */
+export const ZONE_COLORS_JOUEUR: Record<ZoneKey, string> = {
+  paint: "#e3202f",
+  mid: "#165ce0",
+  three: "#0a1230",
+  ft: "#d9a441",
+};
+
 export interface ZoneSummary {
   /** paniers marqués dans la catégorie, tous matchs confondus */
   made: number;

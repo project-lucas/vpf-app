@@ -434,6 +434,8 @@ export interface ConversationChannel {
   label: string;
   /** un seul coach tient la technique et le physique : c'est son fil */
   prepa: boolean;
+  /** la photo de la personne qui tient le fil (côté joueur), null sinon */
+  avatarUrl?: string | null;
   /** qui est dans le fil, en une ligne */
   members: string;
   canWrite: boolean;
@@ -459,6 +461,19 @@ export interface ConversationMessageWithSender extends ConversationMessage {
   sender_name: string;
   sender_role: UserRole | null;
   attachment_url: string | null;
+  /** les réactions posées sur le message (0058), groupées par emoji */
+  reactions?: MessageReaction[];
+}
+
+/** Les emojis qu'on peut poser sur un message (liste dupliquée dans le check SQL, 0058). */
+export const REACTIONS = ["👍", "🔥", "💪", "😂", "❤️", "👏"] as const;
+export type ReactionEmoji = (typeof REACTIONS)[number];
+
+export interface MessageReaction {
+  emoji: ReactionEmoji;
+  count: number;
+  /** le lecteur a posé celle-ci */
+  mine: boolean;
 }
 
 /** Pièce jointe déposée dans le bucket, prête à accompagner un message. */

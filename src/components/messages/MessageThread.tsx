@@ -9,11 +9,12 @@ import {
   getChannelSeen,
   getConversationMessages,
   markConversationRead,
+  reactToMessage,
   sendConversationMessage,
 } from "@/app/actions/messages";
 import { createClient } from "@/lib/supabase/client";
 import { CONVERSATION_PAGE_SIZE, STAFF_QUICK_REPLIES } from "@/lib/constants";
-import type { ConversationMessageWithSender, MessageAttachmentInput } from "@/lib/types";
+import type { ConversationMessageWithSender, MessageAttachmentInput, ReactionEmoji } from "@/lib/types";
 import { MessageBubble } from "./MessageBubble";
 import { MessageComposer } from "./MessageComposer";
 
@@ -335,6 +336,29 @@ export function MessageThread({
     return { ok: true as const };
   }
 
+  /** La réaction s'affiche tout de suite ; le fil relu remet d'accord avec la base. */
+  async function react(messageId: string, emoji: ReactionEmoji | null) {
+    setMessages((current) =>
+      current.map((m) => {
+        if (m.id !== messageId) return m;
+        const reste = (m.reactions ?? [])
+          .map((r) => (r.mine ? { ...r, count: r.count - 1, mine: false } : r))
+          .filter((r) => r.count > 0);
+        if (emoji === null) return { ...m, reactions: reste };
+        const deja = reste.find((r) => r.emoji === emoji);
+        return {
+          ...m,
+          reactions: deja
+            ? reste.map((r) => (r === deja ? { ...r, count: r.count + 1, mine: true } : r))
+            : [...reste, { emoji, count: 1, mine: true }],
+        };
+      })
+    );
+    const result = await reactToMessage(messageId, emoji);
+    if (!result.ok) setError(result.error);
+    await refresh();
+  }
+
   async function edit(messageId: string, body: string) {
     setError(null);
     setIsBusy(true);
@@ -441,6 +465,7 @@ export function MessageThread({
                         disabled={isBusy}
                         onEdit={edit}
                         onDelete={(id) => void remove(id)}
+                        onReact={canWrite ? (id, emoji) => void react(id, emoji) : undefined}
                       />
                     </div>
                   );

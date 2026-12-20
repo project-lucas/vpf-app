@@ -65,6 +65,16 @@ export async function firstNames(ids: string[]): Promise<Map<string, string>> {
   return new Map((data ?? []).map((p) => [p.id as string, (p.first_name as string) || "Staff"]));
 }
 
+/** Photos du staff (service_role), comme `firstNames` : ids déjà lus sous RLS. */
+async function avatars(ids: string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return new Map();
+  const { data } = await createAdminClient().from("profiles").select("id, avatar_url").in("id", unique);
+  return new Map(
+    (data ?? []).filter((p) => p.avatar_url).map((p) => [p.id as string, p.avatar_url as string])
+  );
+}
+
 /** Les fils qu'un lecteur voit dans la conversation d'un joueur (avant non-lu). */
 function visibleKinds(viewer: Viewer, viewerId: string, holders: ChannelHolders | undefined): ChannelKind[] {
   const has = (k: "technique" | "physique") => Boolean(holders?.[k]);
@@ -167,13 +177,16 @@ export async function getConversationChannels(
     ...legacyOwners.map((ownerId) => ({ kind: "legacy" as const, ownerId })),
   ];
 
-  const [{ data: reads }, names] = await Promise.all([
+  const tenants = [holders?.coachId ?? "", holders?.technique ?? "", holders?.physique ?? "", ...legacyOwners];
+  const [{ data: reads }, names, photos] = await Promise.all([
     supabase
       .from("conversation_reads")
       .select("channel, channel_admin_id, last_read_at")
       .eq("player_id", playerId)
       .eq("user_id", viewerId),
-    firstNames([holders?.coachId ?? "", holders?.technique ?? "", holders?.physique ?? "", ...legacyOwners]),
+    firstNames(tenants),
+    // le joueur voit le visage de la personne à qui il écrit
+    viewer === "player" ? avatars(tenants) : Promise.resolve(new Map<string, string>()),
   ]);
   const lastRead = new Map((reads ?? []).map((r) => [channelId(refOfRow(r)), r.last_read_at as string]));
 
@@ -211,6 +224,7 @@ export async function getConversationChannels(
         ownerId: ref.ownerId,
         label: channelLabel(ref.kind, holder ? (names.get(holder) ?? null) : null, duJoueur),
         prepa: (ref.kind === "technique" || ref.kind === "physique") && unSeulPreparateur(duJoueur),
+        avatarUrl: holder ? (photos.get(holder) ?? null) : null,
         members: CHANNEL_MEMBERS[ref.kind],
         canWrite: ref.kind !== "legacy",
         hasUnread: states[i].hasUnread,

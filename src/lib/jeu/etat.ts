@@ -2,7 +2,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, currentWeekStart, parisNow } from "@/lib/dates";
 import { activeDayStreak, bestActiveDayStreak } from "@/lib/discipline";
-import { computeXp, type XpState } from "@/lib/gamification";
+import { computeXp, xpEvenement, type XpState } from "@/lib/gamification";
 import { canUseHygiene, toOffer } from "@/lib/offers";
 import type { CompletionStatus, EventType, MatchStat, PlayerOffer, SessionPole } from "@/lib/types";
 import { calculerRadar, FENETRE_JOURS, type ActeSeance, type Radar } from "./radar";
@@ -237,6 +237,7 @@ export function calculerEtat(userId: string, a: Actes): EtatJeu {
   const { date, isoWeekday } = a.now;
   const lundi = currentWeekStart();
   const faits = a.pointages.filter((p) => p.status === "done");
+  const joursActifs = new Set(faits.map((p) => addDays(p.week_start, p.weekday - 1))).size;
   const challenges = etatChallenges(a.challenges, a.essais, a.matchs);
   const bonus =
     a.recompenses.reduce((t, r) => t + r.xp, 0) + challenges.reduce((t, c) => t + c.xp, 0);
@@ -278,7 +279,8 @@ export function calculerEtat(userId: string, a: Actes): EtatJeu {
     userId,
     aujourdhui: date,
     xp: computeXp({
-      eventsDone: faits.length,
+      eventsXp: faits.reduce((t, p) => t + xpEvenement(p.event_type), 0),
+      activeDays: joursActifs,
       habitChecks: a.habitChecks,
       sessionsDone: a.seances.length,
       matches: a.matchs.length,
@@ -297,6 +299,7 @@ export function calculerEtat(userId: string, a: Actes): EtatJeu {
       journeesNotees: a.hygieneTotal,
       bilans: a.bilansTotal,
       habitudes: a.habitChecks,
+      joursActifs,
       recompenses: a.recompenses,
       challenges: challenges.map((c) => ({ xp: c.xp, kind: c.challenge.kind })),
     }),

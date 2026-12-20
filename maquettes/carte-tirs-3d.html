@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte de tirs en 3D : trois pistes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0a1230; --paper:#f4f5f9; --meta:#59617f; --rouge:#e3202f; --or:#d9a441; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:1280px; margin:0 auto; padding:24px 16px 56px; }
+  h1,h2,.d { font-family:"Barlow Condensed","Arial Narrow",sans-serif; font-style:italic; font-weight:900; text-transform:uppercase; line-height:.95; margin:0; }
+  h1 { font-size:40px; }
+  .intro { margin:8px 0 24px; color:var(--meta); font-size:15px; max-width:44rem; line-height:1.5; }
+  .pistes { display:flex; flex-wrap:wrap; gap:28px; }
+  .piste { width:390px; max-width:100%; }
+  .piste > h2 { font-size:26px; }
+  .piste > p { margin:6px 0 12px; font-size:14px; color:var(--meta); line-height:1.45; min-height:3.2em; }
+  .ecran { background:var(--paper); border:1px solid rgba(10,18,48,.12); border-radius:26px; padding:16px 14px 18px; box-shadow:0 14px 30px -18px rgba(10,18,48,.35); }
+  .tete { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:6px; }
+  .tete .d { font-size:22px; }
+  .tete small { display:block; color:var(--meta); font-size:13px; margin-top:3px; }
+  .tete .chaude { text-align:right; font-size:13px; color:var(--meta); }
+  .tete .chaude b { display:block; font-family:"Barlow Condensed",sans-serif; font-style:italic; font-weight:800; font-size:20px; color:var(--ink); text-transform:uppercase; }
+  svg { display:block; width:100%; height:auto; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .nuit { background:linear-gradient(160deg,#0a1230 0%,#121c4a 60%,#2a1230 100%); border-radius:20px; padding:4px 0 2px; }
+  .legende { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:13px; color:var(--meta); }
+  .legende i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
+  .note { margin-top:8px; font-size:13px; color:var(--meta); }
+  .pct { font-family:"Barlow Condensed","Arial Narrow",sans-serif; font-style:italic; font-weight:800; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Carte de tirs en 3D</h1>
+  <p class="intro">Trois pistes, avec les chiffres de la démo (9 matchs). Le terrain se couche à l'ouverture ; touche une carte pour rejouer l'animation. Les chiffres restent les mêmes qu'aujourd'hui : part de tes points, et points par match.</p>
+
+  <div class="pistes">
+    <section class="piste">
+      <h2>A · La maquette</h2>
+      <p>Un vrai demi-terrain posé sur la page : parquet, épaisseur, panier debout. Les chiffres sont plantés dans chaque zone, comme des fanions.</p>
+      <div class="ecran">
+        <div class="tete"><div><span class="d">Carte de tirs</span><small>9 matchs · du 10/10 au 12/12</small></div><div class="chaude">Ta zone chaude<b>Raquette</b></div></div>
+        <svg id="a" viewBox="0 0 390 270" role="img" aria-label="Maquette A"></svg>
+        <p class="note"><b>%</b> = part de tes points · <b>chiffre</b> = points par match</p>
+      </div>
+    </section>
+
+    <section class="piste">
+      <h2>B · Les colonnes</h2>
+      <p>Le terrain s'efface, une colonne sort de chaque zone : plus elle est haute, plus tu y marques. On lit ta zone forte sans lire un chiffre.</p>
+      <div class="ecran">
+        <div class="tete"><div><span class="d">Carte de tirs</span><small>9 matchs · du 10/10 au 12/12</small></div><div class="chaude">Ta zone chaude<b>Raquette</b></div></div>
+        <svg id="b" viewBox="0 0 390 270" role="img" aria-label="Maquette B"></svg>
+        <div class="legende"><span><i style="background:#c0392b"></i>Raquette 5,3</span><span><i style="background:#e67e22"></i>2 pts ext. 2,7</span><span><i style="background:#7b4a2b"></i>3 pts 4,3</span><span><i style="background:#d9a94e"></i>LF 2</span><span>points par match</span></div>
+      </div>
+    </section>
+
+    <section class="piste">
+      <h2>C · La salle la nuit</h2>
+      <p>Terrain navy, lignes lumineuses, panier éclairé. Chaque zone s'allume en rouge selon ce qu'elle rapporte : la plus chaude brille le plus.</p>
+      <div class="ecran">
+        <div class="tete"><div><span class="d">Carte de tirs</span><small>9 matchs · du 10/10 au 12/12</small></div><div class="chaude">Ta zone chaude<b>Raquette</b></div></div>
+        <div class="nuit"><svg id="c" viewBox="0 0 390 270" role="img" aria-label="Maquette C"></svg></div>
+        <p class="note"><b>%</b> = part de tes points · <b>chiffre</b> = points par match</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+// ---- Données de la démo ----
+const Z = {
+  paint: { nom: "Raquette", pct: 37, pts: "5,3", c: "#c0392b" },
+  mid:   { nom: "2 pts ext.", pct: 19, pts: "2,7", c: "#e67e22" },
+  three: { nom: "3 pts", pct: 30, pts: "4,3", c: "#7b4a2b" },
+  ft:    { nom: "LF", pct: 14, pts: "2", c: "#d9a94e" },
+};
+const CHAUDE = "paint";
+
+// ---- Terrain FIBA, en décimètres (comme ShootingCourt) ----
+const W = 150, H = 112, HOOP = { x: 75, y: 15.75 }, PAINT = { x: 50.5, w: 49, h: 58 };
+const R3 = 67.5, CX0 = 9, CY0 = HOOP.y + Math.sqrt(R3 ** 2 - (HOOP.x - CX0) ** 2), FTR = 18;
+
+// ---- Projection : le plan du terrain basculé de TH, vu en perspective ----
+const K = 2.05, D = 300, SX = 195, SY = 150, TH_MAX = (48 * Math.PI) / 180;
+let TH = TH_MAX;
+function P(x, y, z = 0) {
+  const u = x - 75, v = y - 60, c = Math.cos(TH), s = Math.sin(TH);
+  const yy = v * c - z * s, zz = v * s + z * c, f = D / (D - zz);
+  return [SX + u * f * K, SY + yy * f * K];
+}
+const pt = (p) => p[0].toFixed(1) + "," + p[1].toFixed(1);
+const ligne = (pts, ferme) => "M" + pts.map((p) => pt(P(...p))).join("L") + (ferme ? "Z" : "");
+function arc(cx, cy, r, a0, a1, z = 0, n = 40) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a), z]); }
+  return pts;
+}
+const ALPHA = Math.atan2(CY0 - HOOP.y, HOOP.x - CX0);
+const ARC3 = arc(HOOP.x, HOOP.y, R3, Math.PI - ALPHA, ALPHA, 0, 60);
+const DANS_ARC = [[CX0, 0, 0], ...ARC3, [W - CX0, 0, 0]];
+const RAQ = [[PAINT.x, 0, 0], [PAINT.x + PAINT.w, 0, 0], [PAINT.x + PAINT.w, PAINT.h, 0], [PAINT.x, PAINT.h, 0]];
+const SOL = [[0, 0, 0], [W, 0, 0], [W, H, 0], [0, H, 0]];
+
+function lignes(coul, ep, extra = "") {
+  return `<g fill="none" stroke="${coul}" stroke-width="${ep}" stroke-linecap="round" stroke-linejoin="round" ${extra}>
+    <path d="${ligne(DANS_ARC)}"/><path d="${ligne(RAQ, true)}"/>
+    <path d="${ligne(arc(75, PAINT.h, FTR, 0, Math.PI))}"/>
+    <path d="${ligne(arc(75, PAINT.h, FTR, Math.PI, 2 * Math.PI))}" stroke-dasharray="4 4" opacity=".65"/>
+    <path d="${ligne(arc(HOOP.x, HOOP.y, 12.5, 0, Math.PI))}"/>
+    <path d="${ligne(SOL, true)}"/></g>`;
+}
+
+/** Le panier debout : poteau, planche, cercle, filet (un peu grossi pour se lire). */
+function panier(o) {
+  const cy = 17.5, zr = 30.5, r = 3.6, by = 12;
+  const planche = [[62, by, 28], [88, by, 28], [88, by, 42], [62, by, 42]];
+  const carre = [[70.5, by, 29.5], [79.5, by, 29.5], [79.5, by, 36], [70.5, by, 36]];
+  let filet = "";
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * 2 * Math.PI;
+    filet += `<path d="${ligne([[75 + r * Math.cos(a), cy + r * Math.sin(a), zr], [75 + 2 * Math.cos(a + 0.4), cy + 2 * Math.sin(a + 0.4), zr - 5.5]])}"/>`;
+  }
+  return `
+    <path d="${ligne(arc(75, cy, 6, 0, 2 * Math.PI), true)}" fill="${o.ombre}"/>
+    <path d="${ligne([[75, 3, 0], [75, 3, 34], [75, by, 34]])}" fill="none" stroke="${o.poteau}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${ligne(planche, true)}" fill="${o.planche}" stroke="${o.bord}" stroke-width="1.6" stroke-linejoin="round" ${o.filtre || ""}/>
+    <path d="${ligne(carre, true)}" fill="none" stroke="${o.cercle}" stroke-width="1.3"/>
+    <g fill="none" stroke="${o.filet}" stroke-width=".9">${filet}</g>
+    <path d="${ligne(arc(75, cy, r, 0, 2 * Math.PI), true)}" fill="none" stroke="${o.cercle}" stroke-width="2.6" ${o.filtre || ""}/>`;
+}
+
+/** Une étiquette droite (elle ne se couche pas avec le terrain), plantée dans la zone. */
+function fanion(k, x, y, z, o = {}) {
+  const d = Z[k], sol = P(x, y, 0), haut = P(x, y, z), w = k === "ft" ? 128 : 112, h = 30;
+  const chaud = k === CHAUDE, verre = o.verre;
+  const fond = verre ? (chaud ? "#ffffff" : "rgba(10,18,48,.82)") : chaud ? "#0a1230" : "#ffffff";
+  const texte = verre ? (chaud ? "#0a1230" : "#ffffff") : chaud ? "#ffffff" : "#0a1230";
+  const doux = verre ? (chaud ? "#59617f" : "rgba(255,255,255,.75)") : chaud ? "rgba(255,255,255,.75)" : "#59617f";
+  const bx = haut[0] - w / 2, by = haut[1] - h;
+  return `
+    ${z > 0.5 ? `<ellipse cx="${sol[0]}" cy="${sol[1]}" rx="5" ry="2.4" fill="${verre ? "rgba(255,255,255,.5)" : "rgba(10,18,48,.35)"}"/>
+    <line x1="${sol[0]}" y1="${sol[1]}" x2="${haut[0]}" y2="${haut[1]}" stroke="${verre ? "rgba(255,255,255,.7)" : "#0a1230"}" stroke-width="2" stroke-linecap="round"/>` : ""}
+    <g transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})">
+      <rect width="${w}" height="${h}" rx="10" fill="${fond}" stroke="${verre ? "rgba(255,255,255,.3)" : "rgba(10,18,48,.14)"}" ${verre ? "" : 'filter="url(#ombre)"'}/>
+      <rect x="8" y="9" width="6" height="12" rx="3" fill="${verre && !chaud ? "#ffffff" : d.c}"/>
+      <text x="20" y="22" class="pct" font-size="21" fill="${texte}">${d.pct}%</text>
+      <text x="${w - 9}" y="20" text-anchor="end" font-size="11.5" font-weight="600" fill="${doux}">${k === "ft" ? "LF · " : ""}${d.pts} pts</text>
+    </g>`;
+}
+
+const DEFS = `<defs>
+  <filter id="ombre" x="-20%" y="-30%" width="140%" height="190%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#0a1230" flood-opacity=".28"/></filter>
+  <filter id="flou"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="lueur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="tranche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3520"/><stop offset="1" stop-color="#3c2416"/></linearGradient>
+  <linearGradient id="reflet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="spot" cx="50%" cy="22%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs>`;
+
+/** L'ombre portée et la tranche avant : ce qui fait « objet posé ». */
+function socle(ep, tranche) {
+  return `<path d="${ligne([[4, H + 2, -ep - 4], [W - 4, H + 2, -ep - 4], [W - 8, H + 14, -ep - 4], [8, H + 14, -ep - 4]], true)}" fill="#0a1230" opacity=".3" filter="url(#flou)"/>
+    <path d="${ligne([[0, H, 0], [W, H, 0], [W, H, -ep], [0, H, -ep]], true)}" fill="${tranche}"/>`;
+}
+
+// ---- A : la maquette ----
+function dessinerA(e) {
+  let lattes = "";
+  for (let x = 7.5; x < W; x += 7.5) lattes += `<path d="${ligne([[x, 0, 0], [x, H, 0]])}"/>`;
+  return DEFS + socle(6, "url(#tranche)") + `
+    <path d="${ligne(SOL, true)}" fill="${Z.three.c}"/>
+    <path d="${ligne(DANS_ARC, true)}" fill="${Z.mid.c}"/>
+    <path d="${ligne(RAQ, true)}" fill="${Z.paint.c}"/>
+    <g stroke="#fff" stroke-opacity=".09" stroke-width="1">${lattes}</g>
+    <path d="${ligne(SOL, true)}" fill="url(#reflet)"/>
+    ${lignes("#fbf5e8", 1.8)}
+    <path d="${ligne([[PAINT.x, PAINT.h, 0], [PAINT.x + PAINT.w, PAINT.h, 0]])}" stroke="${Z.ft.c}" stroke-width="4" stroke-linecap="round"/>
+    ${panier({ ombre: "rgba(10,18,48,.3)", poteau: "#0a1230", planche: "rgba(255,255,255,.92)", bord: "#0a1230", cercle: "#e3202f", filet: "#fff" })}
+    ${fanion("paint", 75, 33, 12 * e)}${fanion("mid", 17, 46, 12 * e)}${fanion("ft", 75, 60, 8 * e)}${fanion("three", 75, 100, 10 * e)}`;
+}
+
+// ---- B : les colonnes ----
+function colonne(k, x, y, e) {
+  const d = Z[k], r = 9, h = d.pct * 1.05 * e;
+  const bas = arc(x, y, r, 0, Math.PI, 0, 24), haut = arc(x, y, r, Math.PI, 0, h, 24);
+  const dessus = arc(x, y, r, 0, 2 * Math.PI, h, 40), sommet = P(x, y, h), sol = P(x, y, 0);
+  return `<ellipse cx="${sol[0]}" cy="${sol[1] + 2}" rx="${r * K * 1.25}" ry="${r * K * 0.62}" fill="#0a1230" opacity=".16"/>
+    <path d="${ligne([...bas, ...haut], true)}" fill="${d.c}"/>
+    <path d="${ligne([...bas, ...haut], true)}" fill="#0a1230" opacity=".22"/>
+    <path d="${ligne(dessus, true)}" fill="${d.c}" stroke="#fff" stroke-opacity=".35" stroke-width="1"/>
+    <text x="${sommet[0]}" y="${sommet[1] - 16}" text-anchor="middle" class="pct" font-size="${k === CHAUDE ? 30 : 23}" fill="#0a1230" stroke="#f4f5f9" stroke-width="4" paint-order="stroke">${Math.round(d.pct * e)}%</text>`;
+}
+function dessinerB(e) {
+  return DEFS + socle(4, "#c9cedd") + `
+    <path d="${ligne(SOL, true)}" fill="#ffffff"/>
+    <path d="${ligne(SOL, true)}" fill="${Z.three.c}" opacity=".16"/>
+    <path d="${ligne(DANS_ARC, true)}" fill="#ffffff"/><path d="${ligne(DANS_ARC, true)}" fill="${Z.mid.c}" opacity=".2"/>
+    <path d="${ligne(RAQ, true)}" fill="#ffffff"/><path d="${ligne(RAQ, true)}" fill="${Z.paint.c}" opacity=".2"/>
+    ${lignes("#0a1230", 1.5, 'opacity=".55"')}
+    ${panier({ ombre: "rgba(10,18,48,.18)", poteau: "#0a1230", planche: "#ffffff", bord: "#0a1230", cercle: "#e3202f", filet: "#9aa1b8" })}
+    ${colonne("paint", 75, 34, e)}${colonne("mid", 25, 46, e)}${colonne("ft", 75, 64, e)}${colonne("three", 120, 96, e)}`;
+}
+
+// ---- C : la salle la nuit ----
+function dessinerC(e) {
+  const max = 37, feu = (k) => ((Z[k].pct / max) * 0.8 * e).toFixed(2);
+  return DEFS + `
+    <path d="${ligne([[0, H, 0], [W, H, 0], [W, H, -5], [0, H, -5]], true)}" fill="#050a1f"/>
+    <path d="${ligne(SOL, true)}" fill="#0d1740"/>
+    <path d="${ligne(SOL, true)}" fill="#e3202f" opacity="${feu("three")}"/>
+    <path d="${ligne(DANS_ARC, true)}" fill="#0d1740"/><path d="${ligne(DANS_ARC, true)}" fill="#e3202f" opacity="${feu("mid")}"/>
+    <path d="${ligne(RAQ, true)}" fill="#0d1740"/><path d="${ligne(RAQ, true)}" fill="#e3202f" opacity="${feu("paint")}"/>
+    <path d="${ligne(SOL, true)}" fill="url(#spot)"/>
+    ${lignes("#ffffff", 1.7, 'filter="url(#lueur)"')}
+    <path d="${ligne([[PAINT.x, PAINT.h, 0], [PAINT.x + PAINT.w, PAINT.h, 0]])}" stroke="#d9a441" stroke-width="3.5" stroke-linecap="round" filter="url(#lueur)"/>
+    ${panier({ ombre: "rgba(0,0,0,.45)", poteau: "#2b3566", planche: "rgba(255,255,255,.14)", bord: "#ffffff", cercle: "#ff4a57", filet: "rgba(255,255,255,.7)", filtre: 'filter="url(#lueur)"' })}
+    ${fanion("paint", 75, 33, 10 * e, { verre: 1 })}${fanion("mid", 17, 46, 10 * e, { verre: 1 })}${fanion("ft", 75, 60, 7 * e, { verre: 1 })}${fanion("three", 75, 100, 9 * e, { verre: 1 })}`;
+}
+
+// ---- Le terrain se couche à l'ouverture ; un toucher rejoue ----
+const SCENES = { a: dessinerA, b: dessinerB, c: dessinerC };
+const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function jouer(id) {
+  const svg = document.getElementById(id), debut = performance.now(), duree = calme ? 0 : 1100;
+  const image = (t) => {
+    const p = duree ? Math.min(1, (t - debut) / duree) : 1, e = 1 - Math.pow(1 - p, 3);
+    TH = TH_MAX * e;
+    svg.innerHTML = SCENES[id](e);
+    if (p < 1) requestAnimationFrame(image);
+  };
+  requestAnimationFrame(image);
+}
+for (const id of Object.keys(SCENES)) { jouer(id); document.getElementById(id).addEventListener("click", () => jouer(id)); }
+</script>
+</body>
+</html>
