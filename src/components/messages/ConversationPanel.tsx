@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Archive, ArrowLeft, Dumbbell, HeartHandshake, Search, Target, UserRound, Users } from "lucide-react";
 import { getConversationMessages, getUnreadChannels } from "@/app/actions/messages";
+import { heureListe } from "./fils";
 import { MessageThread } from "./MessageThread";
 import type { ConversationChannel, ConversationMessageWithSender } from "@/lib/types";
 
@@ -46,17 +47,6 @@ function ChannelAvatar({ kind, size = 44 }: { kind: ConversationChannel["kind"];
       {look.icon}
     </span>
   );
-}
-
-/** « 14:32 » aujourd'hui, « Hier », sinon « 13/10 ». */
-function listTime(iso: string): string {
-  const fmt = (d: Date) => d.toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
-  const day = fmt(new Date(iso));
-  if (day === fmt(new Date())) {
-    return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
-  }
-  if (day === fmt(new Date(Date.now() - 86_400_000))) return "Hier";
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" });
 }
 
 /**
@@ -246,7 +236,7 @@ export function ConversationPanel({
                       </span>
                       {c.last && (
                         <span className={`shrink-0 text-[12px] ${hasDot ? "font-semibold text-[#25d366]" : "text-[#667781]"}`}>
-                          {listTime(c.last.at)}
+                          {heureListe(c.last.at)}
                         </span>
                       )}
                     </span>

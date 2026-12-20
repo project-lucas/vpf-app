@@ -321,7 +321,7 @@ export async function sendConversationMessage(
   };
 
   // le joueur : tous ses fils, sauf celui de ses parents
-  if (ref.kind !== "parents") recipients.set(playerId, `/parametres?canal=${ref.kind}`);
+  if (ref.kind !== "parents") recipients.set(playerId, `/messages/${ref.kind}`);
   for (const link of parentLinks ?? []) recipients.set(link.parent_id, `/parent/messages?canal=${ref.kind}`);
 
   if (ref.kind === "technique") addStaff(holders?.technique);
@@ -368,7 +368,7 @@ export async function sendConversationMessage(
     )
   );
 
-  revalidatePath("/parametres");
+  revalidatePath("/messages", "layout");
   revalidatePath(`/coach/joueurs/${playerId}`);
   revalidatePath("/coach/messages");
   // l'accueil : l'alerte « silence » tombe, le journal gagne une ligne
@@ -418,7 +418,7 @@ export async function editConversationMessage(
     return { ok: false, error: "Ce message ne peut plus être modifié." };
   }
 
-  revalidatePath("/parametres");
+  revalidatePath("/messages", "layout");
   revalidatePath(`/coach/joueurs/${data[0].player_id}`);
   revalidatePath("/coach/messages");
   revalidatePath("/parent/messages");
@@ -454,7 +454,7 @@ export async function deleteConversationMessage(messageId: string): Promise<Acti
   const path = data[0].attachment_path;
   if (path) await createAdminClient().storage.from(MESSAGE_BUCKET).remove([path]);
 
-  revalidatePath("/parametres");
+  revalidatePath("/messages", "layout");
   revalidatePath(`/coach/joueurs/${data[0].player_id}`);
   revalidatePath("/coach/messages");
   revalidatePath("/parent/messages");
@@ -493,6 +493,7 @@ export async function markConversationRead(
 
   // sans ça, revenir sur la boîte de réception dans les 30 s (staleTimes)
   // réafficherait le fil en rouge alors qu'on vient de le lire
+  revalidatePath("/messages", "layout");
   revalidatePath("/coach/messages");
   revalidatePath("/coach");
   return { ok: true };
@@ -541,7 +542,7 @@ export async function getNavUnreadFlag(): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
-// Annonces du club (admins → joueurs, ciblage par offre)
+// Messages du club (tout le staff → tous les joueurs, ciblage par offre)
 // ---------------------------------------------------------------------------
 
 function toAudience(value: unknown): AnnouncementAudience {
@@ -549,14 +550,15 @@ function toAudience(value: unknown): AnnouncementAudience {
 }
 
 const AUDIENCE_PUSH_LABEL: Record<AnnouncementAudience, string> = {
-  all: "Annonce du club 📣",
-  perf: "Annonce — offre Perf 📣",
-  formation: "Annonce — offre Formation 📣",
+  all: "Message du club 📣",
+  perf: "Message du club 📣",
+  formation: "Message du club 📣",
 };
 
 /**
- * Publication d'une annonce (admin uniquement — la policy RLS refuse le reste).
- * Tous les joueurs actifs ciblés reçoivent un push.
+ * Un message du club, à tous les joueurs d'un coup. Tout le staff peut écrire
+ * depuis 0057 — la policy RLS refuse les autres. Chaque joueur actif ciblé
+ * reçoit un push et le retrouve dans « Messages du club ».
  */
 export async function publishAnnouncement(data: {
   title: string;
@@ -566,8 +568,8 @@ export async function publishAnnouncement(data: {
   const title = data.title.trim().slice(0, ANNOUNCEMENT_TITLE_MAX_LENGTH);
   const body = data.body.trim().slice(0, ANNOUNCEMENT_BODY_MAX_LENGTH);
   const audience = toAudience(data.audience);
-  if (!title) return { ok: false, error: "Donne un titre à l'annonce." };
-  if (!body) return { ok: false, error: "L'annonce est vide." };
+  if (!title) return { ok: false, error: "Donne un titre à ton message." };
+  if (!body) return { ok: false, error: "Le message est vide." };
 
   const supabase = await createClient();
   const user = await getCachedUser();
@@ -576,7 +578,7 @@ export async function publishAnnouncement(data: {
   const { error } = await supabase
     .from("announcements")
     .insert({ author_id: user.id, audience, title, body });
-  if (error) return { ok: false, error: "Publication impossible (réservé aux admins)." };
+  if (error) return { ok: false, error: "Envoi impossible : réservé au staff." };
 
   // push à tous les joueurs actifs ciblés (hors notifications coupées)
   const admin = createAdminClient();
@@ -588,23 +590,25 @@ export async function publishAnnouncement(data: {
     (players ?? []).map((p) =>
       pushToUserIfEnabled(p.id, {
         title: AUDIENCE_PUSH_LABEL[audience],
-        body: `${title} — ${excerpt(body, 100)}`,
-        url: "/planning",
+        body: `${title} : ${excerpt(body, 100)}`,
+        url: "/annonces",
         kind: "announcement",
       })
     )
   );
 
   revalidatePath("/coach/admin");
+  revalidatePath("/coach/annonces");
   return { ok: true };
 }
 
-/** Suppression d'une annonce (admin uniquement via RLS). */
+/** Suppression d'un message du club (la RLS tranche : l'auteur ou un admin). */
 export async function deleteAnnouncement(announcementId: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.from("announcements").delete().eq("id", announcementId);
   if (error) return { ok: false, error: "Suppression impossible." };
   revalidatePath("/coach/admin");
+  revalidatePath("/coach/annonces");
   return { ok: true };
 }
 
@@ -624,6 +628,8 @@ export async function markAnnouncementsRead(announcementIds: string[]): Promise<
     { onConflict: "announcement_id,user_id", ignoreDuplicates: true }
   );
   if (error) return { ok: false, error: "Enregistrement impossible." };
+  // la pastille du menu et la carte de l'onglet Messages
+  revalidatePath("/messages", "layout");
   return { ok: true };
 }
 

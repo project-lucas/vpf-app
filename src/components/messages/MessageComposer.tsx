@@ -137,13 +137,17 @@ export function MessageComposer({
 
   return (
     <div
-      className={`shrink-0 ${ed ? "mt-3 border-t-2 border-ink pt-3" : "px-2.5 pb-2.5 pt-1"}`}
+      className={`shrink-0 ${
+        ed
+          ? "border-t-2 border-bord bg-card px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5"
+          : "px-2.5 pb-2.5 pt-1"
+      }`}
     >
       {message && (
         <p
           className={
             ed
-              ? "ed-meta mb-2 text-[11px] text-orange"
+              ? "mb-2 text-[14px] font-semibold text-danger"
               : "mb-2 rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger"
           }
         >
@@ -155,7 +159,7 @@ export function MessageComposer({
       {recorder.isRecording ? (
         <div
           className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${
-            ed ? "border-2 border-orange bg-card" : "border border-danger bg-danger-soft"
+            ed ? "bg-paper" : "border border-danger bg-danger-soft"
           }`}
         >
           <span
@@ -192,11 +196,11 @@ export function MessageComposer({
           {(isUploading || attachment) && (
             <div
               className={`mb-2 flex items-center gap-2.5 rounded-xl px-2.5 py-2 ${
-                ed ? "border-2 border-ink/15 bg-card" : "bg-white"
+                ed ? "bg-paper" : "bg-white"
               }`}
             >
               {isUploading ? (
-                <span className={`flex-1 text-xs font-semibold ${ed ? "text-meta" : "text-navy-500"}`}>
+                <span className={`flex-1 font-semibold ${ed ? "text-[14px] text-meta" : "text-xs text-navy-500"}`}>
                   Transfert du fichier…
                 </span>
               ) : (
@@ -221,13 +225,13 @@ export function MessageComposer({
                     )}
                     <span className="min-w-0 flex-1">
                       <span
-                        className={`block truncate text-xs font-semibold ${ed ? "text-ink" : "text-navy-800"}`}
+                        className={`block truncate font-semibold ${ed ? "text-[14px] text-ink" : "text-xs text-navy-800"}`}
                       >
                         {attachment.kind === "audio"
                           ? `Message vocal · ${formatDuration(attachment.duration ?? 0)}`
                           : attachment.name}
                       </span>
-                      <span className={`block text-[10px] ${ed ? "text-meta" : "text-navy-400"}`}>
+                      <span className={`block ${ed ? "text-[13px] text-meta" : "text-[10px] text-navy-400"}`}>
                         Prêt à envoyer · {formatBytes(attachment.size)}
                       </span>
                     </span>
@@ -306,7 +310,7 @@ export function MessageComposer({
               onClick={() => fileInputRef.current?.click()}
               disabled={busy}
               aria-label="Joindre une photo, une vidéo ou un fichier"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40 ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40 ${
                 ed ? "text-meta hover:text-ink" : "text-[#54656f] hover:bg-[#f0f2f5] hover:text-[#111b21]"
               }`}
             >
@@ -330,7 +334,7 @@ export function MessageComposer({
               placeholder="Écris un message"
               className={
                 ed
-                  ? "ed-field max-h-[140px] w-full flex-1 resize-none overflow-y-auto"
+                  ? "scrollbar-none max-h-[140px] min-h-11 w-full flex-1 resize-none overflow-y-auto rounded-[22px] border-0 bg-paper px-4 py-2.5 text-[16px] leading-[1.4] text-ink placeholder:text-meta focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                   : "scrollbar-none max-h-[140px] w-full flex-1 resize-none overflow-y-auto border-0 bg-transparent px-2 py-2 text-[15px] text-[#111b21] placeholder:text-[#8696a0] focus:outline-none focus:ring-0"
               }
             />
@@ -345,7 +349,7 @@ export function MessageComposer({
                 aria-label="Envoyer le message"
                 className={
                   ed
-                    ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-md border-2 border-ink bg-ink text-paper transition-transform hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                    ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange text-white transition-transform active:scale-90 disabled:cursor-not-allowed disabled:opacity-40"
                     : "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white transition-colors hover:bg-[#008f72] disabled:cursor-not-allowed disabled:opacity-40"
                 }
               >
@@ -360,7 +364,7 @@ export function MessageComposer({
                   aria-label="Enregistrer un message vocal"
                   className={
                     ed
-                      ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-md border-2 border-ink bg-card text-ink transition-transform hover:scale-105 active:scale-95 disabled:opacity-40"
+                      ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange text-white transition-transform active:scale-90 disabled:opacity-40"
                       : "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#54656f] transition-colors hover:bg-[#f0f2f5] hover:text-[#111b21] disabled:opacity-40"
                   }
                 >
@@ -371,7 +375,7 @@ export function MessageComposer({
           </div>
 
           {remaining <= COUNTER_THRESHOLD && (
-            <p className={`mt-1 text-right text-[10px] ${ed ? "text-meta" : "text-navy-400"}`}>
+            <p className={`mt-1 text-right ${ed ? "text-[13px] text-meta" : "text-[10px] text-navy-400"}`}>
               {remaining} caractère{remaining > 1 ? "s" : ""} restant
               {remaining > 1 ? "s" : ""}
             </p>

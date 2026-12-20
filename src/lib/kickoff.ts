@@ -154,7 +154,7 @@ export async function startKickoff(playerId: string, { restart = false } = {}): 
     push: {
       title: `${await hostFirstName(admin)} · Global 💬`,
       body,
-      url: "/parametres?canal=global",
+      url: "/messages/global",
       kind: "message",
     },
   });
@@ -364,7 +364,7 @@ export async function handleKickoffReply(playerId: string): Promise<KickoffOutco
       push: {
         title: `${await hostFirstName(admin)} · Global 💬`,
         body,
-        url: "/parametres?canal=global",
+        url: "/messages/global",
         kind: "message",
       },
     });

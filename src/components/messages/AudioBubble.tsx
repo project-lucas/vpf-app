@@ -108,7 +108,7 @@ export function AudioBubble({
           aria-label="Position dans le message vocal"
           className={`h-1 w-full cursor-pointer appearance-none rounded-full bg-current/25 ${trackColor}`}
         />
-        <span className={`mt-1 block text-[10px] tabular-nums ${metaStyle}`}>
+        <span className={`mt-1 block ${ed ? "text-[12px]" : "text-[10px]"} tabular-nums ${metaStyle}`}>
           {formatDuration(position)} / {total ? formatDuration(total) : "–:––"}
         </span>
       </span>

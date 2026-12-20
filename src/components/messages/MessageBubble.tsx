@@ -46,6 +46,7 @@ export function MessageBubble({
   own,
   canManage = own,
   showName = true,
+  variant = "coach",
   disabled,
   onEdit,
   onDelete,
@@ -56,6 +57,7 @@ export function MessageBubble({
   canManage?: boolean;
   /** prénom au-dessus du texte (masqué quand la même personne enchaîne) */
   showName?: boolean;
+  /** "editorial" : couleurs du joueur (navy pour soi, blanc pour les autres) */
   variant?: "editorial" | "coach";
   disabled: boolean;
   onEdit: (id: string, body: string) => Promise<{ ok: boolean; error?: string }>;
@@ -110,20 +112,33 @@ export function MessageBubble({
     setIsEditing(false);
   }
 
+  const ed = variant === "editorial";
+  // sur la bulle navy du joueur, tout ce qui est secondaire passe en clair
+  const sombre = ed && own;
   const meta = (
-    <span className="ml-2 inline-flex translate-y-1 items-center gap-1 whitespace-nowrap align-bottom text-[11px] leading-none text-[#667781]">
+    <span
+      className={`ml-2 inline-flex translate-y-1 items-center gap-1 whitespace-nowrap align-bottom leading-none ${
+        ed ? "text-[12px]" : "text-[11px]"
+      } ${sombre ? "text-white/70" : ed ? "text-meta" : "text-[#667781]"}`}
+    >
       {message.edited_at && <span>modifié</span>}
       <span className="tabular-nums">{timeOf(message.created_at)}</span>
-      {own && <Check size={13} strokeWidth={2.5} className="text-[#53bdeb]" aria-label="Envoyé" />}
+      {own && <Check size={13} strokeWidth={2.5} className={sombre ? "text-warm" : "text-[#53bdeb]"} aria-label="Envoyé" />}
     </span>
   );
 
   return (
-    <div className={`flex px-[6%] ${own ? "justify-end" : "justify-start"}`}>
+    <div className={`flex ${ed ? "px-4" : "px-[6%]"} ${own ? "justify-end" : "justify-start"}`}>
       <div
-        className={`group relative min-w-[84px] max-w-[85%] rounded-lg px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] text-[#111b21] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] sm:max-w-[65%] ${
-          own ? "rounded-tr-none bg-[#d9fdd3]" : "rounded-tl-none bg-white"
-        }`}
+        className={
+          ed
+            ? `group relative min-w-[96px] max-w-[84%] rounded-2xl px-3.5 pb-2 pt-2 text-[16px] leading-[1.4] sm:max-w-[65%] ${
+                own ? "rounded-br-[5px] bg-ink text-white" : "rounded-bl-[5px] bg-card text-ink"
+              }`
+            : `group relative min-w-[84px] max-w-[85%] rounded-lg px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] text-[#111b21] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] sm:max-w-[65%] ${
+                own ? "rounded-tr-none bg-[#d9fdd3]" : "rounded-tl-none bg-white"
+              }`
+        }
       >
         {/* le petit menu : ses propres messages, ou ceux qu'on peut modérer */}
         {canManage && !isEditing && (
@@ -135,15 +150,21 @@ export function MessageBubble({
             }}
             aria-label="Options du message"
             aria-expanded={menuOpen}
-            className={`absolute right-1 top-1 rounded-full p-0.5 text-[#667781] opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100 ${
-              own ? "bg-[#d9fdd3]/90" : "bg-white/90"
-            }`}
+            className={
+              ed
+                ? `absolute right-0.5 top-0.5 flex h-8 w-8 items-center justify-center rounded-full ${
+                    own ? "bg-ink/90 text-white/70" : "bg-card/90 text-meta"
+                  }`
+                : `absolute right-1 top-1 rounded-full p-0.5 text-[#667781] opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100 ${
+                    own ? "bg-[#d9fdd3]/90" : "bg-white/90"
+                  }`
+            }
           >
             <ChevronDown size={15} />
           </button>
         )}
         {menuOpen && (
-          <div className="absolute right-1 top-6 z-10 w-40 overflow-hidden rounded-lg bg-white py-1 text-[14px] shadow-[0_2px_10px_rgba(11,20,26,0.2)]">
+          <div className="absolute right-1 top-6 z-10 w-40 overflow-hidden rounded-xl bg-white py-1 text-[15px] text-[#111b21] shadow-[0_2px_14px_rgba(11,20,26,0.25)]">
             {isConfirming ? (
               <>
                 <p className="px-3 py-1.5 text-[12px] text-[#667781]">Supprimer pour tout le monde ?</p>
@@ -188,7 +209,7 @@ export function MessageBubble({
         )}
 
         {!own && showName && (
-          <p className="mb-0.5 pr-4 text-[12.5px] font-semibold" style={{ color: nameColor(message.sender_name) }}>
+          <p className={`mb-0.5 pr-4 font-semibold ${ed ? "text-[14px]" : "text-[12.5px]"}`} style={{ color: nameColor(message.sender_name) }}>
             {message.sender_name}
             {label && <span className="font-normal text-[#667781]"> · {label}</span>}
           </p>
@@ -202,8 +223,8 @@ export function MessageBubble({
               name={message.attachment_name ?? "pièce jointe"}
               size={message.attachment_size}
               duration={message.attachment_duration}
-              own={false}
-              variant="coach"
+              own={sombre}
+              variant={variant}
             />
           </div>
         )}
@@ -218,14 +239,14 @@ export function MessageBubble({
               onKeyDown={(e) => {
                 if (e.key === "Escape") setIsEditing(false);
               }}
-              className="w-full resize-none rounded-md bg-white px-2 py-1.5 text-[14.5px] focus:outline-none"
+              className="w-full resize-none rounded-md bg-white px-2 py-1.5 text-[16px] text-[#111b21] focus:outline-none"
             />
             <div className="mt-1 flex items-center justify-end gap-1">
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
                 aria-label="Annuler la modification"
-                className="rounded-full p-1.5 text-[#667781] hover:bg-black/5"
+                className={`rounded-full p-1.5 hover:bg-black/5 ${sombre ? "text-white/80" : "text-[#667781]"}`}
               >
                 <X size={16} />
               </button>

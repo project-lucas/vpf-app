@@ -69,8 +69,8 @@ function isNearBottom(el: HTMLDivElement): boolean {
 
 /**
  * Un canal du fil d'un joueur : historique + zone d'envoi. Utilisé par le
- * joueur (variant "editorial", scope .ed) et par le staff dans la fiche joueur
- * (variant "coach", style navy).
+ * joueur (variant "editorial", scope .ed) et par le staff et les parents
+ * (variant "coach", couleurs WhatsApp).
  *
  * `channel` : le fil ouvert (global, technique, physique, referent, parents, legacy:<id>).
  * Le composant est monté avec une `key` par canal (cf. ConversationPanel) —
@@ -358,8 +358,8 @@ export function MessageThread({
     await refresh();
   }
 
-  // Rendu WhatsApp pour tout le monde (0048) : le variant ne joue plus sur le fil
-  void variant;
+  // Le même fil partout (0048) ; seules les couleurs changent chez le joueur
+  const ed = variant === "editorial";
 
   // l'accusé de lecture se pose sous MON dernier message, s'il clôt le fil
   const lastMessage = messages[messages.length - 1];
@@ -374,18 +374,24 @@ export function MessageThread({
   return (
     // hauteur bornée + min-h-0 : le fil défile dans sa boîte, la zone de saisie
     // reste ancrée en bas et la page, elle, ne s'allonge pas d'un pixel
-    <div className={`flex min-h-0 flex-col bg-[#efeae2] ${className}`}>
+    <div className={`flex min-h-0 flex-col ${ed ? "bg-paper" : "bg-[#efeae2]"} ${className}`}>
       <div className="relative min-h-0 flex-1">
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="wa-wallpaper h-full overflow-y-auto py-2"
+          className={`h-full overflow-y-auto overscroll-contain ${ed ? "py-4" : "wa-wallpaper py-2"}`}
         >
           {/* enveloppe mesurée par le ResizeObserver : c'est sa hauteur qui dit
               quand l'historique a fini de se dessiner */}
           <div ref={contentRef} className="space-y-1">
             {messages.length === 0 ? (
-              <p className="mx-auto mt-6 w-fit max-w-[85%] rounded-lg bg-[#ffeecd] px-3 py-2 text-center text-[12.5px] text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
+              <p
+                className={
+                  ed
+                    ? "mx-auto mt-16 max-w-[17rem] text-center text-[16px] leading-relaxed text-meta"
+                    : "mx-auto mt-6 w-fit max-w-[85%] rounded-lg bg-[#ffeecd] px-3 py-2 text-center text-[12.5px] text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]"
+                }
+              >
                 {canWrite ? "Aucun message pour le moment. Écris le premier !" : "Ce fil est vide."}
               </p>
             ) : (
@@ -412,7 +418,13 @@ export function MessageThread({
                     <div key={m.id} className={sameAuthor ? "" : "pt-1.5"}>
                       {newDay && (
                         <div className="sticky top-1 z-[1] my-2 flex justify-center">
-                          <span className="rounded-lg bg-white/95 px-3 py-1 text-[12px] font-medium text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
+                          <span
+                            className={
+                              ed
+                                ? "rounded-full bg-tan px-3 py-1 text-[13px] font-semibold text-meta first-letter:uppercase"
+                                : "rounded-lg bg-white/95 px-3 py-1 text-[12px] font-medium text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]"
+                            }
+                          >
                             {day}
                           </span>
                         </div>
@@ -425,6 +437,7 @@ export function MessageThread({
                           (moderator && (m.is_system || m.sender_role === "coach" || m.sender_role === "admin"))
                         }
                         showName={!sameAuthor}
+                        variant={variant}
                         disabled={isBusy}
                         onEdit={edit}
                         onDelete={(id) => void remove(id)}
@@ -451,7 +464,7 @@ export function MessageThread({
             className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#54656f] shadow-[0_2px_6px_rgba(11,20,26,0.25)]"
           >
             <ArrowDown size={18} />
-            <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-[#25d366]" />
+            <span className={`absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full ${ed ? "bg-orange" : "bg-[#25d366]"}`} />
           </button>
         )}
       </div>
@@ -464,13 +477,19 @@ export function MessageThread({
         <MessageComposer
           playerId={playerId}
           quickReplies={staff ? STAFF_QUICK_REPLIES : []}
-          variant="coach"
+          variant={variant}
           disabled={isBusy}
           onSend={send}
           onDiscardAttachment={(path) => void discardMessageAttachment(path)}
         />
       ) : (
-        <p className="shrink-0 bg-[#f0f2f5] px-4 py-3 text-center text-[13px] text-[#667781]">
+        <p
+          className={`shrink-0 px-4 py-3 text-center ${
+            ed
+              ? "bg-card pb-[calc(env(safe-area-inset-bottom)+12px)] text-[14px] text-meta"
+              : "bg-[#f0f2f5] text-[13px] text-[#667781]"
+          }`}
+        >
           Archive en lecture seule : écris dans un fil actif.
         </p>
       )}

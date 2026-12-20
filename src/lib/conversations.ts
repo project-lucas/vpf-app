@@ -56,7 +56,8 @@ export async function getChannelHolders(playerIds: string[]): Promise<Map<string
   return out;
 }
 
-async function firstNames(ids: string[]): Promise<Map<string, string>> {
+/** Prénoms du staff (service_role) : à n'utiliser que sur des ids déjà lus sous RLS. */
+export async function firstNames(ids: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids.filter(Boolean))];
   if (unique.length === 0) return new Map();
   const { data } = await createAdminClient().from("profiles").select("id, first_name").in("id", unique);
