@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation";
-import { Megaphone, Route, Sparkles, UserPlus, UserRoundPlus } from "lucide-react";
+import { Route, Sparkles, UserPlus, UserRoundPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getAuthProfile } from "@/lib/auth";
 import { getPlayersWithDiscipline } from "@/lib/coach-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CreateCoachButton } from "./CreateCoachButton";
-import { AnnouncementsManager } from "./AnnouncementsManager";
 import { AdminTools } from "./AdminTools";
 import { GroupBoard, type BoardGroup, type BoardStaff } from "./GroupBoard";
 import { MorningBriefPanel } from "./MorningBriefPanel";
@@ -13,7 +12,7 @@ import { PlayerJourneyPanel } from "./PlayerJourneyPanel";
 import { CoachInvitations, type CoachChoice } from "@/components/coach/CoachInvitations";
 import { getGroupsWithStaff } from "@/lib/groups";
 import { getLastBriefDates, isMorningBriefConfigured } from "@/lib/briefs";
-import type { Announcement, Invitation } from "@/lib/types";
+import type { Invitation } from "@/lib/types";
 
 export const metadata = { title: "Admin — VPF" };
 export const dynamic = "force-dynamic";
@@ -21,7 +20,7 @@ export const dynamic = "force-dynamic";
 /**
  * Onglet Admin : l'organisation du service, sur un écran, sans défilement.
  *
- * En tête, la barre d'outils (Annonces, Jarvis du matin, Nouveau coach,
+ * En tête, la barre d'outils (Jarvis du matin, Nouveau coach,
  * Nouveau joueur), chaque outil ouvert dans un volet. Dessous, le tableau des
  * groupes (`GroupBoard`) : une colonne par groupe avec son staff (un nom par
  * ligne ; déplacer, retirer du groupe, supprimer le compte en trois clics),
@@ -38,14 +37,13 @@ export default async function AdminPage() {
   const supabase = await createClient();
 
   // Tout le staff encadre des joueurs : les coachs comme les deux admins
-  const [{ data: staff }, players, { data: announcements }, groups] = await Promise.all([
+  const [{ data: staff }, players, groups] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, first_name, last_name, role")
       .in("role", ["coach", "admin"])
       .order("first_name"),
     getPlayersWithDiscipline(supabase),
-    supabase.from("announcements").select("*").order("created_at", { ascending: false }),
     getGroupsWithStaff(supabase),
   ]);
   const lastBriefDates = await getLastBriefDates(
@@ -128,13 +126,6 @@ export default async function AdminPage() {
       <div className="mb-4">
         <AdminTools
           tools={[
-            {
-              key: "annonces",
-              icon: <Megaphone size={16} />,
-              label: "Annonces",
-              count: (announcements ?? []).length,
-              content: <AnnouncementsManager announcements={(announcements ?? []) as Announcement[]} />,
-            },
             {
               key: "jarvis",
               icon: <Sparkles size={16} />,

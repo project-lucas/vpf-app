@@ -597,7 +597,6 @@ export async function publishAnnouncement(data: {
     )
   );
 
-  revalidatePath("/coach/admin");
   revalidatePath("/coach/annonces");
   return { ok: true };
 }
@@ -607,7 +606,6 @@ export async function deleteAnnouncement(announcementId: string): Promise<Action
   const supabase = await createClient();
   const { error } = await supabase.from("announcements").delete().eq("id", announcementId);
   if (error) return { ok: false, error: "Suppression impossible." };
-  revalidatePath("/coach/admin");
   revalidatePath("/coach/annonces");
   return { ok: true };
 }

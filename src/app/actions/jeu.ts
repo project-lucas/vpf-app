@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireStaffProfile } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient, getCachedUser } from "@/lib/supabase/server";
 import { currentWeekStart, parisNow } from "@/lib/dates";
@@ -175,14 +176,31 @@ const slugify = (texte: string) =>
     .slice(0, 60);
 
 /**
+ * Le staff retire les scores fantaisistes d'un joueur sur un challenge : il
+ * peut le retenter. La RLS (0057) limite à ses joueurs, tous pour un admin.
+ */
+export async function retirerEssaiJoueur(challengeId: string, playerId: string): Promise<ActionResult> {
+  const staff = await requireStaffProfile();
+  if (!staff.ok) return staff;
+  const { error, count } = await (await createClient())
+    .from("challenge_results")
+    .delete({ count: "exact" })
+    .eq("challenge_id", challengeId)
+    .eq("player_id", playerId);
+  if (error || !count) return { ok: false, error: "Suppression impossible." };
+  revalidatePath("/coach/challenges");
+  return { ok: true };
+}
+
+/**
  * Le staff règle un challenge du mois. Dès qu'un joueur a tenté l'épreuve,
  * celle-ci ne change plus (les scores n'auraient plus de sens) : seuls le
  * texte, la cible et l'XP restent modifiables.
  */
 export async function enregistrerChallenge(id: string, s: SaisieChallenge): Promise<ActionResult> {
+  const staff = await requireStaffProfile();
+  if (!staff.ok) return staff;
   const supabase = await createClient();
-  const user = await getCachedUser();
-  if (!user) return EXPIREE;
 
   const title = s.title.trim().slice(0, 80);
   if (title.length < 3) return { ok: false, error: "Donne un nom au challenge." };

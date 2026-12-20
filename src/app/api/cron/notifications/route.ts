@@ -18,6 +18,7 @@ import { logStaffAction } from "@/lib/journal";
 import { getAwaitingThreads } from "@/lib/jarvis-replies";
 import { getChannelHolders } from "@/lib/conversations";
 import { CHANNEL_NAMES } from "@/lib/channels";
+import { assurerChallenges, moisDe } from "@/lib/jeu/assurer-challenges";
 
 /** Un message sans réponse du staff prévient le titulaire du fil après 24 h, les admins après 48 h. */
 const SLA_FIRST_HOURS = 24;
@@ -52,6 +53,9 @@ export const maxDuration = 60;
  *    le pop-up côté joueur prend le relais (feuille, pas joué, match demain,
  *    pas de match).
  *
+ * 8. Le 1er du mois, 17h30 : « quatre nouveaux challenges » à tous les joueurs
+ *    disponibles (0057). Les challenges, eux, sont posés à chaque passage.
+ *
  * La table notification_log (contrainte UNIQUE) garantit qu'aucun rappel
  * n'est envoyé deux fois, même si deux exécutions se chevauchent.
  */
@@ -79,7 +83,12 @@ export async function GET(request: NextRequest) {
     matchSheetReminders: 0,
     eveningReminders: 0,
     slaAlerts: 0,
+    challengeReminders: 0,
   };
+
+  // Les challenges du mois et du suivant, posés depuis le catalogue s'ils
+  // manquent (0057). Une erreur ici ne doit jamais couper les rappels.
+  await assurerChallenges(admin).catch((err) => console.error("[challenges]", err));
 
   // Joueurs actifs + préférence notifications. Les joueurs blessés / en
   // vacances sont entièrement gelés : pas de rappels, pas de matérialisation
@@ -347,6 +356,42 @@ export async function GET(request: NextRequest) {
           kind: "reminder",
         });
         results.recaps++;
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 8. Le 1er du mois, 17h30 — les nouveaux challenges. Le rendez-vous du
+  //    mois : sans lui, un joueur qui n'ouvre pas la page ne sait pas que les
+  //    épreuves ont changé.
+  // -------------------------------------------------------------------------
+  if (
+    now.date.endsWith("-01") &&
+    now.minutesOfDay >= 17 * 60 + 30 &&
+    now.minutesOfDay < 21 * 60 &&
+    notifiablePlayerIds.size > 0
+  ) {
+    const mois = moisDe(now.date);
+    const { data: duMois } = await admin.from("challenges").select("title, kind").eq("month", mois);
+    const physique = duMois?.find((c) => c.kind === "physique")?.title;
+    if (duMois?.length && physique) {
+      const refKey = `challenges:${mois}`;
+      const ids = [...notifiablePlayerIds];
+      const sent = await alreadySent("challenges_mois", ids.map((playerId) => ({ playerId, refKey })));
+      for (const playerId of ids) {
+        if (sent.has(`${playerId}|${refKey}`)) continue;
+        const parti = await sendReminderPush({
+          playerId,
+          kind: "challenges_mois",
+          refKey,
+          push: {
+            title: "Quatre nouveaux challenges 🏀",
+            body: `${physique}, et trois autres à tenter ce mois-ci. Le record de VPF est à prendre.`,
+            url: "/challenges",
+            kind: "reminder",
+          },
+        });
+        if (parti) results.challengeReminders++;
       }
     }
   }

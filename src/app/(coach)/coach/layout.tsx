@@ -1,4 +1,4 @@
-import { MessagesSquare, Settings } from "lucide-react";
+import { Megaphone, MessagesSquare, Settings, Trophy } from "lucide-react";
 import { BottomNav, type NavItem } from "@/components/BottomNav";
 import { StaffMenu } from "@/components/coach/StaffMenu";
 import { StaffSidebar } from "@/components/coach/StaffSidebar";
@@ -51,6 +51,9 @@ export default async function CoachLayout({ children }: { children: React.ReactN
   const secondary = [
     // toutes mes discussions, façon WhatsApp (0048)
     { href: "/coach/messages", label: "Messages", icon: <MessagesSquare /> },
+    // un message à tous les joueurs d'un coup, et les challenges du mois (0057)
+    { href: "/coach/annonces", label: "Message à tous", icon: <Megaphone /> },
+    { href: "/coach/challenges", label: "Challenges", icon: <Trophy /> },
     { href: "/coach/parametres", label: "Réglages", icon: <Settings /> },
   ];
 

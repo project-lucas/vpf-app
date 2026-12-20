@@ -276,3 +276,33 @@ grant execute on function public.seances_faites(uuid) to authenticated;
 drop policy if exists announcements_insert on public.announcements;
 create policy announcements_insert on public.announcements for insert to authenticated
   with check (author_id = (select auth.uid()) and (select public.is_staff()));
+
+-- Ce que le staff voit avant et après l'envoi : combien de joueurs actifs sont
+-- visés par offre, et combien ont lu chaque message. Des nombres, pas des noms :
+-- un coach ne voit que ses joueurs, mais il écrit à tout le club.
+create or replace function public.annonces_portee()
+returns table (offre text, joueurs integer)
+language sql stable security definer
+set search_path = ''
+as $$
+  select p.offer::text, count(*)::integer
+  from public.players p
+  where p.status = 'active' and (select public.is_staff())
+  group by p.offer;
+$$;
+revoke all on function public.annonces_portee() from public, anon;
+grant execute on function public.annonces_portee() to authenticated;
+
+create or replace function public.annonces_lectures()
+returns table (announcement_id uuid, lectures integer)
+language sql stable security definer
+set search_path = ''
+as $$
+  select r.announcement_id, count(*)::integer
+  from public.announcement_reads r
+  join public.players p on p.id = r.user_id and p.status = 'active'
+  where (select public.is_staff())
+  group by r.announcement_id;
+$$;
+revoke all on function public.annonces_lectures() from public, anon;
+grant execute on function public.annonces_lectures() to authenticated;

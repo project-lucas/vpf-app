@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessagesSquare, Settings, X } from "lucide-react";
+import { Megaphone, MessagesSquare, Settings, Trophy, X } from "lucide-react";
 
 /**
  * Menu du staff, en haut à droite : les entrées qu'on ouvre une fois par
@@ -38,6 +38,9 @@ export function StaffMenu({ initials }: { initials: string; isAdmin?: boolean })
   const items = [
     // toutes mes discussions, façon WhatsApp (0048)
     { href: "/coach/messages", label: "Messages", icon: <MessagesSquare size={15} /> },
+    // un message à tous les joueurs d'un coup, et les challenges du mois (0057)
+    { href: "/coach/annonces", label: "Message à tous", icon: <Megaphone size={15} /> },
+    { href: "/coach/challenges", label: "Challenges", icon: <Trophy size={15} /> },
     { href: "/coach/parametres", label: "Réglages", icon: <Settings size={15} /> },
   ];
 
@@ -61,7 +64,7 @@ export function StaffMenu({ initials }: { initials: string; isAdmin?: boolean })
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-11 z-40 w-44 overflow-hidden rounded-xl border border-navy-100 bg-white shadow-lg"
+          className="absolute right-0 top-11 z-40 w-48 overflow-hidden rounded-xl border border-navy-100 bg-white shadow-lg"
         >
           {items.map((item) => {
             const active = pathname.startsWith(item.href);
