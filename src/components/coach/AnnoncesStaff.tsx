@@ -194,7 +194,7 @@ function LigneAnnonce({
       <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-navy-700">{a.body}</p>
       {demande && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="text-[13px] text-navy-500">{erreur || "Il disparaît aussi chez les joueurs."}</span>
+          <span className="w-full text-[13px] text-navy-500">{erreur || "Il disparaît aussi chez les joueurs."}</span>
           <Button variant="secondary" size="sm" onClick={() => setDemande(false)}>
             Garder
           </Button>

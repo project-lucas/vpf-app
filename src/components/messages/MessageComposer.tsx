@@ -77,12 +77,24 @@ export function MessageComposer({
     return () => query.removeEventListener("change", apply);
   }, []);
 
-  // la zone grandit avec le texte, jusqu'à un plafond au-delà duquel elle défile
+  // la zone grandit avec le texte, jusqu'à un plafond au-delà duquel elle défile ;
+  // remesurée quand sa largeur change : dans un fil encore caché (liste des
+  // discussions au premier plan) elle mesure 0 et resterait aplatie
   useLayoutEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, TEXTAREA_MAX_PX)}px`;
+    let largeur = -1;
+    const ajuster = () => {
+      largeur = el.clientWidth;
+      el.style.height = "auto";
+      if (largeur) el.style.height = `${Math.min(el.scrollHeight, TEXTAREA_MAX_PX)}px`;
+    };
+    ajuster();
+    const vue = new ResizeObserver(() => {
+      if (el.clientWidth !== largeur) ajuster();
+    });
+    vue.observe(el);
+    return () => vue.disconnect();
   }, [draft]);
 
   // un aperçu local n'est valable que le temps du montage

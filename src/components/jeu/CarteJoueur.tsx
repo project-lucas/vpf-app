@@ -84,22 +84,20 @@ export function CarteJoueur({
         {[position, categorie, club].filter(Boolean).join(" · ")}
       </p>
 
-      <div className="relative mt-5 flex items-end gap-5">
+      <div className="relative mt-5 flex items-center gap-5">
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="ed-value min-w-0 truncate text-[20px] text-white">
-              {levelTitle(xp.level)} {xp.level}
-            </span>
-            <span className="shrink-0 text-[13px] font-semibold tabular-nums text-white/70">
-              encore {xp.levelTarget - xp.levelXp} XP
-            </span>
-          </div>
+          <p className="ed-value text-[20px] text-white">
+            {levelTitle(xp.level)} {xp.level}
+          </p>
           <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/15">
             <div
               className="h-full rounded-full bg-warm transition-[width] duration-700 ease-out"
               style={{ width: `${Math.max(3, (xp.levelXp / xp.levelTarget) * 100)}%` }}
             />
           </div>
+          <p className="mt-1.5 text-[13px] font-semibold tabular-nums text-white/70">
+            Encore {xp.levelTarget - xp.levelXp} XP avant le niveau {xp.level + 1}
+          </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Ballon jours={serie} taille={46} />
