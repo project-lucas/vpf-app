@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { saveHygieneLog } from "@/app/actions/hygiene";
 import { EdButton } from "@/components/editorial/forms";
 import { CheckIcon } from "@/components/icons";
+import { Illu } from "@/components/jeu/Illu";
+import { useJeu } from "@/components/jeu/Jeu";
+import { XP_VALUES } from "@/lib/gamification";
+import { successFeedback } from "@/lib/feedback";
+import { ILLU_CRITERE } from "./illustrations";
 import {
   HYGIENE_CRITERIA,
   HYGIENE_MAX,
@@ -17,6 +22,12 @@ import type { HygieneCriterion, HygieneLog } from "@/lib/types";
 const QUICK_HOURS = [6, 7, 8, 9, 10];
 /** Point de départ des boutons ±30 min quand rien n'est encore choisi. */
 const SLEEP_DEFAULT_HOURS = 8;
+
+/** Touche de notation : à tranche, verte une fois choisie. */
+const touche = (active: boolean) =>
+  `ed-value h-12 rounded-[14px] border-2 border-b-4 text-[20px] transition-transform active:translate-y-0.5 ${
+    active ? "border-[#2a7536] bg-[#3fa34d] text-white" : "border-bord bg-card text-ink"
+  }`;
 
 type Scores = Record<HygieneCriterion, number | null>;
 
@@ -39,8 +50,10 @@ function SleepPicker({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="ed-overline">Sommeil de la nuit dernière</p>
-        <p className="ed-value text-sm text-orange">
+        <p className="flex items-center gap-2 text-[15px] font-semibold">
+          <Illu nom="sommeil" taille={30} /> Sommeil de la nuit dernière
+        </p>
+        <p className="ed-value text-[20px] text-[#2a7536]">
           {value === null ? "—" : formatHours(value)}
         </p>
       </div>
@@ -54,11 +67,7 @@ function SleepPicker({
               type="button"
               aria-pressed={active}
               onClick={() => onChange(hours)}
-              className={`ed-value h-11 rounded-md border-2 text-base transition-colors ${
-                active
-                  ? "border-ink bg-ink text-paper"
-                  : "border-ink/40 bg-card text-ink hover:border-ink"
-              }`}
+              className={touche(active)}
             >
               {hours}h
             </button>
@@ -71,7 +80,7 @@ function SleepPicker({
           type="button"
           onClick={() => step(-0.5)}
           disabled={value !== null && value <= SLEEP_MIN_HOURS}
-          className="ed-meta h-9 flex-1 rounded-md border-2 border-ink/40 bg-card text-[11px] text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-11 flex-1 rounded-[14px] border-2 border-bord bg-card text-[14px] font-semibold text-ink active:bg-tan disabled:cursor-not-allowed disabled:opacity-40"
         >
           − 30 min
         </button>
@@ -79,7 +88,7 @@ function SleepPicker({
           type="button"
           onClick={() => step(0.5)}
           disabled={value !== null && value >= SLEEP_MAX_HOURS}
-          className="ed-meta h-9 flex-1 rounded-md border-2 border-ink/40 bg-card text-[11px] text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-11 flex-1 rounded-[14px] border-2 border-bord bg-card text-[14px] font-semibold text-ink active:bg-tan disabled:cursor-not-allowed disabled:opacity-40"
         >
           + 30 min
         </button>
@@ -90,11 +99,13 @@ function SleepPicker({
 
 /** Rangée de 5 boutons de notation (1 → 5). */
 function ScoreRow({
+  illu,
   label,
   hint,
   value,
   onChange,
 }: {
+  illu: string;
   label: string;
   hint: string;
   value: number | null;
@@ -103,8 +114,10 @@ function ScoreRow({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="ed-overline">{label}</p>
-        <p className="ed-value text-sm text-orange">{value === null ? "—" : `${value}/5`}</p>
+        <p className="flex items-center gap-2 text-[15px] font-semibold">
+          <Illu nom={illu} taille={30} /> {label}
+        </p>
+        <p className="ed-value text-[20px] text-[#2a7536]">{value === null ? "—" : `${value}/5`}</p>
       </div>
       <div role="group" aria-label={label} className="mt-2 grid grid-cols-5 gap-1.5">
         {Array.from({ length: HYGIENE_MAX }, (_, i) => i + 1).map((score) => {
@@ -115,18 +128,14 @@ function ScoreRow({
               type="button"
               aria-pressed={active}
               onClick={() => onChange(score)}
-              className={`ed-value h-11 rounded-md border-2 text-base transition-colors ${
-                active
-                  ? "border-ink bg-ink text-paper"
-                  : "border-ink/40 bg-card text-ink hover:border-ink"
-              }`}
+              className={touche(active)}
             >
               {score}
             </button>
           );
         })}
       </div>
-      <p className="mt-1.5 font-body text-[11px] text-muted">{hint}</p>
+      <p className="mt-1.5 font-body text-[13px] text-meta">{hint}</p>
     </div>
   );
 }
@@ -162,6 +171,8 @@ export function HygieneForm({
     proteins: initial?.proteins ?? null,
     vitamins: initial?.vitamins ?? null,
   });
+  const { gagner } = useJeu();
+  const pied = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -207,6 +218,9 @@ export function HygieneForm({
     setLoading(false);
     if (result.ok) {
       setSaved(true);
+      successFeedback();
+      // la première note du jour rapporte ; la corriger ensuite, non
+      if (!initial) gagner(XP_VALUES.hygiene, "hygiene", pied.current);
       onSaved?.();
     } else {
       setError(result.error);
@@ -214,10 +228,10 @@ export function HygieneForm({
   }
 
   return (
-    <div className={frameless ? "" : "rounded-lg border-2 border-ink bg-card p-4"}>
+    <div className={frameless ? "" : "ed-carte p-4"}>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="ed-value text-lg text-ink">{dateLabel}</p>
-        {initial && !saved && <p className="ed-meta text-[10px] text-meta">Déjà noté</p>}
+        <p className="ed-value text-[20px] text-ink">{dateLabel}</p>
+        {initial && !saved && <p className="text-[13px] font-semibold text-meta">Déjà noté</p>}
       </div>
 
       <div className="mt-4">
@@ -234,6 +248,7 @@ export function HygieneForm({
         {HYGIENE_CRITERIA.map((criterion) => (
           <ScoreRow
             key={criterion.key}
+            illu={ILLU_CRITERE[criterion.key]}
             label={criterion.label}
             hint={criterion.hint}
             value={scores[criterion.key]}
@@ -244,6 +259,7 @@ export function HygieneForm({
 
       {error && <p className="mt-4 font-body text-sm text-danger">{error}</p>}
 
+      <div ref={pied}>
       <EdButton
         variant={saved ? "ghost" : "red"}
         full
@@ -263,6 +279,7 @@ export function HygieneForm({
           "Valider ma journée"
         )}
       </EdButton>
+      </div>
     </div>
   );
 }
