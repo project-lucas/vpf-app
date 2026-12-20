@@ -1,11 +1,9 @@
-import Image from "next/image";
 import { createClient, getCachedUser } from "@/lib/supabase/server";
 import {
   addDays,
   currentWeekStart,
   formatDateFr,
   formatWeekRangeFr,
-  isoWeekNumber,
   parisNow,
 } from "@/lib/dates";
 import { activeDayStreak } from "@/lib/discipline";
@@ -14,12 +12,10 @@ import { HYGIENE_MISSION_START } from "@/lib/hygiene";
 import { PlanningView } from "@/components/planning/PlanningView";
 import { WeeklyReviewLauncher } from "@/components/planning/WeeklyReviewLauncher";
 import { MatchSheetLauncher } from "@/components/planning/MatchSheetLauncher";
-import { StreakBanner } from "@/components/planning/StreakBanner";
 import { IntegrationCard } from "@/components/planning/IntegrationCard";
 import { getIntegrationRows } from "@/lib/integration-data";
-import { Overline, DisplayTitle, DoubleRule } from "@/components/editorial/primitives";
-import { DiscordIcon } from "@/components/icons";
-import { DISCORD_INVITE_URL } from "@/lib/constants";
+import { Illu } from "@/components/jeu/Illu";
+import { getEtatJeu, getPointages } from "@/lib/jeu/etat";
 import { computeMatchRecords } from "@/lib/gamification";
 import type { DayOutcome } from "@/components/planning/DisciplineCalendar";
 import type {
@@ -47,7 +43,7 @@ export default async function PlanningPage() {
   const [
     { data: events },
     { data: completions },
-    { data: allCompletions },
+    allCompletions,
     { data: coachRow },
     { data: lastReview },
     { data: coachFocusRow },
@@ -55,6 +51,7 @@ export default async function PlanningPage() {
     { data: matchStats },
     { data: hygieneToday },
     { data: hygieneDates },
+    etat,
   ] = await Promise.all([
     supabase
       .from("planned_events")
@@ -68,15 +65,10 @@ export default async function PlanningPage() {
       .eq("player_id", user.id)
       .eq("week_start", weekStart),
     // historique complet pour la série en cours (badge flamme)
-    supabase
-      .from("event_completions")
-      .select("status, week_start, weekday, event_time")
-      .eq("player_id", user.id),
+    getPointages(user.id),
     supabase
       .from("players")
-      .select(
-        "availability, offer, coach:profiles!players_coach_id_fkey(first_name, last_name, whatsapp_number)"
-      )
+      .select("availability, offer")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -113,6 +105,7 @@ export default async function PlanningPage() {
       .select("log_date")
       .eq("player_id", user.id)
       .gte("log_date", HYGIENE_MISSION_START),
+    getEtatJeu(user.id),
   ]);
 
   // parcours d'intégration (semaines A à E) : la liste de tâches posée d'office
@@ -122,24 +115,10 @@ export default async function PlanningPage() {
       ? (await getIntegrationRows(supabase, [{ id: user.id }]))[user.id]
       : null;
 
-  // Contact coach : gardé pour l'intitulé du bouton (l'équipe échange sur Discord)
-  const coach = coachRow?.coach
-    ? ((Array.isArray(coachRow.coach) ? coachRow.coach[0] : coachRow.coach) as {
-        first_name: string;
-        last_name: string;
-        whatsapp_number: string;
-      } | null)
-    : null;
-
-  // série de jours actifs : au moins un pointage "done" dans la journée — la
-  // chaîne ne casse que sur un jour où RIEN n'a été fait (matérialisé en
-  // not_done par le cron dès la nuit suivante)
-  const streak = activeDayStreak(allCompletions ?? [], now.date);
-
   // série que le joueur ATTEINT en bouclant aujourd'hui = série jusqu'à hier + 1.
   // Robuste au décalage : ne dépend pas de l'état de la journée en cours (donc
   // pas de double comptage si on dé-coche puis re-coche la dernière tâche).
-  const streakOnComplete = activeDayStreak(allCompletions ?? [], addDays(now.date, -1)) + 1;
+  const streakOnComplete = activeDayStreak(allCompletions, addDays(now.date, -1)) + 1;
 
   // Offre formation : la mission d'hygiène est due chaque jour depuis son
   // ouverture et compte comme une tâche de la journée (frise + calendrier).
@@ -151,7 +130,7 @@ export default async function PlanningPage() {
   const dayHistory: Record<string, DayOutcome> = {};
   {
     const byDate = new Map<string, { done: number; total: number }>();
-    for (const c of allCompletions ?? []) {
+    for (const c of allCompletions) {
       const date = addDays(c.week_start, c.weekday - 1);
       if (date > now.date) continue;
       const entry = byDate.get(date) ?? { done: 0, total: 0 };
@@ -229,8 +208,6 @@ export default async function PlanningPage() {
       ? { text: playerFocus, source: "player" as const }
       : null;
 
-  const weekNo = String(isoWeekNumber(weekStart)).padStart(2, "0");
-
   // Mission journalière : noter son hygiène de vie, tous les soirs. Réservée à
   // l'offre formation (src/lib/offers.ts) — un joueur perf ne la voit jamais.
   const hygieneMission = hasMission
@@ -241,55 +218,10 @@ export default async function PlanningPage() {
       }
     : null;
 
+  const absent = coachRow?.availability && coachRow.availability !== "available";
+
   return (
-    <>
-      {/* Header rétro : surtitre semaine → titre varsity → filet double.
-          Logo du club dans l'angle supérieur droit : blend multiply pour fondre
-          son fond blanc dans le papier + légère sépia pour la teinte rétro. */}
-      <div className="relative">
-        <Overline>Planning · Semaine {weekNo}</Overline>
-        <DisplayTitle className="mt-2 text-[42px]">Ma Semaine</DisplayTitle>
-        <Image
-          src="/vpf-embleme-v2.png"
-          alt="Logo VPF"
-          width={53}
-          height={80}
-          className="pointer-events-none absolute -top-1 right-0 h-20 w-auto select-none"
-          style={{ mixBlendMode: "multiply" }}
-        />
-      </div>
-
-      <DoubleRule className="mt-3" />
-
-      {/* Indisponibilité (posée par le coach) : la série et la discipline sont
-          gelées — pas de rappels ni de jours comptés ratés pendant l'absence */}
-      {coachRow?.availability && coachRow.availability !== "available" && (
-        <div className="mt-5 rounded-md border-2 border-ink bg-tan/50 px-4 py-3">
-          <p className="ed-overline">
-            {coachRow.availability === "injured" ? "Mode blessé" : "Mode vacances"}
-          </p>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink">
-            {coachRow.availability === "injured"
-              ? "Ta série et ta discipline sont gelées le temps de te soigner. Récupère bien — le terrain t'attend. 💪"
-              : "Ta série et ta discipline sont gelées pendant tes vacances. Profite, et reviens en forme. ☀️"}
-          </p>
-        </div>
-      )}
-
-      {/* Série de jours complets : fondu dans le papier. Scoreboard deux tons —
-          éclair + chiffre rouge brique (le héros), « JOURS DE SUITE » navy,
-          « DE PROGRESSION » en surtitre mono rouge pour la respiration. */}
-      <StreakBanner streak={streak} storageScope={user.id} />
-      <p className="ed-meta mt-3 text-[11px] leading-relaxed text-meta">
-        {streak === 0
-          ? "Lance ta série — boucle ta journée."
-          : streak === 1
-            ? "1 jour de suite — enchaîne."
-            : "Garde le rythme — reste régulier."}
-      </p>
-
-      {integration && <IntegrationCard row={integration} />}
-
+    <div className="space-y-7">
       <PlanningView
         playerId={user.id}
         events={(events ?? []) as PlannedEvent[]}
@@ -303,41 +235,59 @@ export default async function PlanningPage() {
         streakOnComplete={streakOnComplete}
         hygieneMission={hygieneMission}
         weeklyReview={weeklyReview}
+        jeu={
+          etat.quetes.pretes && !absent
+            ? {
+                quetes: etat.quetes.liste,
+                recuperees: etat.quetes.recuperees,
+                coffre: etat.coffre,
+              }
+            : null
+        }
+        avant={
+          absent || integration ? (
+            <>
+              {/* Indisponibilité (posée par le coach) : série et discipline gelées */}
+              {absent && (
+                <div className="flex items-center gap-4 rounded-[22px] bg-card px-4 py-4">
+                  <Illu
+                    nom={coachRow.availability === "injured" ? "prevention" : "repos"}
+                    taille={72}
+                  />
+                  <div>
+                    <p className="ed-display text-[24px]">
+                      {coachRow.availability === "injured" ? "Mode blessé" : "Mode vacances"}
+                    </p>
+                    <p className="mt-1.5 text-[14px] leading-snug text-meta">
+                      {coachRow.availability === "injured"
+                        ? "Ta série est gelée le temps de te soigner. Le terrain t'attend."
+                        : "Ta série est gelée pendant tes vacances. Profite et reviens en forme."}
+                    </p>
+                  </div>
+                </div>
+              )}
+              {integration && <IntegrationCard row={integration} />}
+            </>
+          ) : null
+        }
       />
 
-      {/* Réponse du coach au bilan hebdo : carte éditoriale sous le planning */}
+      {/* Réponse du coach au bilan hebdo */}
       {coachReply && (
-        <div className="mt-8 rounded-md border-2 border-ink bg-tan/50 px-4 py-3">
-          <p className="ed-overline">
-            Réponse du coach · bilan de la semaine du {formatDateFr(coachReply.weekStart)}
+        <section className="rounded-[22px] bg-card px-4 py-4">
+          <p className="text-[13px] font-semibold text-meta">
+            Réponse du coach à ton bilan du {formatDateFr(coachReply.weekStart)}
           </p>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink">{coachReply.text}</p>
-        </div>
+          <p className="mt-1.5 text-[15px] leading-relaxed">{coachReply.text}</p>
+        </section>
       )}
 
-      {/* Feuille de match + bilan de la semaine : pastilles en bas à gauche.
-          « ? » jaune de rappel le week-end tant que ni l'un ni l'autre n'est rempli. */}
-      <div className="mt-8 flex flex-wrap items-center gap-2.5">
+      {/* Feuille de match + bilan de la semaine ; « ? » de rappel le week-end
+          tant que ni l'un ni l'autre n'est rempli. */}
+      <div className="grid grid-cols-2 gap-3">
         <MatchSheetLauncher records={records} hasMatch={hasMatchThisWeek} remind={remind} />
         <WeeklyReviewLauncher review={weeklyReview} remind={remind} />
       </div>
-
-      {/* Discord de l'équipe : bouton flottant en bas à droite, au-dessus de la
-          barre. L'équipe échange sur Discord ; on migrera sur WhatsApp plus tard. */}
-      {DISCORD_INVITE_URL && (
-        <a
-          href={DISCORD_INVITE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Rejoindre le Discord de l'équipe"
-          title={
-            coach ? `Discord de l'équipe · Coach ${coach.first_name} ${coach.last_name}` : "Discord de l'équipe"
-          }
-          className="fixed bottom-16 right-[22px] z-40 flex h-12 w-12 items-center justify-center rounded-md border-2 border-ink bg-paper text-[#5865F2] shadow-lg transition-transform hover:scale-105 active:scale-95 sm:right-8 lg:right-16"
-        >
-          <DiscordIcon size={24} />
-        </a>
-      )}
-    </>
+    </div>
   );
 }

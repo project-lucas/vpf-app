@@ -1,30 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import { dayCompleteFeedback, perfectWeekFeedback } from "@/lib/feedback";
-import { eventLabel, WEEKDAY_LABELS, WEEKDAY_LABELS_SHORT } from "@/lib/constants";
+import { checkEvent } from "@/app/actions/planning";
+import {
+  dayCompleteFeedback,
+  perfectWeekFeedback,
+  successFeedback,
+  tapFeedback,
+} from "@/lib/feedback";
+import { eventLabel, formatDuration, WEEKDAY_LABELS, WEEKDAY_LABELS_SHORT } from "@/lib/constants";
 import { addDays, formatTime, parisNow, timeToMinutes } from "@/lib/dates";
 import { isMissionDay } from "@/lib/hygiene";
-import { Confetti } from "@/components/Confetti";
-import { CheckIcon, FlameIcon, TrophyIcon } from "@/components/icons";
-import { Overline, Rule, Quote, StarLine } from "@/components/editorial/primitives";
+import { XP_VALUES } from "@/lib/gamification";
+import { AXE, AXE_EVENEMENT, illuEvenement } from "@/lib/jeu/axes";
+import type { Quete } from "@/lib/jeu/quetes";
+import { CheckIcon } from "@/components/icons";
+import { EnTete, SectionHead } from "@/components/editorial/primitives";
 import { EdButton } from "@/components/editorial/forms";
-import { DailyMissionCard } from "./DailyMissionCard";
-import { WeeklyReviewFixedCard, type WeeklyReviewState } from "./WeeklyReviewLauncher";
-import { DayActionList } from "./DayActionList";
+import { HygieneForm } from "@/components/hygiene/HygieneForm";
+import { Illu } from "@/components/jeu/Illu";
+import { useJeu } from "@/components/jeu/Jeu";
+import { QuetesDuJour } from "@/components/jeu/QuetesDuJour";
+import { Modal } from "@/components/ui/Modal";
 import { DisciplineCalendar, type DayOutcome } from "./DisciplineCalendar";
-import { EventCheckRow } from "./EventCheckRow";
+import { EventDetailModal } from "./EventDetailModal";
+import { LigneAction } from "./LigneAction";
 import { PlanningEditor } from "./PlanningEditor";
+import { ReviewModal, type WeeklyReviewState } from "./WeeklyReviewLauncher";
 import type { CompletionStatus, EventCompletion, HygieneLog, PlannedEvent } from "@/lib/types";
 
-const DAY_DONE_MESSAGES = [
-  "Tous tes événements du jour sont faits. C'est comme ça qu'on progresse.",
-  "Journée solide — les pros se construisent jour après jour.",
-  "Rien lâché aujourd'hui. Continue, ça finit toujours par payer.",
-  "Discipline au top. Ta série tient, garde le rythme.",
-  "Encore une journée dans la poche. Tu prends de l'avance.",
-];
+/** La mission d'hygiène et le bilan se signalent à partir de 18 h. */
+const SOIR = 18 * 60;
 
 interface Props {
   playerId: string;
@@ -52,12 +59,21 @@ interface Props {
    * offres confondues — affiché dans la journée du dimanche, non supprimable.
    */
   weeklyReview: WeeklyReviewState;
+  /** `null` tant que la migration 0057 n'est pas passée */
+  jeu: {
+    quetes: Quete[];
+    recuperees: boolean;
+    coffre: { fait: number; cible: number; ouvert: boolean };
+  } | null;
+  /** posé juste sous l'en-tête (absence, parcours d'intégration) */
+  avant?: React.ReactNode;
 }
 
 /**
- * Le planning ne montre que les créneaux de la semaine type — ce que le
- * joueur valide. Les séances du programme vivent dans l'onglet Programme,
- * elles ne s'affichent pas ici.
+ * L'écran du jour. On arrive sur « Aujourd'hui » : l'action du moment, le
+ * reste de la journée, les quêtes. La semaine est dans la bande du haut, un
+ * tap ouvre un autre jour. Les séances du programme vivent dans l'onglet
+ * Programme, elles ne s'affichent pas ici.
  */
 export function PlanningView({
   playerId,
@@ -72,18 +88,37 @@ export function PlanningView({
   streakOnComplete,
   hygieneMission,
   weeklyReview,
+  jeu,
+  avant,
 }: Props) {
+  const { gagner, annuler, feter } = useJeu();
+  const [, startTransition] = useTransition();
   const [selectedDay, setSelectedDay] = useState(todayWeekday);
   const [editMode, setEditMode] = useState(false);
-  const [celebrate, setCelebrate] = useState<"day" | "week" | null>(null);
-  // mission notée à l'instant : la frise et la célébration réagissent sans
+  const [detail, setDetail] = useState<PlannedEvent | null>(null);
+  const [missionOuverte, setMissionOuverte] = useState(false);
+  const [bilanOuvert, setBilanOuvert] = useState(false);
+  const [erreur, setErreur] = useState("");
+  // mission notée à l'instant : la bande et la célébration réagissent sans
   // attendre le rendu serveur (les props reprennent la main juste après)
   const [missionJustDone, setMissionJustDone] = useState(false);
 
+  // UI optimiste : le pointage bascule instantanément ; les props fraîches du
+  // revalidatePath de l'action reprennent la main, un échec revient tout seul.
+  const [pointages, pointer] = useOptimistic(
+    completions,
+    (curr: EventCompletion[], u: { eventId: string; status: CompletionStatus }) => {
+      const existing = curr.find((c) => c.planned_event_id === u.eventId);
+      return [
+        ...curr.filter((c) => c.planned_event_id !== u.eventId),
+        { ...(existing ?? { planned_event_id: u.eventId }), status: u.status } as EventCompletion,
+      ];
+    }
+  );
+  const completionOf = (eventId: string) => pointages.find((c) => c.planned_event_id === eventId);
+  const isDone = (e: PlannedEvent) => completionOf(e.id)?.status === "done";
+
   const todayEvents = events.filter((e) => e.weekday === todayWeekday);
-  const statusOf = (eventId: string): CompletionStatus | undefined =>
-    completions.find((c) => c.planned_event_id === eventId)?.status;
-  const doneToday = todayEvents.filter((e) => statusOf(e.id) === "done").length;
 
   // La mission d'hygiène est une tâche de la journée comme une autre : elle
   // pèse dans le % du jour. Elle n'est due que depuis son ouverture
@@ -91,12 +126,8 @@ export function PlanningView({
   // seul, sinon la mise en ligne ferait retomber les journées déjà passées.
   const missionDueOn = (date: string) => Boolean(hygieneMission) && isMissionDay(date);
   const missionDoneOn = (date: string) =>
-    date === today
-      ? missionJustDone || Boolean(hygieneMission?.notedDates.includes(date))
-      : Boolean(hygieneMission?.notedDates.includes(date));
+    (date === today && missionJustDone) || Boolean(hygieneMission?.notedDates.includes(date));
 
-  // État de chaque jour de la semaine : checkpoint + navigation en un seul
-  // composant. Complet = tout validé, partiel = fraction affichée.
   const dayStates = Array.from({ length: 7 }, (_, i) => {
     const day = i + 1;
     const date = addDays(weekStart, i);
@@ -109,385 +140,384 @@ export function PlanningView({
     );
     const mission = missionDueOn(date);
     const total = dayEvts.length + (mission ? 1 : 0);
-    const done =
-      dayEvts.filter((e) => statusOf(e.id) === "done").length +
-      (mission && missionDoneOn(date) ? 1 : 0);
-    const complete = total > 0 && done === total;
-    return { day, total, done, complete };
+    const done = dayEvts.filter(isDone).length + (mission && missionDoneOn(date) ? 1 : 0);
+    return { day, date, total, done, complete: total > 0 && done === total };
   });
-  // Compteurs du jour, mission comprise — ce que le joueur lit sous la frise.
   const missionDueToday = missionDueOn(today);
   const missionDoneToday = missionDueToday && missionDoneOn(today);
-  const todayTotal = todayEvents.length + (missionDueToday ? 1 : 0);
-  const todayDone = doneToday + (missionDoneToday ? 1 : 0);
-
-  const plannedDays = dayStates.filter((d) => d.total > 0);
-  const weekPerfect = plannedDays.length > 0 && plannedDays.every((d) => d.complete);
-
-  // prochain événement du jour pas encore passé
-  const nextEvent = todayEvents
-    .filter((e) => timeToMinutes(e.event_time) >= nowMinutes && statusOf(e.id) !== "done")
-    .sort((a, b) => a.event_time.localeCompare(b.event_time))[0];
+  const isToday = selectedDay === todayWeekday;
+  const jour = dayStates[selectedDay - 1];
 
   // Journée bouclée = toutes les tâches du planning ET la mission du jour.
-  // Appelée depuis les deux pointages possibles (un événement, la mission) ;
-  // celui qui vient d'être validé est passé en paramètre car les props
-  // serveur n'ont pas encore été rafraîchies au moment de l'appel.
-  function celebrateIfDayComplete({
-    eventsDone,
-    missionDone,
-  }: {
-    eventsDone: boolean;
-    missionDone: boolean;
-  }) {
+  // `eventsDone` / `missionDone` viennent de l'appelant : les props serveur
+  // n'ont pas encore bougé au moment de l'appel.
+  function celebrateIfDayComplete(eventsDone: boolean, missionDone: boolean) {
     if (!eventsDone || !missionDone) return;
-    // semaine parfaite : tous les autres jours bouclés, mission comprise
     const weekComplete =
-      events.filter((e) => e.weekday !== todayWeekday).every((e) => statusOf(e.id) === "done") &&
-      Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-        .filter((date) => date !== today && date <= today && missionDueOn(date))
-        .every((date) => missionDoneOn(date));
+      events.filter((e) => e.weekday !== todayWeekday).every(isDone) &&
+      dayStates
+        .filter((d) => d.date < today && missionDueOn(d.date))
+        .every((d) => missionDoneOn(d.date));
     if (weekComplete) {
       perfectWeekFeedback();
-      setCelebrate("week");
+      feter({
+        illu: "badge-semaine-parfaite",
+        surtitre: "100 % validé",
+        titre: "Semaine parfaite",
+        phrase: "Tout ce que tu avais prévu, tu l'as fait. C'est ça, la régularité.",
+      });
     } else {
       dayCompleteFeedback();
-      setCelebrate("day");
+      feter({
+        ballon: streakOnComplete,
+        surtitre: "Journée bouclée",
+        titre: streakOnComplete > 1 ? `${streakOnComplete} jours de suite` : "C'est parti",
+        phrase:
+          streakOnComplete > 1
+            ? "Ta série tient. Reviens demain pour la faire grandir."
+            : "Premier jour de ta série. Reviens demain.",
+      });
     }
   }
 
-  // pointage d'un événement : `dayComplete` est calculé par DayActionList sur
-  // l'état optimiste (les props serveur arrivent en retard)
-  function handleChecked(eventId: string, status: CompletionStatus, dayComplete: boolean) {
-    if (status !== "done") return;
-    celebrateIfDayComplete({
-      eventsDone: dayComplete,
-      missionDone: !missionDueOn(today) || missionDoneOn(today),
-    });
-  }
-
-  // saisie de la mission du jour : la dernière brique possible de la journée
-  function handleMissionDone() {
-    setMissionJustDone(true);
-    celebrateIfDayComplete({
-      eventsDone: todayEvents.every((e) => statusOf(e.id) === "done"),
-      missionDone: true,
+  function check(event: PlannedEvent, bouton: Element) {
+    const status: CompletionStatus = isDone(event) ? "not_done" : "done";
+    setErreur("");
+    if (status === "done") {
+      successFeedback();
+      gagner(XP_VALUES.eventDone, AXE_EVENEMENT[event.event_type] ?? "mental", bouton);
+      if (event.weekday === todayWeekday) {
+        // calculé sur l'état optimiste : valider vite plusieurs tâches
+        // d'affilée ne rate pas la célébration
+        const eventsDone = todayEvents.every((e) => e.id === event.id || isDone(e));
+        const missionDone = !missionDueToday || missionDoneToday;
+        setTimeout(() => celebrateIfDayComplete(eventsDone, missionDone), 950);
+      }
+    } else {
+      tapFeedback();
+    }
+    startTransition(async () => {
+      pointer({ eventId: event.id, status });
+      // le revalidatePath de l'action renvoie la page fraîche dans la même
+      // réponse — pas de router.refresh() (ce serait un 2e rendu complet)
+      const r = await checkEvent(event.id, weekStart, status);
+      if (!r.ok) {
+        if (status === "done") annuler(XP_VALUES.eventDone);
+        setErreur(r.error);
+      }
     });
   }
 
   if (editMode) {
     return (
       <div>
-        <div className="mb-5 flex items-center justify-between">
-          <Overline>Ma semaine type</Overline>
-          <EdButton variant="ghost" className="!px-4 !py-2 !text-sm" onClick={() => setEditMode(false)}>
-            Terminé
-          </EdButton>
+        <EnTete
+          titre="Ma semaine type"
+          action={
+            <EdButton variant="navy" className="!px-4 !py-2.5 !text-[17px]" onClick={() => setEditMode(false)}>
+              Terminé
+            </EdButton>
+          }
+        >
+          Elle revient chaque semaine. Change-la quand tes horaires bougent.
+        </EnTete>
+        <div className="mt-6">
+          <PlanningEditor playerId={playerId} events={events} />
         </div>
-        <PlanningEditor playerId={playerId} events={events} />
       </div>
     );
   }
 
-  const dayEvents = events.filter((e) => e.weekday === selectedDay);
-
-  const completionFor = (list: EventCompletion[], eventId: string) =>
-    list.find((c) => c.planned_event_id === eventId);
+  const dayEvents = events
+    .filter((e) => e.weekday === selectedDay)
+    .sort((a, b) => a.event_time.localeCompare(b.event_time));
+  const aFaire = dayEvents.filter((e) => !isDone(e));
+  // l'action du moment : la prochaine à venir, sinon la première oubliée
+  const vedette = isToday
+    ? (aFaire.find((e) => timeToMinutes(e.event_time) + 30 >= nowMinutes) ?? aFaire[0])
+    : undefined;
+  const liste = dayEvents.filter((e) => e !== vedette);
+  const ordonnee = [...liste.filter((e) => !isDone(e)), ...liste.filter(isDone)];
+  const missionVisible = isToday && hygieneMission;
+  const bilanVisible = selectedDay === 7;
+  const repos = dayEvents.length === 0 && !missionVisible && !bilanVisible;
 
   return (
-    <div>
-      {/* Grille des 7 jours : checkpoint + navigation. Validé = case encre + coche,
-          aujourd'hui = case orange + flamme. */}
-      {(events.length > 0 || plannedDays.length > 0) && (
-        <div className="mt-6">
-          {/* En-tête frise : lien Trophées + filet + calendrier d'historique */}
-          <div className="mb-3 flex items-center gap-3">
-            <Link
-              href="/dashboard?section=records"
-              className="ed-overline flex items-center gap-1.5 transition-colors hover:brightness-90"
-            >
-              <TrophyIcon size={13} /> Trophées
-            </Link>
-            <span aria-hidden className="h-px flex-1 bg-ink/25" />
-            <DisciplineCalendar history={dayHistory} today={today} />
-          </div>
+    <div className="space-y-7">
+      <div>
+        <EnTete
+          titre={
+            <>
+              {isToday ? "Aujourd'hui" : WEEKDAY_LABELS[selectedDay - 1]}
+              {jour.total > 0 && (
+                <span className={jour.complete ? "text-or-encre" : "text-orange"}>
+                  {" "}
+                  {jour.done}/{jour.total}
+                </span>
+              )}
+            </>
+          }
+          action={<DisciplineCalendar history={dayHistory} today={today} />}
+        />
 
-          {/* Bande des cases : reliées par une chaîne, balayée par un halo ambré */}
-          <div className="relative">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-x-1 top-1/2 z-0 h-[3px] -translate-y-1/2 bg-ink/15"
-            />
-            <div
-              aria-hidden
-              className="animate-week-wave pointer-events-none absolute top-1/2 z-0 h-9 w-9 -translate-y-1/2 rounded-full bg-warm/60 blur-lg"
-            />
-            <div className="relative z-10 grid grid-cols-7 gap-1.5">
-              {dayStates.map((d, i) => {
-                const isToday = d.day === todayWeekday;
-                const isSelected = d.day === selectedDay;
-                const isFuture = d.day > todayWeekday;
-                const partial = d.total > 0 && d.done > 0 && !d.complete;
-                const missed = !isFuture && !isToday && d.total > 0 && d.done === 0;
-                const letter = WEEKDAY_LABELS_SHORT[i][0];
-
-                // % d'accomplissement du jour (journée parfaite = 100% → coche)
-                const pct = d.total > 0 ? Math.round((d.done / d.total) * 100) : null;
-
-                // validé = navy + coche ambre ; aujourd'hui = rouge ; entamé = encre
-                let box = "border-2 border-hair bg-paper text-muted";
-                if (d.complete) box = "border-2 border-ink bg-ink text-[#F7A93B]";
-                else if (isToday) box = "border-2 border-orange bg-orange text-paper";
-                else if (partial) box = "border-2 border-ink bg-paper text-ink";
-                else if (missed) box = "border-2 border-hair bg-paper text-muted";
-
-                return (
-                  <button
-                    key={d.day}
-                    onClick={() => setSelectedDay(d.day)}
-                    aria-label={`${WEEKDAY_LABELS[i]} — ${
-                      pct !== null ? `${pct} % fait` : "repos"
-                    }`}
-                    className={`flex aspect-square w-full items-center justify-center rounded-md ${box} ${
-                      isSelected ? "outline outline-2 outline-offset-2 outline-orange" : ""
-                    }`}
-                  >
-                    {d.complete ? (
-                      // journée parfaite : la coche (plus gratifiante que « 100 % »),
-                      // rebond périodique décalé jour par jour → vague le long de la chaîne
-                      <span
-                        className="animate-check-pop inline-flex"
-                        style={{ animationDelay: `${i * 0.12}s` }}
-                      >
-                        <CheckIcon size={23} strokeWidth={2.6} />
-                      </span>
-                    ) : pct !== null && !isFuture ? (
-                      // aujourd'hui (en cours) ou jour passé : % d'accomplissement
-                      <span className="ed-value text-[11px]">{pct}%</span>
-                    ) : (
-                      <span className="ed-meta text-[10px]">{d.total === 0 ? "·" : letter}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Étiquettes des jours, alignées sous les cases */}
-          <div className="mt-1.5 grid grid-cols-7 gap-1.5">
-            {dayStates.map((d, i) => (
-              <span
+        {/* La semaine : navy et coche d'or = journée bouclée, rouge = aujourd'hui */}
+        <div className="mt-5 grid grid-cols-7 gap-1.5" role="group" aria-label="Jours de la semaine">
+          {dayStates.map((d, i) => {
+            const ceJour = d.day === todayWeekday;
+            const choisi = d.day === selectedDay;
+            const pct = d.total > 0 ? Math.round((d.done / d.total) * 100) : 0;
+            return (
+              <button
                 key={d.day}
-                className={`ed-meta text-center text-[9px] ${
-                  d.day === selectedDay ? "text-ink" : "text-muted"
+                type="button"
+                aria-pressed={choisi}
+                onClick={() => {
+                  tapFeedback();
+                  setSelectedDay(d.day);
+                }}
+                aria-label={`${WEEKDAY_LABELS[i]} ${Number(d.date.slice(8))}, ${
+                  d.total === 0 ? "repos" : `${d.done} sur ${d.total}`
+                }`}
+                className={`relative h-[58px] -skew-x-[11deg] overflow-visible rounded-[7px] border-2 transition-transform active:scale-95 ${
+                  d.complete
+                    ? "border-ink bg-ink text-warm"
+                    : ceJour
+                      ? "border-orange bg-card text-orange"
+                      : "border-bord bg-card text-meta"
                 }`}
               >
-                {WEEKDAY_LABELS_SHORT[i]}
-              </span>
-            ))}
-          </div>
-
-          {weekPerfect ? (
-            <StarLine className="mt-4 text-[11px]">Semaine parfaite — tout est validé</StarLine>
-          ) : (
-            <p className="ed-meta mt-4 text-center text-[11px] leading-relaxed text-meta">
-              {todayTotal > 0 && todayDone === todayTotal ? (
-                <span className="text-orange">Checkpoint du jour validé — belle lancée.</span>
-              ) : missionDueToday && !missionDoneToday && doneToday === todayEvents.length ? (
-                "Il ne te reste que ta mission du jour — note ton hygiène de vie."
-              ) : nextEvent ? (
-                <>
-                  Aujourd&apos;hui {todayDone}/{todayTotal} · prochain{" "}
-                  <span className="text-ink">{eventLabel(nextEvent)}</span> à{" "}
-                  {formatTime(nextEvent.event_time)}
-                </>
-              ) : todayTotal > 0 ? (
-                "Plus rien de prévu — pointe ta journée."
-              ) : (
-                "Rien de prévu aujourd'hui."
-              )}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Focus de la semaine : consigne coach ou axe du bilan joueur */}
-      {focus && (
-        <div className="mt-6 rounded-md border-2 border-ink bg-card p-4">
-          <Overline>Ton focus cette semaine</Overline>
-          <Quote className="mt-2 text-lg">{focus.text}</Quote>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <span className="ed-meta text-[10px] text-meta">
-              {focus.source === "coach" ? "Défini par ton coach" : "Issu de ton dernier bilan"}
-            </span>
-            {focus.source === "player" && (
-              <Link
-                href="/dashboard?section=historique"
-                className="ed-meta flex items-center gap-1 text-[10px] text-orange underline-offset-2 hover:underline"
-              >
-                Ajuster ›
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Célébration : journée bouclée, ou semaine parfaite (encore mieux) */}
-      {celebrate && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 px-8"
-          onClick={() => setCelebrate(null)}
-        >
-          <Confetti count={celebrate === "week" ? 120 : 60} />
-          <div
-            className="animate-pop w-full max-w-sm overflow-hidden rounded-lg border-2 border-ink bg-paper text-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Bandeau navy : médaillon qui vacille + halo ambré pulsant */}
-            <div className="bg-ink px-8 pb-6 pt-8">
-              <span className="animate-streak-glow mx-auto flex h-20 w-20 items-center justify-center rounded-full border-2 border-warm/50 bg-ink text-orange">
-                {celebrate === "week" ? (
-                  <TrophyIcon size={40} className="animate-flame-pulse" />
-                ) : (
-                  <CheckIcon size={44} className="animate-flame-pulse" />
+                {!d.complete && pct > 0 && (
+                  <i
+                    aria-hidden
+                    className="absolute inset-x-0 bottom-0 block rounded-b-[5px] bg-ink/10"
+                    style={{ height: `${pct}%` }}
+                  />
                 )}
-              </span>
-              <p className="ed-overline mt-4 text-warm">
-                {celebrate === "week" ? "Semaine · 100 %" : "Checkpoint validé"}
-              </p>
-            </div>
-
-            {/* Corps crème : titre + série (le héros) + score + message du jour */}
-            <div className="px-8 pb-8 pt-6">
-              <p className="ed-display text-[30px] text-ink">
-                {celebrate === "week" ? "Semaine parfaite" : "Journée bouclée"}
-              </p>
-
-              {/* Série atteinte : flamme + gros chiffre, la récompense qui motive */}
-              <div className="mt-4 flex items-center justify-center gap-2.5">
-                <FlameIcon size={26} className="animate-flame-pulse text-orange" />
-                <span className="ed-value text-[40px] leading-none text-orange">
-                  {streakOnComplete}
+                <span className="relative flex skew-x-[11deg] flex-col items-center">
+                  <span className="text-[12px] font-bold leading-none">{WEEKDAY_LABELS_SHORT[i][0]}</span>
+                  <span className="ed-value mt-1 flex h-[22px] items-center text-[21px]">
+                    {d.complete ? <CheckIcon size={20} strokeWidth={3.2} /> : Number(d.date.slice(8))}
+                  </span>
                 </span>
-                <span className="ed-display text-left text-[15px] leading-[0.9] text-ink">
-                  {streakOnComplete > 1 ? "Jours" : "Jour"}
-                  <br />
-                  de suite
-                </span>
+                {choisi && (
+                  <i aria-hidden className="absolute -bottom-[9px] left-[18%] right-[18%] block h-1 bg-orange" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {isToday && avant}
+
+      {erreur && (
+        <p role="alert" className="rounded-2xl bg-[#fdebec] px-4 py-3 text-[14px] font-semibold text-danger">
+          {erreur}
+        </p>
+      )}
+
+      {events.length === 0 ? (
+        <div className="flex flex-col items-center py-4 text-center">
+          <Illu nom="planning" taille={132} />
+          <p className="ed-display mt-4 text-[30px]">Pose ta semaine</p>
+          <p className="mt-2 max-w-[19rem] text-[15px] leading-relaxed text-meta">
+            Entraînements, matchs, révisions : mets-les une fois, ils reviennent chaque semaine.
+          </p>
+          <EdButton variant="red" onClick={() => setEditMode(true)} className="mt-5">
+            Construire ma semaine
+          </EdButton>
+        </div>
+      ) : (
+        <div>
+          {vedette && (
+            <ActionDuMoment
+              event={vedette}
+              enRetard={timeToMinutes(vedette.event_time) + 30 < nowMinutes}
+              onCocher={(b) => check(vedette, b)}
+              onDetail={() => setDetail(vedette)}
+            />
+          )}
+
+          {isToday && !vedette && dayEvents.length > 0 && (
+            <div className="ed-nuit flex items-center gap-4 px-5 py-4">
+              <Illu nom={jour.complete ? "trophee" : "hygiene"} taille={84} />
+              <div>
+                <p className="ed-display text-[28px] text-white">
+                  {jour.complete ? "Tout est fait" : "Plus qu'une chose"}
+                </p>
+                <p className="mt-1.5 text-[14px] leading-snug text-white/80">
+                  {jour.complete
+                    ? "Ta journée est bouclée. Repose-toi, tu l'as mérité."
+                    : "Ton planning est fini. Note ta journée ce soir."}
+                </p>
               </div>
-
-              <p className="ed-meta mt-3 text-[10px] text-meta">
-                {celebrate === "week"
-                  ? "Semaine complète — 100 % validé"
-                  : `${todayTotal}/${todayTotal} tâches validées aujourd'hui`}
-              </p>
-
-              <p className="ed-meta mt-2 text-[11px] leading-relaxed text-meta">
-                {celebrate === "week"
-                  ? "Tous tes checkpoints validés. C'est ça, la régularité d'un pro."
-                  : DAY_DONE_MESSAGES[(todayWeekday - 1) % DAY_DONE_MESSAGES.length]}
-              </p>
-
-              <EdButton onClick={() => setCelebrate(null)} full className="mt-6">
-                Continuer
-              </EdButton>
             </div>
-          </div>
+          )}
+
+          {repos && (
+            <div className="flex items-center gap-4 rounded-[22px] bg-card px-4 py-4">
+              <Illu nom="repos" taille={84} />
+              <div>
+                <p className="ed-display text-[26px]">Jour de repos</p>
+                <p className="mt-1.5 text-[14px] leading-snug text-meta">
+                  Rien de prévu. Ta série est protégée, récupère bien.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <ul className={`divide-y divide-hair ${vedette ? "mt-3" : ""}`}>
+            {ordonnee.map((e) => (
+              <LigneAction
+                key={e.id}
+                illu={illuEvenement(e)}
+                titre={eventLabel(e)}
+                detail={`${formatTime(e.event_time)} · ${formatDuration(e.duration_minutes)}`}
+                xp={selectedDay <= todayWeekday ? XP_VALUES.eventDone : undefined}
+                fait={isDone(e)}
+                couleur={AXE[AXE_EVENEMENT[e.event_type] ?? "mental"].couleur}
+                onOuvrir={() => setDetail(e)}
+                onCocher={selectedDay <= todayWeekday ? (b) => check(e, b) : undefined}
+              />
+            ))}
+            {missionVisible && (
+              <LigneAction
+                illu="hygiene"
+                titre="Noter ma journée"
+                detail={missionDoneToday ? "Notée. Tu peux corriger" : "Ce soir · sommeil, eau, repas"}
+                xp={XP_VALUES.hygiene}
+                fait={missionDoneToday}
+                couleur={AXE.hygiene.couleur}
+                rappel={!missionDoneToday && nowMinutes >= SOIR}
+                onOuvrir={() => setMissionOuverte(true)}
+              />
+            )}
+            {bilanVisible && (
+              <LigneAction
+                illu="bilan"
+                titre="Bilan de la semaine"
+                detail={weeklyReview.hasReview ? "Envoyé. Tu peux compléter" : "18h00 · deux minutes"}
+                fait={weeklyReview.hasReview}
+                couleur={AXE.mental.couleur}
+                rappel={todayWeekday === 7 && !weeklyReview.hasReview && nowMinutes >= SOIR}
+                onOuvrir={() => setBilanOuvert(true)}
+              />
+            )}
+          </ul>
+
+          {!isToday && dayEvents.length > 0 && (
+            <p className="mt-3 text-[13px] text-meta">
+              {selectedDay > todayWeekday
+                ? "Tu pourras cocher ces actions le jour venu."
+                : "Jour passé : tu peux encore valider ce que tu as fait."}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => setEditMode(true)}
+            className="mt-2 flex min-h-11 items-center text-[14px] font-semibold text-meta underline decoration-bord decoration-2 underline-offset-4"
+          >
+            Modifier ma semaine type
+          </button>
         </div>
       )}
 
-      <Rule thin className="my-5" />
+      {isToday && jeu && (
+        <QuetesDuJour quetes={jeu.quetes} recuperees={jeu.recuperees} coffre={jeu.coffre} />
+      )}
 
-      <>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="ed-display text-[22px] text-ink">
-              {WEEKDAY_LABELS[selectedDay - 1]}
-              {selectedDay === todayWeekday && (
-                <span className="text-orange"> · aujourd&apos;hui</span>
-              )}
-              {selectedDay < todayWeekday && <span className="text-meta"> · rattrapage</span>}
-            </p>
-            <button
-              onClick={() => setEditMode(true)}
-              className="ed-meta shrink-0 text-[10px] text-meta underline-offset-2 hover:text-ink hover:underline"
-            >
-              Modifier ma semaine
-            </button>
+      {isToday && focus && (
+        <section>
+          <SectionHead droite={focus.source === "coach" ? "par ton coach" : "de ton bilan"}>
+            Mon focus
+          </SectionHead>
+          <div className="mt-2 flex items-center gap-4">
+            <Illu nom="objectif" taille={66} />
+            <p className="ed-serif min-w-0 flex-1 text-[21px]">{focus.text}</p>
           </div>
+        </section>
+      )}
 
-          {/* Mission du jour (offre formation) : posée avant les tâches du
-              planning, et présente même quand la semaine type est vide — elle
-              revient tous les jours, indépendamment des événements pointés. */}
-          {hygieneMission && selectedDay === todayWeekday && (
-            <DailyMissionCard
-              date={today}
-              dateLabel={hygieneMission.dateLabel}
-              log={hygieneMission.log}
-              done={missionDoneToday}
-              nowMinutes={nowMinutes}
-              onDone={handleMissionDone}
-            />
-          )}
+      {detail && (
+        <EventDetailModal
+          event={detail}
+          completion={completionOf(detail.id)}
+          open
+          onClose={() => setDetail(null)}
+        />
+      )}
+      {hygieneMission && (
+        <Modal
+          open={missionOuverte}
+          onClose={() => setMissionOuverte(false)}
+          title="Ma journée"
+          variant="retro"
+        >
+          <HygieneForm
+            date={today}
+            dateLabel={hygieneMission.dateLabel}
+            initial={hygieneMission.log}
+            frameless
+            onSaved={() => {
+              setMissionJustDone(true);
+              setTimeout(() => setMissionOuverte(false), 900);
+              if (!missionDoneToday) {
+                setTimeout(() => celebrateIfDayComplete(todayEvents.every(isDone), true), 1100);
+              }
+            }}
+          />
+        </Modal>
+      )}
+      <ReviewModal open={bilanOuvert} onClose={() => setBilanOuvert(false)} review={weeklyReview} />
+    </div>
+  );
+}
 
-          {/* Bilan de la semaine : rendez-vous fixe du dimanche 18 h (toutes
-              offres). Pas un événement de la semaine type — non supprimable. */}
-          {selectedDay === 7 && (
-            <WeeklyReviewFixedCard
-              review={weeklyReview}
-              nowMinutes={nowMinutes}
-              isToday={todayWeekday === 7}
-            />
-          )}
-
-          {events.length === 0 ? (
-            <div className="border-2 border-hair px-5 py-10 text-center">
-              <p className="ed-display text-[24px] text-ink">Planning vide</p>
-              <p className="ed-meta mt-2 text-[10px] leading-relaxed text-meta">
-                Les pros ont une routine. Pose tes entraînements, ta prépa et tes habitudes.
-              </p>
-              <EdButton onClick={() => setEditMode(true)} className="mt-5 !px-4 !py-2.5 !text-sm">
-                Construire ma semaine
-              </EdButton>
-            </div>
-          ) : selectedDay === todayWeekday ? (
-            /* Aujourd'hui : les tâches du planning, À faire / Fait */
-            <DayActionList
-              events={dayEvents}
-              completions={completions}
-              weekStart={weekStart}
-              missionPending={missionDueToday && !missionDoneToday}
-              onEventChecked={handleChecked}
-            />
-          ) : dayEvents.length === 0 ? (
-            <p className="ed-meta py-6 text-center text-[10px] text-muted">
-              Rien de prévu ce jour-là.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {dayEvents.map((event) => (
-                <EventCheckRow
-                  key={event.id}
-                  event={event}
-                  completion={completionFor(completions, event.id)}
-                  weekStart={weekStart}
-                  canCheck={selectedDay <= todayWeekday}
-                />
-              ))}
-            </div>
-          )}
-
-          {selectedDay > todayWeekday && dayEvents.length > 0 && (
-            <p className="ed-meta mt-3 text-center text-[10px] text-muted">
-              Tu pourras pointer ces événements le jour venu.
-            </p>
-          )}
-
-          {selectedDay < todayWeekday && dayEvents.length > 0 && (
-            <p className="ed-meta mt-3 text-center text-[10px] text-meta">
-              Jour passé — tu peux encore valider ce que tu as fait.
-            </p>
-          )}
-      </>
+/** Le bloc navy : une seule chose à faire maintenant, et son bouton. */
+function ActionDuMoment({
+  event,
+  enRetard,
+  onCocher,
+  onDetail,
+}: {
+  event: PlannedEvent;
+  enRetard: boolean;
+  onCocher: (bouton: Element) => void;
+  onDetail: () => void;
+}) {
+  const axe = AXE[AXE_EVENEMENT[event.event_type] ?? "mental"];
+  const seances = event.event_type === "training_basket" || event.event_type === "prep_physique";
+  return (
+    <div className="ed-nuit relative overflow-hidden px-5 pb-5 pt-4">
+      <Illu nom={illuEvenement(event)} taille={142} className="absolute -right-5 top-1" priority />
+      <div className="relative max-w-[66%]">
+        <span className="ed-tag" style={{ background: enRetard ? "var(--color-warm)" : "var(--color-orange)" }}>
+          <span className={enRetard ? "text-ink" : ""}>{enRetard ? "À rattraper" : "Maintenant"}</span>
+        </span>
+        <p className="ed-display mt-3 text-[34px] text-white">{eventLabel(event)}</p>
+        <p className="mt-2 text-[14px] text-white/75">
+          {formatTime(event.event_time)} · {formatDuration(event.duration_minutes)} · {axe.label}
+        </p>
+      </div>
+      <div className="relative mt-4 flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={(e) => onCocher(e.currentTarget)}
+          className="ed-btn ed-btn-rouge flex-1"
+        >
+          C&apos;est fait
+          <span className="text-[17px] text-white/85">+{XP_VALUES.eventDone} XP</span>
+        </button>
+        {seances ? (
+          <Link href="/seances" className="ed-btn !bg-white/12 !shadow-none">
+            Mes séances
+          </Link>
+        ) : (
+          <button type="button" onClick={onDetail} className="ed-btn !bg-white/12 !shadow-none">
+            Conseils
+          </button>
+        )}
+      </div>
     </div>
   );
 }
