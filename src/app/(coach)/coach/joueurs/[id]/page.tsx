@@ -18,6 +18,7 @@ import { levelTitle } from "@/lib/gamification";
 import { getEtatJeu } from "@/lib/jeu/etat";
 import { getTrophees } from "@/lib/jeu/trophees";
 import { HabitCard } from "@/components/habits/HabitCard";
+import { RadarStaff } from "@/components/jeu/RadarStaff";
 import { PlayerRadar } from "@/components/stats/PlayerRadar";
 import { ShootingRecap } from "@/components/shooting/ShootingRecap";
 import { summarizeShooting } from "@/lib/shooting-zones";
@@ -1011,6 +1012,12 @@ export default async function PlayerDetailPage({
                   )}
                 </Card>
 
+                {/* Les six domaines de « Ma carte » : le staff lit la même chose que le joueur */}
+                <Card>
+                  <CardTitle>Travail fourni</CardTitle>
+                  <RadarStaff radar={etatJeu.radar} />
+                </Card>
+
                 {/* Carte de tirs : la moyenne de toutes ses feuilles de match */}
                 {shooting && (
                   <Card>
@@ -1021,7 +1028,7 @@ export default async function PlayerDetailPage({
                 {/* Radar : profil du joueur sur ses matchs (même vue que côté joueur) */}
                 {matchStats.length > 0 && (
                   <Card>
-                    <CardTitle>Radar du joueur</CardTitle>
+                    <CardTitle>Profil en match</CardTitle>
                     <PlayerRadar matches={radarMatches} />
                   </Card>
                 )}

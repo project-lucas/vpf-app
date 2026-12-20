@@ -2,13 +2,12 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getParentChild } from "@/lib/parent-data";
 import { canUseHygiene } from "@/lib/offers";
-import { computeHygieneAverages, formatHours, HYGIENE_CRITERIA } from "@/lib/hygiene";
+import { computeHygieneAverages, formatHours, HYGIENE_CRITERIA, HYGIENE_MAX } from "@/lib/hygiene";
 import { formatDateFr } from "@/lib/dates";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { HygieneRadar } from "@/components/hygiene/HygieneRadar";
 import type { HygieneLog } from "@/lib/types";
 
 export const metadata = { title: "Hygiène — VPF" };
@@ -33,7 +32,7 @@ export default async function ParentHygienePage() {
     <>
       <PageHeader
         title="Hygiène de vie"
-        subtitle={`Sommeil, hydratation et nutrition de ${child.firstName} — saisis par lui, jour après jour.`}
+        subtitle={`Sommeil, hydratation et nutrition de ${child.firstName} au jour le jour.`}
       />
 
       {averages.days === 0 ? (
@@ -49,7 +48,27 @@ export default async function ParentHygienePage() {
 
           <Card className="mt-4">
             <CardTitle>Moyennes nutrition</CardTitle>
-            <HygieneRadar averages={averages} />
+            <ul className="space-y-3.5">
+              {HYGIENE_CRITERIA.map((c) => {
+                const note = Math.round(averages.scores[c.key] * 10) / 10;
+                return (
+                  <li key={c.key}>
+                    <div className="flex items-baseline justify-between text-sm">
+                      <span className="font-semibold text-navy-800">{c.label}</span>
+                      <span className="font-bold tabular-nums text-navy-900">
+                        {note.toLocaleString("fr-FR")}/{HYGIENE_MAX}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-navy-50">
+                      <div
+                        className="h-full rounded-full bg-navy-700"
+                        style={{ width: `${(note / HYGIENE_MAX) * 100}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </Card>
 
           <Card className="mt-4">
