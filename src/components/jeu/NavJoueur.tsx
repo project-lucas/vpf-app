@@ -8,8 +8,8 @@ import { Illu } from "./Illu";
 
 const ONGLETS = [
   { href: "/seances", label: "Programme", illu: "programme" },
-  { href: "/planning", label: "Planning", illu: "planning" },
   { href: "/carte", label: "Ma carte", illu: "carte" },
+  { href: "/planning", label: "Planning", illu: "planning" },
   { href: "/dashboard", label: "Stats", illu: "stats" },
   { href: "/messages", label: "Messages", illu: "messages" },
 ];
@@ -39,9 +39,6 @@ export function NavJoueur({ nonLu }: { nonLu: boolean }) {
       window.removeEventListener("focus", focus);
     };
   }, [pathname]);
-
-  // une discussion ouverte prend tout l'écran
-  if (pathname.startsWith("/messages/")) return null;
 
   return (
     <nav

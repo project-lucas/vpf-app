@@ -1,7 +1,8 @@
 /** Contenu de chaque planche, dans l'ordre de lecture (null = case ignorée). */
 export const PLANCHES = {
   p1: { noms: ["physique", "technique", "mental", "hygiene", "prevention", "scolaire", "xp", "trophee", "coffre-ferme"] },
-  p2: { noms: ["programme", "planning", "carte", "stats", "messages", "annonces", "record", "coffre-ouvert", "challenges"] },
+  // « carte » refaite dans p13
+  p2: { noms: ["programme", "planning", null, "stats", "messages", "annonces", "record", "coffre-ouvert", "challenges"] },
   p3: { noms: ["explosivite", "vitesse", "force", "endurance", "tir", "dribble", "passe", "finition", "appuis"] },
   p4: { noms: ["confiance", "concentration", "regularite", "sommeil", "nutrition", "hydratation", "petit-dejeuner", "volume-scolaire", "devoirs"] },
   p5: { noms: ["cheville", "genou", "dos", "epaule", null, "gainage", "match", "club", "regles"] },
@@ -15,6 +16,8 @@ export const PLANCHES = {
   p10: { noms: ["defi-pompes", "defi-gainage", "defi-corde", "defi-tir-saute", "defi-panier", "defi-trois-points", "podium", "parchemin", "messages-club"] },
   p11: { noms: ["ballon-0", "niveau-titulaire", "bilan", "sortie", "video", "cadeau", "sablier", "equipe", "objectif"] },
   p12: { noms: ["referent", "mobilite", "parents", "tapis", "glucides", "proteines", "vitamines", "badge-semaines-5", "notifications"] },
+  // trois variantes par ligne : carte de joueur, référent, préparateur (ballon + haltère)
+  p13: { noms: [null, "carte", null, "fil-referent", null, null, "fil-prepa", null, null] },
 };
 
 /** Dessins dont les blancs enfermés sont du vide, pas du papier. */
