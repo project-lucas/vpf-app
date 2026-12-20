@@ -208,18 +208,22 @@ export function JeuProvider({
   useEffect(() => {
     const cle = `vpf-niveau-${joueurId}`;
     const vu = lire(cle);
-    ecrire(cle, Math.max(vu ?? 0, niveau));
+    if (vu === null) ecrire(cle, niveau);
     if (vu === null || niveau <= vu) return;
     const nouveauTitre = levelTitle(niveau) !== levelTitle(vu);
     // la pastille finit d'abord son vol
-    const attente = setTimeout(() => feter({
-      illu: levelIllu(niveau),
-      surtitre: nouveauTitre ? "Nouveau grade" : "Niveau supérieur",
-      titre: nouveauTitre ? levelTitle(niveau) : `Niveau ${niveau}`,
-      phrase: nouveauTitre
-        ? `Niveau ${niveau}. Cet écusson est à toi, il s'affiche sur ta carte.`
-        : "Ton travail paie. On continue.",
-    }), 900);
+    // (noté seulement une fois fêté : app fermée entre-temps, la fête attend)
+    const attente = setTimeout(() => {
+      ecrire(cle, niveau);
+      feter({
+        illu: levelIllu(niveau),
+        surtitre: nouveauTitre ? "Nouveau grade" : "Niveau supérieur",
+        titre: nouveauTitre ? levelTitle(niveau) : `Niveau ${niveau}`,
+        phrase: nouveauTitre
+          ? `Niveau ${niveau}. Cet écusson est à toi, il s'affiche sur ta carte.`
+          : "Ton travail paie. On continue.",
+      });
+    }, 900);
     return () => clearTimeout(attente);
   }, [niveau, joueurId, feter]);
   useEffect(() => {
