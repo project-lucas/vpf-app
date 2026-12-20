@@ -520,17 +520,17 @@ function ActionDuMoment({
         <button
           type="button"
           onClick={(e) => onCocher(e.currentTarget)}
-          className="ed-btn ed-btn-rouge flex-auto whitespace-nowrap !px-4 max-[370px]:!px-2.5"
+          className="ed-btn ed-btn-rouge flex-auto whitespace-nowrap !px-4 max-[400px]:!px-2.5"
         >
           C&apos;est fait
           <span className="text-[17px] text-white/85">+{XP_VALUES.eventDone}</span>
         </button>
         {seances ? (
-          <Link href="/seances" className="ed-btn flex-auto whitespace-nowrap !bg-white/12 !px-4 !shadow-none max-[370px]:!px-2.5">
+          <Link href="/seances" className="ed-btn flex-auto whitespace-nowrap !bg-white/12 !px-4 !shadow-none max-[400px]:!px-2.5">
             Mes séances
           </Link>
         ) : (
-          <button type="button" onClick={onDetail} className="ed-btn flex-auto whitespace-nowrap !bg-white/12 !px-4 !shadow-none max-[370px]:!px-2.5">
+          <button type="button" onClick={onDetail} className="ed-btn flex-auto whitespace-nowrap !bg-white/12 !px-4 !shadow-none max-[400px]:!px-2.5">
             Conseils
           </button>
         )}
