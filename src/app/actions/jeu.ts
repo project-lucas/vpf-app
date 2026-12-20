@@ -13,18 +13,12 @@ import {
 import { XP_TENTATIVE } from "@/lib/jeu/challenges";
 import { calculerEtat, getActes } from "@/lib/jeu/etat";
 import { tirerCoffre, XP_QUETES } from "@/lib/jeu/quetes";
+import { revaliderJoueur } from "@/lib/jeu/revalider";
 import type { ActionResult } from "@/lib/types";
 
 type Gain = { ok: true; xp: number } | { ok: false; error: string };
 
 const EXPIREE = { ok: false as const, error: "Session expirée." };
-
-/** L'XP s'affiche dans la barre du haut : tous les écrans joueur la relisent. */
-function revaliderJeu() {
-  for (const p of ["/planning", "/carte", "/dashboard", "/challenges", "/parametres"]) {
-    revalidatePath(p);
-  }
-}
 
 /**
  * Récupère la récompense des quêtes du jour. Les quêtes sont revérifiées ici,
@@ -42,7 +36,7 @@ export async function recupererQuetes(): Promise<Gain> {
     .from("player_rewards")
     .insert({ player_id: user.id, kind: "quetes", ref: parisNow().date, xp: XP_QUETES });
   if (error) return { ok: false, error: "Récupération impossible." };
-  revaliderJeu();
+  revaliderJoueur();
   return { ok: true, xp: XP_QUETES };
 }
 
@@ -59,7 +53,7 @@ export async function ouvrirCoffre(): Promise<Gain> {
     .from("player_rewards")
     .insert({ player_id: user.id, kind: "coffre", ref: currentWeekStart(), xp });
   if (error) return { ok: false, error: "Ouverture impossible." };
-  revaliderJeu();
+  revaliderJoueur();
   return { ok: true, xp };
 }
 
@@ -122,7 +116,7 @@ export async function noterChallenge(challengeId: string, value: number): Promis
     ? valeur >= challenge.target
     : valeur <= challenge.target;
   const xpApres = Math.max(avant.xp, reussi ? challenge.xp : XP_TENTATIVE);
-  revaliderJeu();
+  revaliderJoueur();
   return {
     ok: true,
     xp: xpApres - avant.xp,
@@ -146,7 +140,7 @@ export async function retirerEssai(challengeId: string, date: string): Promise<A
     .eq("player_id", user.id)
     .eq("achieved_on", date);
   if (error) return { ok: false, error: "Suppression impossible." };
-  revaliderJeu();
+  revaliderJoueur();
   return { ok: true };
 }
 

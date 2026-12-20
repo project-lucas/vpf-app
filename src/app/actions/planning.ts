@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revaliderJoueur } from "@/lib/jeu/revalider";
 import { createClient, getCachedUser } from "@/lib/supabase/server";
 import { currentWeekStart, addDays, parisNow } from "@/lib/dates";
 import {
@@ -16,8 +17,7 @@ import type { ActionResult, CompletionStatus, EventType, HabitColor } from "@/li
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
 function revalidatePlanning(playerId: string) {
-  revalidatePath("/planning");
-  revalidatePath("/dashboard");
+  revaliderJoueur();
   revalidatePath(`/coach/joueurs/${playerId}`);
 }
 

@@ -134,7 +134,7 @@ export async function setPlayerOffer(
   });
   revalidatePlayer(playerId);
   // les écrans du joueur changent de contenu (onglet Hygiène, carte Objectifs)
-  revalidatePath("/hygiene");
+  revalidatePath("/carte");
   revalidatePath("/dashboard");
   return { ok: true };
 }

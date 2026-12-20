@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revaliderJoueur } from "@/lib/jeu/revalider";
 import { createClient, getCachedUser } from "@/lib/supabase/server";
 import { addDays, parisNow } from "@/lib/dates";
 import type { ActionResult } from "@/lib/types";
@@ -14,8 +14,7 @@ export async function deleteHabit(habitId: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.from("habits").delete().eq("id", habitId);
   if (error) return { ok: false, error: "Suppression impossible." };
-  revalidatePath("/dashboard");
-  revalidatePath("/planning");
+  revaliderJoueur();
   return { ok: true };
 }
 
@@ -53,7 +52,6 @@ export async function toggleHabitCheck(habitId: string, date: string): Promise<A
       return { ok: false, error: "Enregistrement impossible." };
     }
   }
-  revalidatePath("/dashboard");
-  revalidatePath("/planning");
+  revaliderJoueur();
   return { ok: true };
 }

@@ -231,20 +231,43 @@ export function MatchStatForm({
           {error}
         </p>
       )}
-      {confirming && (
-        <p className="rounded-2xl bg-or-pale px-4 py-3 text-[14px] leading-relaxed text-or-encre">
-          <b>
-            {points} point{points > 1 ? "s" : ""}, match du {formatDateFr(date)}
-          </b>{" "}
-          : c&apos;est bien ça ? Une fois enregistrée, ta feuille ne se modifie
-          plus.
-        </p>
+      {confirming ? (
+        // la question prend la place du bouton : elle se montre entière, même
+        // au bas d'une fenêtre qui défile
+        <div
+          ref={montrer}
+          role="group"
+          aria-label="Confirmation"
+          className="scroll-mb-5 rounded-2xl bg-or-pale p-4"
+        >
+          <p className="ed-value text-[22px] text-ink">
+            {points} point{points > 1 ? "s" : ""}, c&apos;est bien ça ?
+          </p>
+          <p className="mt-1 text-[14px] leading-relaxed text-or-encre">
+            Match du {formatDateFr(date)}. Une fois enregistrée, ta feuille ne se modifie plus.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <EdButton variant="ghost" className="flex-1 !px-3" disabled={loading} onClick={() => setConfirming(false)}>
+              Corriger
+            </EdButton>
+            <EdButton type="submit" variant="red" className="flex-[1.4] !px-3" disabled={loading}>
+              {loading ? "Un instant…" : "J'enregistre"}
+            </EdButton>
+          </div>
+        </div>
+      ) : (
+        <EdButton type="submit" variant="red" full>
+          Enregistrer le match
+        </EdButton>
       )}
-      <EdButton type="submit" variant="red" full disabled={loading}>
-        {loading ? "Enregistrement…" : confirming ? "Oui, j'enregistre" : "Enregistrer le match"}
-      </EdButton>
     </form>
   );
+}
+
+/** Amène la confirmation à l'écran quand elle apparaît (référence stable : une
+ *  seule fois, pas à chaque rendu). */
+function montrer(el: HTMLDivElement | null) {
+  if (el) requestAnimationFrame(() => el.scrollIntoView({ block: "end", behavior: "smooth" }));
 }
 
 function Compteur({
@@ -264,7 +287,7 @@ function Compteur({
     <div className="flex shrink-0 items-center" role="group" aria-label={label}>
       <button
         type="button"
-        aria-label="Un de moins"
+        aria-label={`${label} : un de moins`}
         disabled={valeur === 0}
         onClick={() => {
           tapFeedback();
@@ -277,7 +300,7 @@ function Compteur({
       <output className="ed-value w-11 text-center text-[28px]">{valeur}</output>
       <button
         type="button"
-        aria-label="Un de plus"
+        aria-label={`${label} : un de plus`}
         disabled={valeur >= max}
         onClick={() => {
           tapFeedback();

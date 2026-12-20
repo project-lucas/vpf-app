@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { tapFeedback } from "@/lib/feedback";
@@ -47,9 +47,15 @@ export function RadarJoueur({
   const [axe, setAxe] = useState<AxeKey | null>(axeInitial);
   const score = (k: AxeKey) => radar.axes.find((a) => a.key === k)!;
 
+  const section = useRef<HTMLElement>(null);
+
   const choisir = (k: string | null) => {
     tapFeedback();
     setAxe(k as AxeKey | null);
+    // le détail s'ouvre à la place du radar : on remonte sur son titre s'il est
+    // passé sous la barre du haut
+    const haut = section.current?.getBoundingClientRect().top ?? 100;
+    if (haut < 76) window.scrollBy({ top: haut - 84, behavior: "smooth" });
   };
 
   if (!axe) {
@@ -68,7 +74,7 @@ export function RadarJoueur({
     const faible = [...radar.axes].sort((a, b) => a.score - b.score)[0];
     const cible = AXE[faible.key];
     return (
-      <section aria-label="Mon profil en six domaines">
+      <section ref={section} aria-label="Mon profil en six domaines">
         <SectionHead droite="6 dernières semaines">Mon profil</SectionHead>
         <p className="mt-1 text-[14px] text-meta">
           Le travail que tu fournis. Touche un domaine pour l&apos;ouvrir.
@@ -120,7 +126,7 @@ export function RadarJoueur({
   const action = ACTION[axe];
 
   return (
-    <section key={axe} aria-label={`Détail : ${infos.label}`} className="animate-rise-in">
+    <section ref={section} key={axe} aria-label={`Détail : ${infos.label}`} className="animate-rise-in">
       <div className="flex items-center gap-2">
         <button
           type="button"

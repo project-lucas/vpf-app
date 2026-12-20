@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revaliderJoueur } from "@/lib/jeu/revalider";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient, getCachedUser } from "@/lib/supabase/server";
 import { sendPushToUser } from "@/lib/push";
@@ -79,9 +80,7 @@ export async function addMatchStat(data: {
     opponent_level: data.opponent_level,
   });
   if (error) return { ok: false, error: "Enregistrement impossible." };
-  revalidatePath("/dashboard");
-  // la feuille de match se saisit aussi depuis le planning (pastille + rappel week-end)
-  revalidatePath("/planning");
+  revaliderJoueur();
   return { ok: true };
 }
 
@@ -186,9 +185,7 @@ export async function submitWeeklyReview(
       reassurePlayer(user.id, "une blessure, d'après ton bilan"),
     ]);
   }
-  revalidatePath("/dashboard");
-  // le bilan se remplit depuis le planning (pastille + rappel week-end)
-  revalidatePath("/planning");
+  revaliderJoueur();
   return { ok: true };
 }
 
@@ -320,9 +317,7 @@ export async function markSessionCompletion(
     });
     if (error) return { ok: false, error: "Enregistrement impossible." };
   }
-  revalidatePath("/seances");
-  // les séances validées nourrissent XP, badges et courbe du dashboard
-  revalidatePath("/dashboard");
+  revaliderJoueur();
   return { ok: true };
 }
 
@@ -380,8 +375,7 @@ export async function saveChallengeScore(
     });
     if (error) return { ok: false, error: "Enregistrement impossible." };
   }
-  revalidatePath("/seances");
-  revalidatePath("/dashboard");
+  revaliderJoueur();
   return { ok: true };
 }
 
@@ -413,7 +407,6 @@ export async function answerMatchWeekend(
     .upsert({ player_id: user.id, week_start: weekStart, answer }, { onConflict: "player_id,week_start" });
   if (error) return { ok: false, error: "Enregistrement impossible." };
 
-  revalidatePath("/planning");
-  revalidatePath("/dashboard");
+  revaliderJoueur();
   return { ok: true };
 }

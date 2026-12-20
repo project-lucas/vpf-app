@@ -88,7 +88,7 @@ export async function saveHygieneLog(date: string, input: HygieneInput): Promise
   );
   if (error) return { ok: false, error: "Enregistrement impossible." };
 
-  revalidatePath("/hygiene");
+  revalidatePath("/carte");
   // la mission du jour vit aussi dans le planning : sans ça, revenir sur
   // l'onglet afficherait la mission encore « à faire » jusqu'à expiration du
   // cache de route (staleTimes 30 s).
@@ -163,7 +163,7 @@ export async function updateHygieneVideo(
   if (error) return { ok: false, error: "Modification impossible." };
 
   revalidatePath("/coach/bibliotheque");
-  revalidatePath("/hygiene");
+  revalidatePath("/carte");
   return { ok: true };
 }
 
@@ -174,7 +174,7 @@ export async function deleteHygieneVideo(videoId: string): Promise<ActionResult>
   if (error) return { ok: false, error: "Suppression impossible." };
 
   revalidatePath("/coach/bibliotheque");
-  revalidatePath("/hygiene");
+  revalidatePath("/carte");
   return { ok: true };
 }
 
@@ -246,7 +246,7 @@ export async function setHygieneVideoVisibility(
             body: video?.title
               ? `${video.title} t'attend dans ton onglet Hygiène.`
               : "Une nouvelle vidéo t'attend dans ton onglet Hygiène.",
-            url: "/hygiene",
+            url: "/carte",
             kind: "announcement",
           });
         }
@@ -255,7 +255,7 @@ export async function setHygieneVideoVisibility(
   }
 
   revalidatePath("/coach/bibliotheque");
-  revalidatePath("/hygiene");
+  revalidatePath("/carte");
   for (const playerId of [...toAdd]) revalidatePath(`/coach/joueurs/${playerId}`);
   return { ok: true };
 }
