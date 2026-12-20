@@ -148,8 +148,10 @@ export interface MatchStat {
   twos_outside_made: number;
   free_throws_made: number;
   fouls: number;
-  /** équipe adverse (0052) — null sur les feuilles saisies avant la règle */
+  /** nom de l'équipe adverse (0052) — plus saisi depuis 0053, gardé pour l'historique */
   opponent: string | null;
+  /** niveau de l'équipe affrontée (0053, D4 → N1) — null sur les anciennes feuilles */
+  opponent_level: string | null;
   created_at: string;
 }
 

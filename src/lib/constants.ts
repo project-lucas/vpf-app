@@ -311,6 +311,9 @@ export const STAFF_QUICK_REPLIES = [
 export const REVIEW_DAY = 7;
 export const REVIEW_TIME = "18:00";
 
+/** Note privée du staff (« À savoir ») : large, on y colle des notes de visio. */
+export const COACH_NOTE_MAX_LENGTH = 10_000;
+
 // Messagerie interne (fil joueur ↔ coach) — bornes alignées sur la migration 0028
 export const MESSAGE_MAX_LENGTH = 2000;
 

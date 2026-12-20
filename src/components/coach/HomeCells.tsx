@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, Phone, PhoneCall } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, Phone, PhoneCall, Plus } from "lucide-react";
 import { ReviewReplyBox } from "@/components/coach/ReviewReplyBox";
 import { REVIEW_HEALTH_LABELS } from "@/lib/constants";
-import { setKickoffDone } from "@/app/actions/home";
+import { setKickoffDone, setPlayerUpsells } from "@/app/actions/home";
+import { PLAYER_UPSELLS, UPSELL_INFO, canHaveUpsells, type PlayerUpsell } from "@/lib/offers";
+import { proposeKickoff } from "@/app/actions/kickoff";
 import { formatDateFr } from "@/lib/dates";
+import { formatSlotShortFr } from "@/lib/kickoff-slots";
 import type { HomeRow, MatchPoint, Trend, WeekCell } from "@/lib/staff-overview";
 
 type ReviewDetail = NonNullable<HomeRow["reviewDetail"]>;
@@ -22,6 +25,129 @@ export function OfferMark({ offer }: { offer: PlayerOffer }) {
       }`}
     >
       {perf ? "P" : "F"}
+    </span>
+  );
+}
+
+/**
+ * L'offre et ses options (0054) : la lettre de l'offre, puis un diminutif
+ * coloré par option prise (AGY orange, N vert, M violet). Pour un joueur
+ * Perf, un clic ouvre les trois options : on coche, c'est enregistré.
+ */
+export function OfferCell({
+  playerId,
+  offer,
+  upsells,
+  canEdit = true,
+}: {
+  playerId: string;
+  offer: PlayerOffer;
+  upsells: PlayerUpsell[];
+  canEdit?: boolean;
+}) {
+  const [list, setList] = useState<PlayerUpsell[]>(upsells);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const marks = PLAYER_UPSELLS.filter((u) => list.includes(u)).map((u) => (
+    <span
+      key={u}
+      title={UPSELL_INFO[u].label}
+      style={{ backgroundColor: UPSELL_INFO[u].color }}
+      className="inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 text-[10.5px] font-extrabold tracking-wide text-white"
+    >
+      {UPSELL_INFO[u].short}
+    </span>
+  ));
+
+  if (!canHaveUpsells(offer) || !canEdit) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <OfferMark offer={offer} />
+        {canHaveUpsells(offer) && marks}
+      </span>
+    );
+  }
+
+  const toggle = (u: PlayerUpsell) => {
+    const before = list;
+    const next = PLAYER_UPSELLS.filter((x) => (x === u ? !before.includes(u) : before.includes(x)));
+    setList(next);
+    setError(null);
+    startTransition(async () => {
+      const r = await setPlayerUpsells(playerId, next);
+      if (!r.ok) {
+        setList(before);
+        setError(r.error);
+      }
+    });
+  };
+
+  return (
+    <span ref={ref} className="relative inline-block">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        title="Options de l'offre Perf : cliquer pour cocher"
+        className="inline-flex items-center gap-1 rounded-lg p-0.5 hover:bg-navy-100/70"
+      >
+        <OfferMark offer={offer} />
+        {marks}
+        {list.length === 0 && (
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-dashed border-navy-200 text-navy-300">
+            <Plus size={11} />
+          </span>
+        )}
+      </button>
+      {open && (
+        <span className="absolute left-0 top-full z-30 mt-1 block w-56 whitespace-normal rounded-xl border border-navy-100 bg-white p-2 text-left shadow-lg">
+          <span className="mb-1 block px-1 text-[10px] font-bold uppercase tracking-[0.1em] text-navy-400">
+            Options Perf
+          </span>
+          {PLAYER_UPSELLS.map((u) => {
+            const on = list.includes(u);
+            return (
+              <button
+                key={u}
+                type="button"
+                role="switch"
+                aria-checked={on}
+                onClick={() => toggle(u)}
+                className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left hover:bg-navy-50"
+              >
+                <span
+                  style={on ? { backgroundColor: UPSELL_INFO[u].color, borderColor: UPSELL_INFO[u].color } : undefined}
+                  className={`inline-flex h-6 min-w-8 items-center justify-center rounded-md border px-1.5 text-[10.5px] font-extrabold tracking-wide ${
+                    on ? "text-white" : "border-navy-200 text-navy-400"
+                  }`}
+                >
+                  {UPSELL_INFO[u].short}
+                </span>
+                <span className="min-w-0 flex-1 text-[12.5px] font-semibold text-navy-800">{UPSELL_INFO[u].label}</span>
+                {on && <Check size={14} className="text-success" />}
+              </button>
+            );
+          })}
+          {error && <span className="mt-1 block px-1 text-[11.5px] font-semibold text-danger">{error}</span>}
+        </span>
+      )}
     </span>
   );
 }
@@ -157,41 +283,84 @@ export function CallLinks({
   );
 }
 
-/** La visio de départ : une case que seul un admin coche. */
+/**
+ * La visio de départ : une case que seul un admin coche, et à côté où en est
+ * le rendez-vous que Jarvis cale avec le joueur (0055). « Proposer » envoie le
+ * message d'accueil à un joueur qui ne l'a pas eu.
+ */
 export function KickoffBox({
   playerId,
   doneAt,
+  booking,
   canEdit,
 }: {
   playerId: string;
   doneAt: string | null;
+  booking: HomeRow["kickoffBooking"];
   canEdit: boolean;
 }) {
   const [checked, setChecked] = useState(Boolean(doneAt));
+  const [asked, setAsked] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const status = asked ? "asked" : (booking?.status ?? null);
+  const slot = status === "scheduled" && booking?.startsAt ? formatSlotShortFr(booking.startsAt) : null;
+  const canPropose = canEdit && !checked && (status === null || status === "manual");
+  const label = checked ? "Faite" : slot ?? (status === "asked" ? "Créneau demandé" : status === "manual" ? "À caler" : "À faire");
+  const hint = doneAt
+    ? `Faite le ${formatDateFr(doneAt.slice(0, 10))}`
+    : slot
+      ? "Visio calée, dans l'agenda"
+      : status === "asked"
+        ? "Message envoyé, en attente de sa réponse"
+        : status === "manual"
+          ? "Jarvis n'a pas trouvé de créneau : réponds-lui dans le fil"
+          : "Visio de départ à faire";
   return (
-    <label
-      className={`inline-flex items-center gap-1.5 ${canEdit ? "cursor-pointer" : ""}`}
-      title={doneAt ? `Faite le ${formatDateFr(doneAt.slice(0, 10))}` : "Visio de départ à faire"}
-    >
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={!canEdit || isPending}
-        onChange={(e) => {
-          const next = e.target.checked;
-          setChecked(next);
-          startTransition(async () => {
-            const r = await setKickoffDone(playerId, next);
-            if (!r.ok) setChecked(!next);
-          });
-        }}
-        className="h-4 w-4 accent-[#0f2a4a]"
-      />
-      <span className={`text-[11px] font-semibold ${checked ? "text-success" : "text-warning"}`}>
-        {checked ? "Faite" : "À faire"}
-      </span>
-    </label>
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <label className={`inline-flex items-center gap-1.5 ${canEdit ? "cursor-pointer" : ""}`} title={hint}>
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={!canEdit || isPending}
+          onChange={(e) => {
+            const next = e.target.checked;
+            setChecked(next);
+            startTransition(async () => {
+              const r = await setKickoffDone(playerId, next);
+              if (!r.ok) setChecked(!next);
+            });
+          }}
+          className="h-4 w-4 accent-[#0f2a4a]"
+        />
+        <span
+          className={`whitespace-nowrap text-[11px] font-semibold ${
+            checked ? "text-success" : slot ? "text-navy-800" : status === "asked" ? "text-navy-400" : "text-warning"
+          }`}
+        >
+          {label}
+        </span>
+      </label>
+      {canPropose && (
+        <button
+          type="button"
+          disabled={isPending}
+          title={error ?? "Lui envoyer le message qui demande un créneau d'une heure"}
+          onClick={() =>
+            startTransition(async () => {
+              const r = await proposeKickoff(playerId);
+              setAsked(r.ok);
+              setError(r.ok ? null : (r.error ?? "Message non envoyé."));
+            })
+          }
+          className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold disabled:opacity-50 ${
+            error ? "bg-danger-soft text-danger" : "bg-navy-50 text-navy-800 hover:bg-navy-100"
+          }`}
+        >
+          {isPending ? "Envoi…" : (error ?? "Proposer")}
+        </button>
+      )}
+    </span>
   );
 }
 

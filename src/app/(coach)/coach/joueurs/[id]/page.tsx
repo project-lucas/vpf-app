@@ -1110,8 +1110,8 @@ export default async function PlayerDetailPage({
                             <div className="flex items-center justify-between gap-2">
                               <p className="text-sm font-semibold text-navy-800">
                                 {formatDateFr(s.match_date)}
-                                {s.opponent && (
-                                  <span className="font-normal text-navy-500"> · vs {s.opponent}</span>
+                                {s.opponent_level && (
+                                  <span className="font-normal text-navy-500"> · vs {s.opponent_level}</span>
                                 )}
                                 <Badge
                                   tone={s.is_starter ? "navy" : "neutral"}
@@ -1183,6 +1183,7 @@ export default async function PlayerDetailPage({
                       height_cm: playerRaw.height_cm,
                       weight_kg: playerRaw.weight_kg,
                       season_goal: playerRaw.season_goal,
+                      level: playerRaw.level ?? "",
                       offer,
                     }}
                   />

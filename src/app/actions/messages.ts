@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient, getCachedUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,6 +17,7 @@ import { getNavRole } from "@/lib/auth";
 import { sendPushToUser, type PushPayload } from "@/lib/push";
 import { messagePreview } from "@/lib/attachments";
 import { logStaffMessage } from "@/lib/journal";
+import { onFamilyMessage } from "@/lib/kickoff";
 import {
   ANNOUNCEMENT_BODY_MAX_LENGTH,
   ANNOUNCEMENT_TITLE_MAX_LENGTH,
@@ -334,6 +336,9 @@ export async function sendConversationMessage(
     for (const a of admins ?? []) addStaff(a.id);
   }
   recipients.delete(user.id);
+
+  // visio de départ à caler : Jarvis lit la réponse, une fois celle-ci partie
+  if (fromFamily && ref.kind === "global") after(() => onFamilyMessage(playerId));
 
   // le journal du staff : un message au joueur est un geste qui compte
   if (senderProfile?.role === "coach" || senderProfile?.role === "admin") {

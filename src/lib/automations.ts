@@ -27,6 +27,8 @@ export async function postSystemMessage(input: {
   body: string;
   /** push à envoyer en plus, si le joueur a activé les notifications */
   push: PushPayload | null;
+  /** signer d'un autre membre du staff que le référent (la visio de départ) */
+  senderId?: string;
 }): Promise<boolean> {
   const admin = createAdminClient();
   const { data: logged } = await admin
@@ -38,11 +40,9 @@ export async function postSystemMessage(input: {
     .select("id");
   if (!logged || logged.length === 0) return false;
 
-  const { data: player } = await admin
-    .from("players")
-    .select("coach_id")
-    .eq("id", input.playerId)
-    .maybeSingle();
+  const { data: player } = input.senderId
+    ? { data: { coach_id: input.senderId } }
+    : await admin.from("players").select("coach_id").eq("id", input.playerId).maybeSingle();
   const { error } = await admin.from("conversation_messages").insert({
     player_id: input.playerId,
     channel: "global",

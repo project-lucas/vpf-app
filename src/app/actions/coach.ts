@@ -1,5 +1,6 @@
 "use server";
 
+import { isLevel } from "@/lib/levels";
 import { weekdaysLabel } from "@/lib/weekdays";
 
 import { revalidatePath } from "next/cache";
@@ -11,6 +12,7 @@ import { parisNow } from "@/lib/dates";
 import { logStaffAction } from "@/lib/journal";
 import {
   AVAILABILITY_LABELS,
+  COACH_NOTE_MAX_LENGTH,
   REVIEW_REPLY_MAX_LENGTH,
   VISIBLE_NOTE_MAX_LENGTH,
 } from "@/lib/constants";
@@ -48,11 +50,14 @@ export async function updatePlayerProfile(
     height_cm: number | null;
     weight_kg: number | null;
     season_goal: string;
+    /** niveau de championnat du joueur (0053) — pré-remplit la feuille de match */
+    level: string;
     /** offre souscrite : pilote les écrans visibles côté joueur (0026) */
     offer: PlayerOffer;
   }
 ): Promise<ActionResult> {
   const supabase = await createClient();
+  if (data.level && !isLevel(data.level)) return { ok: false, error: "Niveau invalide." };
 
   const offerResult = await setPlayerOffer(playerId, data.offer);
   if (!offerResult.ok) return offerResult;
@@ -77,6 +82,7 @@ export async function updatePlayerProfile(
       height_cm: data.height_cm,
       weight_kg: data.weight_kg,
       season_goal: data.season_goal.trim(),
+      level: data.level || null,
     })
     .eq("id", playerId);
 
@@ -620,15 +626,20 @@ export async function deletePlayerGoal(goalId: string, playerId: string): Promis
 export async function addCoachNote(playerId: string, content: string): Promise<ActionResult> {
   const clean = content.trim();
   if (!clean) return { ok: false, error: "La note est vide." };
+  // refuser plutôt que couper : une note collée ne doit jamais perdre sa fin
+  if (clean.length > COACH_NOTE_MAX_LENGTH) {
+    return { ok: false, error: `La note est trop longue (${COACH_NOTE_MAX_LENGTH} signes au plus).` };
+  }
   const supabase = await createClient();
   const user = await getCachedUser();
   if (!user) return { ok: false, error: "Session expirée." };
 
   const { error } = await supabase
     .from("coach_notes")
-    .insert({ player_id: playerId, author_id: user.id, content: clean.slice(0, 2000) });
+    .insert({ player_id: playerId, author_id: user.id, content: clean });
   if (error) return { ok: false, error: "Enregistrement impossible." };
   revalidatePath(`/coach/joueurs/${playerId}`);
+  revalidatePath("/coach");
   return { ok: true };
 }
 
@@ -637,5 +648,6 @@ export async function deleteCoachNote(noteId: string, playerId: string): Promise
   const { error } = await supabase.from("coach_notes").delete().eq("id", noteId);
   if (error) return { ok: false, error: "Suppression impossible." };
   revalidatePath(`/coach/joueurs/${playerId}`);
+  revalidatePath("/coach");
   return { ok: true };
 }

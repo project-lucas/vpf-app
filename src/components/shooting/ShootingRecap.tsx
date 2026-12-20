@@ -23,6 +23,10 @@ interface Skin {
   statValue: string;
   statLabel: string;
   rule: string;
+  divide: string;
+  levelBadge: string;
+  track: string;
+  fill: string;
   you: { possessive: string; subject: string };
 }
 
@@ -35,6 +39,11 @@ const SKINS: Record<CourtVariant, Skin> = {
     statValue: "ed-value text-[22px] leading-none text-ink",
     statLabel: "ed-meta mt-1.5 text-[8px] leading-tight text-meta",
     rule: "border-hair",
+    divide: "divide-hair",
+    levelBadge:
+      "ed-value inline-flex w-10 shrink-0 justify-center rounded-md border-2 border-ink py-1 text-sm text-ink",
+    track: "bg-ink/10",
+    fill: "bg-ink",
     you: { possessive: "tes", subject: "Ta" },
   },
   staff: {
@@ -45,6 +54,11 @@ const SKINS: Record<CourtVariant, Skin> = {
     statValue: "text-lg font-extrabold leading-none text-navy-800",
     statLabel: "mt-1 text-[9px] font-semibold uppercase leading-tight tracking-wide text-navy-400",
     rule: "border-navy-100",
+    divide: "divide-navy-100",
+    levelBadge:
+      "inline-flex w-10 shrink-0 justify-center rounded-lg bg-navy-800 py-1 text-sm font-extrabold text-white",
+    track: "bg-navy-50",
+    fill: "bg-navy-700",
     you: { possessive: "ses", subject: "Sa" },
   },
 };
@@ -76,6 +90,7 @@ export function ShootingRecap({
   ];
 
   const maxPoints = Math.max(1, ...summary.perMatch.map((m) => m.points));
+  const maxLevelPoints = Math.max(1, ...summary.byLevel.map((l) => l.pointsPerMatch));
 
   return (
     <div>
@@ -136,6 +151,35 @@ export function ShootingRecap({
         ))}
       </div>
 
+      {/* ---- Par niveau adverse : 20 pts contre une D1, ce n'est pas 20 pts contre une R1 ---- */}
+      {summary.byLevel.length > 0 && (
+        <>
+          <p className={`mt-6 ${skin.overline}`}>Par niveau adverse</p>
+          <div className={`mt-2 divide-y ${skin.divide}`}>
+            {summary.byLevel.map((l) => (
+              <div key={l.level} className="flex items-center gap-3 py-2">
+                <span className={skin.levelBadge}>{l.level}</span>
+                <div className="min-w-0 flex-1">
+                  <div className={`h-2 overflow-hidden rounded-full ${skin.track}`}>
+                    <div
+                      className={`h-full rounded-full ${skin.fill}`}
+                      style={{ width: `${(l.pointsPerMatch / maxLevelPoints) * 100}%` }}
+                    />
+                  </div>
+                  <p className={`mt-1 ${skin.meta}`}>
+                    {l.matches} match{l.matches > 1 ? "s" : ""} · {formatAvg(l.minutesPerMatch)} min
+                  </p>
+                </div>
+                <p className={`shrink-0 text-right ${skin.title}`}>
+                  {formatAvg(l.pointsPerMatch)}
+                  <span className={`ml-1 ${skin.meta}`}>pts/match</span>
+                </p>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       {/* ---- Match par match ---- */}
       <p className={`mt-6 ${skin.overline}`}>Match par match · points</p>
       {/* row-reverse : le défilement démarre sur le match le plus récent, à droite */}
@@ -152,7 +196,7 @@ export function ShootingRecap({
               <div
                 key={m.id}
                 className="flex min-w-8 max-w-14 flex-1 shrink-0 flex-col items-center"
-                title={`${formatDateFr(m.date)}${m.opponent ? ` vs ${m.opponent}` : ""} : ${m.points} pts — raquette ${m.byZone.paint}, 2 pts ext. ${m.byZone.mid}, 3 pts ${m.byZone.three}, LF ${m.byZone.ft}`}
+                title={`${formatDateFr(m.date)}${m.opponentLevel ? ` contre une ${m.opponentLevel}` : ""} : ${m.points} pts — raquette ${m.byZone.paint}, 2 pts ext. ${m.byZone.mid}, 3 pts ${m.byZone.three}, LF ${m.byZone.ft}`}
               >
                 <span className={`mb-1 font-bold tabular-nums ${skin.meta}`}>{m.points}</span>
                 <div
@@ -167,6 +211,9 @@ export function ShootingRecap({
                 </div>
                 <span className={`mt-1 text-[10px] tabular-nums ${skin.meta}`}>
                   {shortDate(m.date)}
+                </span>
+                <span className={`text-[10px] font-bold ${skin.meta}`}>
+                  {m.opponentLevel ?? "—"}
                 </span>
               </div>
             );

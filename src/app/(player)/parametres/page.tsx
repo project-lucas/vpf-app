@@ -18,6 +18,8 @@ import { SEASON_START } from "@/lib/constants";
 
 export const metadata = { title: "Profil — VPF" };
 export const dynamic = "force-dynamic";
+// l'envoi d'un message peut déclencher, après coup, la pose de la visio de départ
+export const maxDuration = 60;
 
 /** Abréviation d'écusson à partir du club (mot distinctif, hors préfixes courants). */
 function clubTag(club: string | null | undefined): string | undefined {
@@ -50,7 +52,7 @@ export default async function ProfilPage({
     supabase
       .from("players")
       .select(
-        "category, position, club, season_goal, offer, coach:profiles!players_coach_id_fkey(first_name, last_name)"
+        "category, position, club, season_goal, level, offer, coach:profiles!players_coach_id_fkey(first_name, last_name)"
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -147,6 +149,7 @@ export default async function ProfilPage({
                 position: playerRow?.position ?? "",
                 club: playerRow?.club ?? "",
                 season_goal: playerRow?.season_goal ?? "",
+                level: playerRow?.level ?? "",
               }}
             />
           </div>

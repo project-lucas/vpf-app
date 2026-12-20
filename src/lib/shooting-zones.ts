@@ -1,4 +1,5 @@
 import type { MatchStat } from "@/lib/types";
+import { levelRank, toLevel, type Level } from "@/lib/levels";
 
 /**
  * Carte de tirs : le récap de TOUTES les feuilles de match d'un joueur.
@@ -50,7 +51,8 @@ export interface ZoneSummary {
 export interface MatchShooting {
   id: string;
   date: string;
-  opponent: string | null;
+  /** niveau de l'équipe affrontée (null sur les anciennes feuilles) */
+  opponentLevel: Level | null;
   /** total du match : somme des quatre catégories */
   points: number;
   /** points par catégorie sur ce match */
@@ -70,13 +72,22 @@ export interface ShootingSummary {
   hotZone: ZoneKey | null;
   /** chronologique, du plus ancien au plus récent */
   perMatch: MatchShooting[];
+  /** moyennes par niveau affronté, du plus haut au plus bas (feuilles sans niveau exclues) */
+  byLevel: LevelSummary[];
+}
+
+export interface LevelSummary {
+  level: Level;
+  matches: number;
+  pointsPerMatch: number;
+  minutesPerMatch: number;
 }
 
 type ShootingInput = Pick<
   MatchStat,
   | "id"
   | "match_date"
-  | "opponent"
+  | "opponent_level"
   | "minutes"
   | "fouls"
   | "twos_inside_made"
@@ -118,7 +129,7 @@ export function summarizeShooting(matches: ShootingInput[]): ShootingSummary | n
     return {
       id: m.id,
       date: m.match_date,
-      opponent: m.opponent ?? null,
+      opponentLevel: toLevel(m.opponent_level),
       points: sum(ZONE_ORDER.map((k) => byZone[k])),
       byZone,
     };
@@ -148,6 +159,26 @@ export function summarizeShooting(matches: ShootingInput[]): ShootingSummary | n
       ? null
       : ZONE_ORDER.reduce((best, k) => (points[k] > points[best] ? k : best), ZONE_ORDER[0]);
 
+  const levels = new Map<Level, { matches: number; points: number; minutes: number }>();
+  chrono.forEach((m, i) => {
+    const level = perMatch[i].opponentLevel;
+    if (!level) return;
+    const acc = levels.get(level) ?? { matches: 0, points: 0, minutes: 0 };
+    levels.set(level, {
+      matches: acc.matches + 1,
+      points: acc.points + perMatch[i].points,
+      minutes: acc.minutes + m.minutes,
+    });
+  });
+  const byLevel: LevelSummary[] = [...levels.entries()]
+    .sort(([a], [b]) => levelRank(b) - levelRank(a))
+    .map(([level, acc]) => ({
+      level,
+      matches: acc.matches,
+      pointsPerMatch: acc.points / acc.matches,
+      minutesPerMatch: acc.minutes / acc.matches,
+    }));
+
   return {
     matches: n,
     firstDate: chrono[0].match_date,
@@ -159,6 +190,7 @@ export function summarizeShooting(matches: ShootingInput[]): ShootingSummary | n
     zones,
     hotZone,
     perMatch,
+    byLevel,
   };
 }
 

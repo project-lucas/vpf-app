@@ -19,7 +19,8 @@
     "icons": "node scripts/generate-icons.mjs",
     "splash": "node scripts/generate-splash.mjs",
     "setup:cron:brief": "node --env-file=.env.local scripts/setup-pg-cron-brief.mjs",
-    "setup:cron:jarvis": "node --env-file=.env.local scripts/setup-pg-cron-jarvis.mjs"
+    "setup:cron:jarvis": "node --env-file=.env.local scripts/setup-pg-cron-jarvis.mjs",
+    "check:agenda": "node --env-file=.env.local scripts/check-agenda.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.134.0",

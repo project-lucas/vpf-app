@@ -17,7 +17,7 @@ Postgres, RLS) · Web Push (VAPID) · Vercel.
 | Local (dev) | <http://localhost:3000> — ou **3001** si un autre projet occupe déjà le 3000 (le terminal `npm run dev` affiche le bon port) |
 | Repo GitHub | <https://github.com/project-lucas/vpf-app> |
 | Dashboard Vercel | <https://vercel.com/leviva-s-projects/vpf-app> |
-| Dashboard Supabase | <https://supabase.com/dashboard/project/epjylrcwdnqtyvcgempl> |
+| Dashboard Supabase | <https://supabase.com/dashboard/project/ncaksneqtsyxnyojhypf> |
 
 > ⚠️ **Pièges connus**
 > - L'URL de prod est bien `vpf-app.vercel.app` — **pas** `vpf.vercel.app` (ce domaine

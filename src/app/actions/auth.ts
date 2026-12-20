@@ -1,7 +1,9 @@
 "use server";
 
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedUser } from "@/lib/supabase/server";
+import { startKickoff } from "@/lib/kickoff";
 import { toOffer } from "@/lib/offers";
 import type { ActionResult } from "@/lib/types";
 
@@ -236,5 +238,15 @@ export async function completeOnboarding(data: OnboardingData): Promise<ActionRe
     .eq("id", user.id);
 
   if (e1 || e2) return { ok: false, error: "Enregistrement impossible. Réessaie." };
+
+  // le joueur est là et on connaît son prénom : le message d'accueil qui cale sa
+  // visio de départ part tout de suite (le cron le rattrape s'il échoue)
+  after(async () => {
+    try {
+      await startKickoff(user.id);
+    } catch (err) {
+      console.error("[kickoff] message d'accueil non envoyé", err);
+    }
+  });
   return { ok: true };
 }

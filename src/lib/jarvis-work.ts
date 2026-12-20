@@ -26,6 +26,7 @@ import {
 } from "./jarvis-runner";
 import { prepareMatchReplies, prepareMessageReplies } from "./jarvis-replies";
 import { prepareWeekendDebriefs } from "./weekend-debrief";
+import { runKickoffs } from "./kickoff";
 
 /**
  * Le passage de Jarvis : il PRÉPARE, le staff valide dans la file
@@ -48,7 +49,8 @@ import { prepareWeekendDebriefs } from "./weekend-debrief";
  * idempotent : un brouillon existe une fois par (nature, joueur, période).
  * Un lot en échec est marqué (`error`) pour ne pas être retenté en boucle.
  *
- * Rien ne part vers un joueur ou un parent depuis ce fichier.
+ * Rien ne part vers un joueur ou un parent depuis ce fichier, sauf la visio de
+ * départ (`kickoff.ts`), automatisée de bout en bout avec des textes fixes.
  */
 
 const SIZES = { review: 6, visio: 8, memory: 5, report: 6 } as const;
@@ -568,6 +570,14 @@ export async function runJarvisWork(options: JarvisWorkOptions = {}): Promise<Ja
     more: false,
   };
   const now = parisNow();
+
+  // d'abord : un créneau de visio reçu ne doit pas devenir un brouillon de
+  // réponse. Un agenda en panne n'arrête pas le reste du passage.
+  try {
+    await runKickoffs(ctx.timeLeft);
+  } catch (err) {
+    console.error("[jarvis-work] visios de départ", { message: err instanceof Error ? err.message : "" });
+  }
 
   try {
     prepared.messages = await prepareMessageReplies(ctx);

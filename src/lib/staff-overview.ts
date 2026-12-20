@@ -13,6 +13,7 @@ import { suggestForRow } from "./briefing";
 import { detectDropout, type DropoutRisk } from "./dropout";
 import { addDays, currentWeekStart, parisNow } from "./dates";
 import { waMeUrl } from "./whatsapp";
+import { toUpsells, type PlayerUpsell } from "./offers";
 import type { PlayerAvailability, PlayerOffer, ReviewHealthStatus } from "./types";
 
 /**
@@ -50,6 +51,8 @@ export interface HomeRow {
   /** prénom du référent, null si c'est le lecteur */
   coachFirstName: string | null;
   offer: PlayerOffer;
+  /** options de l'offre Perf (0054) : Agency, Nutrition, Préparation mentale */
+  upsells: PlayerUpsell[];
   availability: PlayerAvailability;
   discipline: number | null;
   weekPlanned: number;
@@ -105,6 +108,8 @@ export interface HomeRow {
   kickoffDoneAt: string | null;
   /** la visio de départ concerne ce joueur (arrivé à partir de KICKOFF_FROM) */
   kickoffExpected: boolean;
+  /** où en est le rendez-vous que Jarvis cale tout seul (0055), null = rien de lancé */
+  kickoffBooking: { status: "asked" | "scheduled" | "manual"; startsAt: string | null } | null;
 }
 
 /**
@@ -177,6 +182,8 @@ export async function getHomeRows(
     { data: matchRows },
     { data: parentLinks },
     { data: kickoffs },
+    { data: upsellRows },
+    { data: bookingRows },
     { data: energyRows },
     tracking,
     health,
@@ -209,6 +216,9 @@ export async function getHomeRows(
       .select("player_id, parent:profiles!parent_links_parent_id_fkey(first_name, whatsapp_number)")
       .in("player_id", ids),
     supabase.from("players").select("id, kickoff_done_at").in("id", ids),
+    // à part de la visio : tant que 0054 n'est pas appliquée, seule cette lecture échoue
+    supabase.from("players").select("id, upsells").in("id", ids),
+    supabase.from("kickoff_bookings").select("player_id, status, starts_at").in("player_id", ids),
     // énergie des 4 dernières semaines : la pente du décrochage (dropout.ts)
     supabase
       .from("checkins")
@@ -256,6 +266,18 @@ export async function getHomeRows(
   const kickoffById = new Map(
     (kickoffs ?? []).map((k) => [k.id as string, (k.kickoff_done_at as string | null) ?? null])
   );
+
+  const bookingById = new Map(
+    (bookingRows ?? []).map((b) => [
+      b.player_id as string,
+      {
+        status: b.status as "asked" | "scheduled" | "manual",
+        startsAt: (b.starts_at as string | null) ?? null,
+      },
+    ])
+  );
+
+  const upsellsById = new Map((upsellRows ?? []).map((u) => [u.id as string, toUpsells(u.upsells)]));
 
   const coachFirstName = new Map(
     (coaches ?? []).map((c) => [c.id as string, c.first_name as string])
@@ -364,6 +386,7 @@ export async function getHomeRows(
       coachId: p.coach_id,
       coachFirstName: p.coach_id === viewerId ? null : (coachFirstName.get(p.coach_id) ?? null),
       offer: p.offer,
+      upsells: upsellsById.get(p.id) ?? [],
       availability: p.availability,
       discipline: p.discipline,
       weekPlanned: t?.planned ?? 0,
@@ -405,6 +428,7 @@ export async function getHomeRows(
       parentWhatsapp: parent ? { url: parent.url!, name: parent.name } : null,
       kickoffDoneAt: kickoffById.get(p.id) ?? null,
       kickoffExpected: parisNow(new Date(p.created_at)).date >= KICKOFF_FROM,
+      kickoffBooking: bookingById.get(p.id) ?? null,
     };
   });
 

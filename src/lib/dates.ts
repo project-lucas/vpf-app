@@ -43,6 +43,20 @@ export function parisNow(at: Date = new Date()): ParisNow {
   };
 }
 
+/** L'instant d'une date "YYYY-MM-DD" et d'une heure "HH:MM" lues à Paris. */
+export function parisToDate(date: string, time: string): Date {
+  const [y, m, d] = date.split("-").map(Number);
+  const wall = Date.UTC(y, m - 1, d, 0, timeToMinutes(time));
+  let ts = wall;
+  // deux passes : la seconde recale si la première a franchi un changement d'heure
+  for (let i = 0; i < 2; i += 1) {
+    const seen = parisNow(new Date(ts));
+    const [sy, sm, sd] = seen.date.split("-").map(Number);
+    ts += wall - Date.UTC(sy, sm - 1, sd, 0, seen.minutesOfDay);
+  }
+  return new Date(ts);
+}
+
 /** Ajoute n jours à une date "YYYY-MM-DD" (arithmétique pure, sans fuseau). */
 export function addDays(dateStr: string, n: number): string {
   const [y, m, d] = dateStr.split("-").map(Number);

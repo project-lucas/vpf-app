@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { updateMyPlayerInfo } from "@/app/actions/player";
 import { PLAYER_CATEGORIES, POSITIONS } from "@/lib/constants";
+import { LEVEL_GROUPS } from "@/lib/levels";
 import { EdButton, EdField, EdInput, EdSelect, EdTextarea } from "@/components/editorial/forms";
 import { CheckIcon } from "@/components/icons";
 
@@ -10,12 +11,13 @@ import { CheckIcon } from "@/components/icons";
 export function PlayerInfoForm({
   initial,
 }: {
-  initial: { category: string; position: string; club: string; season_goal: string };
+  initial: { category: string; position: string; club: string; season_goal: string; level: string };
 }) {
   const [category, setCategory] = useState(initial.category);
   const [position, setPosition] = useState(initial.position);
   const [club, setClub] = useState(initial.club);
   const [seasonGoal, setSeasonGoal] = useState(initial.season_goal);
+  const [level, setLevel] = useState(initial.level);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -28,6 +30,7 @@ export function PlayerInfoForm({
       position,
       club,
       season_goal: seasonGoal,
+      level,
     });
     setLoading(false);
     if (!result.ok) {
@@ -61,13 +64,29 @@ export function PlayerInfoForm({
           </EdSelect>
         </EdField>
       </div>
-      <EdField label="Club / équipe">
-        <EdInput
-          value={club}
-          onChange={(e) => setClub(e.target.value)}
-          placeholder="AS MEAUX BASKET"
-        />
-      </EdField>
+      <div className="grid grid-cols-[1fr_auto] gap-5">
+        <EdField label="Club / équipe">
+          <EdInput
+            value={club}
+            onChange={(e) => setClub(e.target.value)}
+            placeholder="AS MEAUX BASKET"
+          />
+        </EdField>
+        <EdField label="Niveau">
+          <EdSelect value={level} onChange={(e) => setLevel(e.target.value)}>
+            <option value="">—</option>
+            {LEVEL_GROUPS.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.levels.map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </EdSelect>
+        </EdField>
+      </div>
       <EdField label="Objectif de saison">
         <EdTextarea
           value={seasonGoal}

@@ -15,6 +15,8 @@ import { PlanningView } from "@/components/planning/PlanningView";
 import { WeeklyReviewLauncher } from "@/components/planning/WeeklyReviewLauncher";
 import { MatchSheetLauncher } from "@/components/planning/MatchSheetLauncher";
 import { StreakBanner } from "@/components/planning/StreakBanner";
+import { IntegrationCard } from "@/components/planning/IntegrationCard";
+import { getIntegrationRows } from "@/lib/integration-data";
 import { Overline, DisplayTitle, DoubleRule } from "@/components/editorial/primitives";
 import { DiscordIcon } from "@/components/icons";
 import { DISCORD_INVITE_URL } from "@/lib/constants";
@@ -112,6 +114,13 @@ export default async function PlanningPage() {
       .eq("player_id", user.id)
       .gte("log_date", HYGIENE_MISSION_START),
   ]);
+
+  // parcours d'intégration (semaines A à E) : la liste de tâches posée d'office
+  // en tête de l'accueil, tant qu'il n'est pas terminé. Gelé pendant une absence.
+  const integration =
+    coachRow && (coachRow.availability ?? "available") === "available"
+      ? (await getIntegrationRows(supabase, [{ id: user.id }]))[user.id]
+      : null;
 
   // Contact coach : gardé pour l'intitulé du bouton (l'équipe échange sur Discord)
   const coach = coachRow?.coach
@@ -278,6 +287,8 @@ export default async function PlanningPage() {
             ? "1 jour de suite — enchaîne."
             : "Garde le rythme — reste régulier."}
       </p>
+
+      {integration && <IntegrationCard row={integration} />}
 
       <PlanningView
         playerId={user.id}

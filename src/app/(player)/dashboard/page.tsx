@@ -381,7 +381,7 @@ export default async function DashboardPage({
     return {
       id: s.id,
       dateLabel: formatDateFr(s.match_date),
-      opponent: s.opponent,
+      opponentLevel: s.opponent_level,
       isStarter: s.is_starter,
       minutes: s.minutes,
       points: s.points,

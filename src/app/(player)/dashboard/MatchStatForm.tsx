@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { addMatchStat } from "@/app/actions/player";
+import { useEffect, useState } from "react";
+import { addMatchStat, getMyPlayerLevel } from "@/app/actions/player";
 import { parisNow } from "@/lib/dates";
 import type { MatchRecords, RecordKey } from "@/lib/gamification";
 import { EdButton, EdField, EdInput } from "@/components/editorial/forms";
-import { OpponentInput } from "@/components/match/OpponentInput";
+import { LevelPicker } from "@/components/match/LevelPicker";
+import type { Level } from "@/lib/levels";
 
 export function MatchStatForm({
   records,
@@ -25,14 +26,36 @@ export function MatchStatForm({
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [isStarter, setIsStarter] = useState(true);
-  // le champ adverse est contrôlé : une nouvelle clé le vide après l'envoi
-  const [resetKey, setResetKey] = useState(0);
+  // niveau de l'équipe affrontée : pré-rempli avec celui du joueur, modifiable
+  const [ownLevel, setOwnLevel] = useState<Level | null>(null);
+  const [opponentLevel, setOpponentLevel] = useState<Level | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getMyPlayerLevel()
+      .then((level) => {
+        if (cancelled || !level) return;
+        setOwnLevel(level);
+        // ne pas écraser un choix déjà fait pendant le chargement
+        setOpponentLevel((current) => current ?? level);
+      })
+      .catch(() => {
+        // sans niveau connu, le joueur choisit lui-même
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
 
     // confirmation : la saisie est définitive
+    if (!opponentLevel) {
+      setError("Choisis le niveau de l'équipe que tu as affrontée.");
+      return;
+    }
     if (!confirming) {
       setConfirming(true);
       return;
@@ -60,7 +83,7 @@ export function MatchStatForm({
       twos_outside_made,
       free_throws_made,
       fouls: num("fouls"),
-      opponent: String(fd.get("opponent") ?? ""),
+      opponent_level: opponentLevel,
     };
     const result = await addMatchStat(data);
     setLoading(false);
@@ -89,7 +112,7 @@ export function MatchStatForm({
 
     (e.target as HTMLFormElement).reset?.();
     setIsStarter(true);
-    setResetKey((k) => k + 1);
+    setOpponentLevel(ownLevel);
     onSuccess?.(beaten);
   }
 
@@ -107,9 +130,23 @@ export function MatchStatForm({
         />
       </EdField>
 
-      <EdField label="Équipe adverse">
-        <OpponentInput key={resetKey} name="opponent" required />
-      </EdField>
+      <div>
+        <p className="ed-overline mb-1.5">Niveau de l&apos;équipe adverse</p>
+        <LevelPicker
+          value={opponentLevel}
+          ownLevel={ownLevel}
+          onChange={(level) => {
+            setOpponentLevel(level);
+            setConfirming(false);
+            setError("");
+          }}
+        />
+        {!ownLevel && (
+          <p className="ed-meta mt-1.5 text-[9px] text-meta">
+            Astuce : indique ton niveau dans Réglages, il sera proposé d&apos;office.
+          </p>
+        )}
+      </div>
 
       {/* Titulaire oui / non */}
       <div>

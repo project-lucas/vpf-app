@@ -7,6 +7,8 @@ import { getRecentJournal } from "@/lib/journal";
 import { parisNow } from "@/lib/dates";
 import { nextReportDate } from "@/lib/jarvis-drafts";
 import { getRecentThreadLines } from "@/lib/recent-thread";
+import { getNotesByPlayer } from "@/lib/player-notes";
+import { getIntegrationRows } from "@/lib/integration-data";
 import { getNavRole } from "@/lib/auth";
 import { StaffHome, NO_GROUP_ID, type HomeBrief, type HomeGroup } from "@/components/coach/StaffHome";
 import { PushPrompt } from "@/components/PushPrompt";
@@ -28,9 +30,9 @@ export const maxDuration = 60;
 export default async function CoachDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ semaines?: string; jarvis?: string }>;
+  searchParams: Promise<{ semaines?: string; jarvis?: string; vue?: string }>;
 }) {
-  const { semaines, jarvis } = await searchParams;
+  const { semaines, jarvis, vue } = await searchParams;
   const asked = Number(semaines);
   const weeks = (HISTORY_WEEK_CHOICES as readonly number[]).includes(asked) ? asked : DEFAULT_HISTORY_WEEKS;
   const supabase = await createClient();
@@ -87,10 +89,14 @@ export default async function CoachDashboardPage({
       [...briefs.values()].flatMap((b) => b.recommendations.map((r) => r.playerId).filter((x): x is string => !!x))
     ),
   ];
-  // seconde vague : les lignes du tableau et les derniers échanges, ensemble
-  const [rows, recentThreads] = await Promise.all([
+  // seconde vague : les lignes du tableau, les derniers échanges et les notes
+  // « À savoir » (icône feuille), ensemble
+  const [rows, recentThreads, notesByPlayer, integration] = await Promise.all([
     getHomeRows(supabase, { viewerId: meId, isAdmin, players, weeks }),
     getRecentThreadLines(supabase, recoPlayerIds),
+    getNotesByPlayer(supabase, players.map((p) => p.id)),
+    // le parcours d'intégration (semaines A à E), second tableau de l'accueil
+    getIntegrationRows(supabase, players),
   ]);
 
   const briefsByGroup: Record<string, HomeBrief> = {};
@@ -124,6 +130,9 @@ export default async function CoachDashboardPage({
       <StaffHome
         groups={groups}
         rows={rows}
+        integration={integration}
+        initialView={vue === "integration" ? "integration" : "suivi"}
+        notesByPlayer={notesByPlayer}
         briefs={briefsByGroup}
         journalToday={journalToday}
         briefConfigured={isMorningBriefConfigured()}

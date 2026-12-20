@@ -3,16 +3,18 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, Pencil, RefreshCw, Send, Sparkles, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ListChecks, Pencil, RefreshCw, Route, Send, Sparkles, X } from "lucide-react";
 import { refreshGroupBrief } from "@/app/actions/home";
 import { sendConversationMessage } from "@/app/actions/messages";
 import { StatStrip } from "@/components/ui/StatStrip";
 import { JarvisAvatar } from "@/components/coach/JarvisAvatar";
 import { PlayerAvatar } from "@/components/coach/PlayerAvatar";
+import { PlayerNoteButton } from "@/components/coach/PlayerNoteButton";
 import { JarvisChat } from "@/components/coach/JarvisChat";
 import {
   CallLinks,
   KickoffBox,
+  OfferCell,
   OfferMark,
   ReviewCell,
   ScoreCell,
@@ -22,9 +24,12 @@ import {
 import { MESSAGE_MAX_LENGTH, channelKey } from "@/lib/constants";
 import { formatPercent } from "@/lib/discipline";
 import { formatAgoFr } from "@/lib/dates";
+import type { StaffNote } from "@/lib/player-notes";
 import type { ThreadLine } from "@/lib/recent-thread";
 import { HISTORY_WEEK_CHOICES, type HomeRow } from "@/lib/staff-overview";
 import type { BriefAction, BriefRecommendation } from "@/lib/briefs";
+import { integrationProgress, type IntegrationRow } from "@/lib/integration";
+import { IntegrationBoard } from "./IntegrationBoard";
 import { PlayerSearch } from "./PlayerSearch";
 
 export interface HomeGroup {
@@ -52,6 +57,8 @@ export interface HomeJournalEntry {
 export const NO_GROUP_ID = "none";
 
 type Scope = "todo" | "all";
+/** Les deux tableaux de l'accueil : le suivi du jour, le parcours d'intégration (semaines A à E). */
+type View = "suivi" | "integration";
 type OfferFilter = "all" | "perf" | "formation";
 
 interface RecoView {
@@ -96,6 +103,36 @@ function Segment({ on, onClick, children }: { on: boolean; onClick: () => void; 
     >
       {children}
     </button>
+  );
+}
+
+/** Le choix du tableau (suivi du jour ou parcours d'intégration), en tête à côté de la loupe. */
+function ViewSwitch({ view, onChange }: { view: View; onChange: (v: View) => void }) {
+  const choices = [
+    { key: "suivi", label: "Suivi", Icon: ListChecks },
+    { key: "integration", label: "Intégration", Icon: Route },
+  ] as const;
+  return (
+    <div
+      role="group"
+      aria-label="Tableau affiché"
+      className="grid w-full grid-cols-2 rounded-full border border-sand bg-white p-1 shadow-[0_8px_20px_-14px_rgba(15,42,74,0.4)] sm:inline-flex sm:w-auto"
+    >
+      {choices.map(({ key, label, Icon }) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onChange(key)}
+          aria-pressed={view === key}
+          className={`inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold transition-colors sm:h-[34px] ${
+            view === key ? "bg-navy-800 text-white" : "text-navy-500 hover:text-navy-900"
+          }`}
+        >
+          <Icon size={16} strokeWidth={2.2} aria-hidden />
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -232,7 +269,7 @@ function ReportCountdown({ due }: { due: { days: number; dateLabel: string; pend
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate text-[10px] font-extrabold uppercase tracking-[0.1em] text-accent">
-          Rapports<span className="hidden md:inline"> parents</span> · {due.dateLabel}
+          Rapports<span className="hidden 2xl:inline"> parents</span> · {due.dateLabel}
         </span>
         <span className="truncate text-[13px] font-extrabold">{main}</span>
       </span>
@@ -477,6 +514,9 @@ function RecoCard({ reco }: { reco: RecoView }) {
 export function StaffHome({
   groups,
   rows,
+  integration,
+  initialView = "suivi",
+  notesByPlayer,
   briefs,
   journalToday,
   briefConfigured,
@@ -492,6 +532,12 @@ export function StaffHome({
 }: {
   groups: HomeGroup[];
   rows: HomeRow[];
+  /** parcours d'intégration par joueur (semaines A à E) */
+  integration: Record<string, IntegrationRow>;
+  /** tableau ouvert à l'arrivée (`?vue=integration`) */
+  initialView?: View;
+  /** notes privées « À savoir » par joueur (icône feuille) */
+  notesByPlayer: Record<string, StaffNote[]>;
   briefs: Record<string, HomeBrief>;
   journalToday: HomeJournalEntry[];
   briefConfigured: boolean;
@@ -514,6 +560,7 @@ export function StaffHome({
   const router = useRouter();
   const scroller = useRef<HTMLDivElement>(null);
   const [groupId, setGroupId] = useState(initialGroupId);
+  const [view, setView] = useState<View>(initialView);
   const [scope, setScope] = useState<Scope>("todo");
   const [offer, setOffer] = useState<OfferFilter>("all");
   const [panelOpen, setPanelOpen] = useState(initialPanelOpen);
@@ -549,6 +596,11 @@ export function StaffHome({
   const upToDate = groupRows.length - todoRows.length;
   const perfCount = groupRows.filter((r) => r.offer === "perf").length;
   const formationCount = groupRows.length - perfCount;
+
+  // ---- les chiffres du parcours d'intégration
+  const journeys = groupRows.map((r) => integration[r.id]).filter((r) => r?.start).map(integrationProgress);
+  const finishedCount = journeys.filter((j) => j.finished).length;
+  const lateCount = journeys.filter((j) => j.late > 0).length;
 
   // ---- le volet Jarvis : le brief du jour, sinon la couche 1
   const brief = group ? briefs[group.id] : undefined;
@@ -621,13 +673,14 @@ export function StaffHome({
   return (
     <>
       <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="w-full sm:w-auto">
           <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-accent">{todayLabel}</p>
-          <div className="mt-1 flex items-center gap-3">
-            <h1 className="font-display text-[26px] font-extrabold uppercase leading-none tracking-wide text-navy-900 sm:text-[32px] lg:text-[44px]">
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <h1 className="font-display text-[26px] font-extrabold uppercase leading-none tracking-wide text-navy-900 sm:text-[32px] lg:text-[36px]">
               {viewerFirstName ? `Bonjour ${viewerFirstName}` : (group?.name ?? "Accueil")}
             </h1>
             <PlayerSearch players={searchable} />
+            <ViewSwitch view={view} onChange={setView} />
           </div>
           <p className="mt-1.5 text-[12.5px] text-navy-400 sm:text-sm">
             {group?.name ?? "Accueil"}
@@ -669,17 +722,25 @@ export function StaffHome({
       {/* ---- les chiffres du groupe ---- */}
       <StatStrip
         className="mb-5"
-        items={[
-          {
-            label: "À répondre",
-            value: `${unreadCount}`,
-            tone: unreadCount > 0 ? "danger" : "default",
-          },
-          { label: "Bilans à répondre", value: `${toReply}` },
-          { label: "Bilans reçus", value: `${received}/${expected.length}` },
-          { label: "Discipline moyenne", value: formatPercent(avg) },
-          { label: "Joueurs à jour", value: `${upToDate}`, hint: `sur ${groupRows.length}` },
-        ]}
+        items={
+          view === "integration"
+            ? [
+                { label: "En parcours", value: `${journeys.length - finishedCount}`, hint: `sur ${groupRows.length}` },
+                { label: "En retard", value: `${lateCount}`, tone: lateCount > 0 ? "danger" : "default" },
+                { label: "Terminés", value: `${finishedCount}` },
+              ]
+            : [
+                {
+                  label: "À répondre",
+                  value: `${unreadCount}`,
+                  tone: unreadCount > 0 ? "danger" : "default",
+                },
+                { label: "Bilans à répondre", value: `${toReply}` },
+                { label: "Bilans reçus", value: `${received}/${expected.length}` },
+                { label: "Discipline moyenne", value: formatPercent(avg) },
+                { label: "Joueurs à jour", value: `${upToDate}`, hint: `sur ${groupRows.length}` },
+              ]
+        }
       />
 
       {/* ---- filtres : une barre, trois groupes étiquetés, défilement à droite ---- */}
@@ -693,6 +754,7 @@ export function StaffHome({
             ))}
           </FilterGroup>
         )}
+        {view === "suivi" && (
         <FilterGroup label="Afficher">
           <Segment on={scope === "todo"} onClick={() => setScope("todo")}>
             À traiter <Count n={todoRows.length} on={scope === "todo"} />
@@ -701,6 +763,7 @@ export function StaffHome({
             Tous <Count n={groupRows.length} on={scope === "all"} />
           </Segment>
         </FilterGroup>
+        )}
         <FilterGroup label="Offre">
           <Segment on={offer === "all"} onClick={() => setOffer("all")}>
             Toutes
@@ -712,7 +775,7 @@ export function StaffHome({
             Formation <Count n={formationCount} on={offer === "formation"} />
           </Segment>
         </FilterGroup>
-        <span className="hidden md:contents">
+        <span className={view === "suivi" ? "hidden md:contents" : "hidden"}>
           {/* l'historique est masqué d'entrée : un clic sur une durée l'affiche */}
           <FilterGroup label="Historique">
             <Segment on={!showHistory} onClick={() => setShowHistory(false)}>
@@ -751,15 +814,23 @@ export function StaffHome({
           )}
         </span>
       </div>
+      {view === "integration" && (
+        <IntegrationBoard
+          rows={groupRows.filter((r) => offer === "all" || r.offer === offer)}
+          integration={integration}
+          isAdmin={isAdmin}
+        />
+      )}
       <div
         ref={scroller}
-        className="shadow-soft hidden overflow-x-auto rounded-[20px] bg-white md:block"
+        className={`shadow-soft hidden overflow-x-auto rounded-[20px] bg-white ${view === "suivi" ? "md:block" : ""}`}
       >
         <table className="w-max min-w-full border-separate border-spacing-0 text-[12.5px]">
           <thead>
             <tr>
               {[
                 "Joueur",
+                "À savoir",
                 "Offre",
                 ...(showKickoff ? ["Visio départ"] : []),
                 "Santé",
@@ -796,7 +867,7 @@ export function StaffHome({
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={12} className="px-4 py-8 text-center text-sm text-navy-400">
+                <td colSpan={13} className="px-4 py-8 text-center text-sm text-navy-400">
                   {scope === "todo"
                     ? "Rien à traiter : messages lus, bilans répondus, plannings en place."
                     : "Aucun joueur."}
@@ -821,12 +892,19 @@ export function StaffHome({
                     </Link>
                   </td>
                   <td className="border-b border-navy-50 px-3 py-2 group-hover:bg-navy-50/50">
-                    <OfferMark offer={r.offer} />
+                    <PlayerNoteButton
+                      playerId={r.id}
+                      playerName={`${r.firstName} ${r.lastName}`}
+                      notes={notesByPlayer[r.id] ?? []}
+                    />
+                  </td>
+                  <td className="whitespace-nowrap border-b border-navy-50 px-3 py-2 group-hover:bg-navy-50/50">
+                    <OfferCell playerId={r.id} offer={r.offer} upsells={r.upsells} />
                   </td>
                   {showKickoff && (
                     <td className="border-b border-navy-50 px-3 py-2 group-hover:bg-navy-50/50">
                       {r.kickoffExpected && (
-                        <KickoffBox playerId={r.id} doneAt={r.kickoffDoneAt} canEdit={isAdmin} />
+                        <KickoffBox playerId={r.id} doneAt={r.kickoffDoneAt} booking={r.kickoffBooking} canEdit={isAdmin} />
                       )}
                     </td>
                   )}
@@ -896,7 +974,7 @@ export function StaffHome({
       </div>
 
       {/* ---- la liste (téléphone) ---- */}
-      <div className="space-y-2 md:hidden">
+      <div className={view === "suivi" ? "space-y-2 md:hidden" : "hidden"}>
         {visible.length === 0 && (
           <p className="rounded-2xl border border-navy-100 bg-white px-4 py-6 text-center text-sm text-navy-400">
             {scope === "todo" ? "Rien à traiter aujourd'hui." : "Aucun joueur."}
@@ -914,11 +992,16 @@ export function StaffHome({
                   {r.firstName} {r.lastName}
                 </span>
                 <span className="flex items-center gap-1.5 text-[11px] text-navy-400">
-                  <OfferMark offer={r.offer} />
                   {formatPercent(r.discipline)} · {r.weekDone}/{r.weekPlanned}
                   {r.matches[0] && ` · ${r.matches[0].points} pts`}
                 </span>
               </Link>
+              <OfferCell playerId={r.id} offer={r.offer} upsells={r.upsells} />
+              <PlayerNoteButton
+                playerId={r.id}
+                playerName={`${r.firstName} ${r.lastName}`}
+                notes={notesByPlayer[r.id] ?? []}
+              />
               <ActionLink action={primaryAction(r)} />
             </div>
             {/* une seule ligne sous le nom : les alertes (3 au plus), puis les appels */}
@@ -935,7 +1018,7 @@ export function StaffHome({
             </div>
             {r.kickoffExpected && (
               <div className="mt-2">
-                <KickoffBox playerId={r.id} doneAt={r.kickoffDoneAt} canEdit={isAdmin} />
+                <KickoffBox playerId={r.id} doneAt={r.kickoffDoneAt} booking={r.kickoffBooking} canEdit={isAdmin} />
               </div>
             )}
           </div>

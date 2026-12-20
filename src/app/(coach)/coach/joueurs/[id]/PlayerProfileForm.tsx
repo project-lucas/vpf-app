@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { updatePlayerProfile } from "@/app/actions/coach";
 import { POSITIONS } from "@/lib/constants";
+import { LEVEL_GROUPS } from "@/lib/levels";
 import { OFFER_HINTS, OFFER_LABELS, PLAYER_OFFERS, toOffer } from "@/lib/offers";
 import type { PlayerOffer } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
@@ -21,6 +22,8 @@ interface ProfileData {
   height_cm: number | null;
   weight_kg: number | null;
   season_goal: string;
+  /** niveau de championnat (0053) — pré-remplit la feuille de match */
+  level: string;
   offer: PlayerOffer;
 }
 
@@ -52,6 +55,7 @@ export function PlayerProfileForm({
       height_cm: fd.get("height_cm") ? Number(fd.get("height_cm")) : null,
       weight_kg: fd.get("weight_kg") ? Number(fd.get("weight_kg")) : null,
       season_goal: String(fd.get("season_goal") ?? ""),
+      level: String(fd.get("level") ?? ""),
       offer,
     });
     setLoading(false);
@@ -112,9 +116,25 @@ export function PlayerProfileForm({
             ))}
           </Select>
         </Field>
-        <Field label="Club">
-          <Input name="club" defaultValue={initial.club} />
-        </Field>
+        <div className="grid grid-cols-[1fr_auto] gap-3">
+          <Field label="Club">
+            <Input name="club" defaultValue={initial.club} />
+          </Field>
+          <Field label="Niveau">
+            <Select name="level" defaultValue={initial.level || ""}>
+              <option value="">—</option>
+              {LEVEL_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.levels.map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
+          </Field>
+        </div>
         <Field label="Date de naissance">
           <Input name="birthdate" type="date" defaultValue={initial.birthdate ?? ""} />
         </Field>

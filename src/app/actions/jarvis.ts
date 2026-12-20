@@ -9,6 +9,7 @@ import { getPlayersWithDiscipline } from "@/lib/coach-data";
 import { getHomeRows } from "@/lib/staff-overview";
 import { isMorningBriefConfigured } from "@/lib/briefs";
 import { formatAgoFr, parisNow } from "@/lib/dates";
+import { formatSlotFr } from "@/lib/kickoff-slots";
 import { formatPercent } from "@/lib/discipline";
 import { EVENT_TYPE_LABELS } from "@/lib/constants";
 import { weekdaysLabel } from "@/lib/weekdays";
@@ -112,7 +113,14 @@ export async function askJarvis(
       ? { technique: r.coverage.byPole.basket, physique: r.coverage.byPole.physique, routine: r.coverage.byPole.routine }
       : null,
     dernierMatch: r.matches[0] ? `${r.matches[0].points} pts le ${r.matches[0].date}` : null,
-    visioDepart: r.kickoffDoneAt ? "faite" : "à faire",
+    visioDepart: r.kickoffDoneAt
+      ? "faite"
+      : r.kickoffBooking?.startsAt
+        ? `calée ${formatSlotFr(new Date(r.kickoffBooking.startsAt))}`
+        : r.kickoffBooking?.status === "asked"
+          ? "créneau demandé au joueur"
+          : "à faire",
+    options: r.upsells,
     alertes: r.alerts.map((a) => a.label),
   }));
 

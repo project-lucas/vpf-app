@@ -21,3 +21,6 @@ npm-debug.log*
 next-env.d.ts
 
 .vercel
+
+# réglages Claude propres à la machine
+.claude/settings.local.json
