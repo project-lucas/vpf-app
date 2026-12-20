@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { signupWithInvitation } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Field";
+import { EdPassword } from "@/components/auth/EdPassword";
+import { EdButton, EdField, EdInput } from "@/components/editorial/forms";
 import { FormError } from "@/components/ui/FormError";
 
 export function SignupForm({ token }: { token: string }) {
@@ -45,8 +45,8 @@ export function SignupForm({ token }: { token: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <Field label="Email">
-        <Input
+      <EdField label="Email">
+        <EdInput
           type="email"
           autoComplete="email"
           inputMode="email"
@@ -55,30 +55,28 @@ export function SignupForm({ token }: { token: string }) {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="ton@email.fr"
         />
-      </Field>
-      <Field label="Mot de passe (8 caractères min.)">
-        <Input
-          type="password"
+      </EdField>
+      <EdField label="Mot de passe (8 caractères min.)">
+        <EdPassword
           autoComplete="new-password"
           required
           minLength={8}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-      </Field>
-      <Field label="Confirme ton mot de passe">
-        <Input
-          type="password"
+      </EdField>
+      <EdField label="Confirme ton mot de passe">
+        <EdPassword
           autoComplete="new-password"
           required
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
         />
-      </Field>
+      </EdField>
       {error && <FormError>{error}</FormError>}
-      <Button type="submit" size="lg" full disabled={loading}>
+      <EdButton type="submit" variant="red" full disabled={loading} className="!mt-6">
         {loading ? "Création…" : "Créer mon compte"}
-      </Button>
+      </EdButton>
     </form>
   );
 }

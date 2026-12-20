@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList } from "lucide-react";
+import { Illu } from "@/components/jeu/Illu";
 import { Modal } from "@/components/ui/Modal";
 import { WeeklyReviewForm } from "@/components/planning/WeeklyReviewForm";
 
@@ -22,21 +22,15 @@ export function ReviewGate({
   onDone: () => void;
 }) {
   return (
-    <Modal
-      open
-      title={
-        <span className="inline-flex items-center gap-2">
-          <ClipboardList size={22} className="text-orange" />
-          Bilan de la semaine
-        </span>
-      }
-      variant="retro"
-    >
-      <p className="ed-meta mb-3 text-[11px] leading-relaxed text-meta">
-        {isCatchUp
-          ? `Le bilan de la semaine ${weekLabel} n'a pas été rempli. Prends deux minutes avant de continuer : ce que tu as bien fait, ce que tu veux améliorer, et comment va ton corps.`
-          : `Semaine ${weekLabel}. C'est l'heure du bilan : ce que tu as bien fait, ce que tu veux améliorer, et comment va ton corps. Ton coach te répond ensuite.`}
-      </p>
+    <Modal open title="Bilan de la semaine" variant="retro">
+      <div className="-mt-1 mb-4 flex items-center gap-3">
+        <Illu nom="bilan" taille={76} />
+        <p className="text-[14px] leading-relaxed text-meta">
+          {isCatchUp
+            ? `Il manque celui de la semaine ${weekLabel}. Deux minutes, et tu continues.`
+            : `Semaine ${weekLabel}. Deux minutes : ton coach le lit et te répond.`}
+        </p>
+      </div>
       <WeeklyReviewForm
         initialWentWell=""
         initialToImprove=""

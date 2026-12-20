@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, SquarePlus, Upload, X } from "lucide-react";
+import { SquarePlus, Upload, X } from "lucide-react";
+import { Illu } from "@/components/jeu/Illu";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -72,63 +73,42 @@ export function InstallPrompt() {
 
   if (mode === "hidden") return null;
 
-  if (mode === "ios") {
-    return (
-      <div className="animate-slide-down fixed inset-x-4 bottom-24 z-40 mx-auto max-w-md rounded-2xl border border-navy-100 bg-white p-3.5 shadow-lg">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-800 text-gold">
-            <Download size={20} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-navy-900">
-              Installe VPF pour recevoir les rappels
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-navy-400">
-              Appuie sur <Upload size={12} className="-mt-0.5 inline" />{" "}
-              <strong>Partager</strong> puis «{" "}
-              <SquarePlus size={12} className="-mt-0.5 inline" /> Sur l&apos;écran
-              d&apos;accueil ». Ouvre ensuite l&apos;app et active les
-              notifications.
-            </p>
-          </div>
-          <button
-            onClick={dismiss}
-            aria-label="Fermer"
-            className="shrink-0 rounded-full p-1 text-navy-400 hover:bg-navy-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-600/40"
-          >
-            <X size={18} />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!evt) return null;
+  if (mode === "native" && !evt) return null;
 
   return (
-    <div className="animate-slide-down fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-navy-100 bg-white p-3.5 shadow-lg">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-800 text-gold">
-        <Download size={20} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-navy-900">Installe VPF</p>
-        <p className="text-xs text-navy-400">
-          Accès direct et rappels depuis ton écran d&apos;accueil.
-        </p>
+    <div className="animate-slide-down fixed inset-x-4 bottom-[calc(92px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md">
+      <div className="ed-carte flex items-start gap-3 p-3.5">
+        <Illu nom="carte" taille={52} />
+        <div className="min-w-0 flex-1">
+          <p className="ed-value text-[19px] text-ink">Installe l&apos;app</p>
+          {mode === "ios" ? (
+            <p className="mt-1 text-[14px] leading-relaxed text-meta">
+              Appuie sur <Upload size={15} className="-mt-0.5 inline" aria-hidden />{" "}
+              <strong className="text-ink">Partager</strong>, puis{" "}
+              <SquarePlus size={15} className="-mt-0.5 inline" aria-hidden />{" "}
+              <strong className="text-ink">Sur l&apos;écran d&apos;accueil</strong>. Ouvre-la de là
+              pour recevoir tes rappels.
+            </p>
+          ) : (
+            <>
+              <p className="mt-1 text-[14px] leading-snug text-meta">
+                Elle s&apos;ouvre d&apos;un tap et t&apos;envoie tes rappels.
+              </p>
+              <button type="button" onClick={install} className="ed-btn ed-btn-rouge mt-2.5 !px-4 !py-2 !text-[17px]">
+                Installer
+              </button>
+            </>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Plus tard"
+          className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-meta"
+        >
+          <X size={20} />
+        </button>
       </div>
-      <button
-        onClick={install}
-        className="shrink-0 rounded-xl bg-navy-800 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-navy-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-600/40"
-      >
-        Installer
-      </button>
-      <button
-        onClick={dismiss}
-        aria-label="Fermer"
-        className="shrink-0 rounded-full p-1 text-navy-400 hover:bg-navy-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-600/40"
-      >
-        <X size={18} />
-      </button>
     </div>
   );
 }

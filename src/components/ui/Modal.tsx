@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { verrouillerDefilement } from "@/lib/defilement";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
@@ -40,8 +41,7 @@ export function Modal({
     const trigger = document.activeElement as HTMLElement | null;
 
     // verrouille le défilement de l'arrière-plan (surtout sur mobile)
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const liberer = verrouillerDefilement();
 
     // place le focus dans la modale (premier élément focusable, sinon le panneau)
     const panel = panelRef.current;
@@ -76,7 +76,7 @@ export function Modal({
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = prevOverflow;
+      liberer();
       trigger?.focus?.();
     };
   }, [open]);

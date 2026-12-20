@@ -158,7 +158,7 @@ export function MatchStatForm({
           </li>
         ))}
         <li className="flex items-center gap-3 py-2">
-          <Illu nom="sortie" taille={40} />
+          <Illu nom="regles" taille={40} />
           <span className="ed-value min-w-0 flex-1 text-[18px]">Fautes</span>
           <Compteur label="Fautes" valeur={fouls} max={20} onChange={(v) => changer(() => setFouls(v))} />
         </li>

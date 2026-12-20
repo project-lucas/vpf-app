@@ -18,6 +18,7 @@ import { perfectWeekFeedback, recordBeatenFeedback } from "@/lib/feedback";
 import { Confetti } from "@/components/Confetti";
 import { Illu } from "./Illu";
 import { Ballon } from "./Ballon";
+import { verrouillerDefilement } from "@/lib/defilement";
 
 /** Un moment fort : il prend tout l'écran, un à la fois. */
 export interface Fete {
@@ -333,12 +334,11 @@ function PleinEcran({ fete, onFin }: { fete: Fete; onFin: () => void }) {
     if (fete.ballon) perfectWeekFeedback();
     else recordBeatenFeedback();
     bouton.current?.focus({ preventScroll: true });
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const liberer = verrouillerDefilement();
     const clavier = (e: KeyboardEvent) => e.key === "Escape" && onFin();
     window.addEventListener("keydown", clavier);
     return () => {
-      document.body.style.overflow = avant;
+      liberer();
       window.removeEventListener("keydown", clavier);
     };
     // une fête = un montage
@@ -364,7 +364,13 @@ function PleinEcran({ fete, onFin }: { fete: Fete; onFin: () => void }) {
         )}
       </div>
       <p className="jeu-fete-texte ed-value relative mt-7 text-[19px] text-warm">{fete.surtitre}</p>
-      <h2 className="jeu-fete-texte ed-display relative mt-1 text-[56px] text-white">{fete.titre}</h2>
+      <h2
+        className={`jeu-fete-texte ed-display relative mt-1 text-balance text-white ${
+          fete.titre.length > 16 ? "text-[42px]" : "text-[56px]"
+        }`}
+      >
+        {fete.titre}
+      </h2>
       {fete.phrase && (
         <p className="jeu-fete-texte relative mt-3 max-w-[19rem] text-[16px] leading-relaxed text-white/80">
           {fete.phrase}

@@ -13,6 +13,7 @@ import { useJeu } from "@/components/jeu/Jeu";
 import { SessionSheet } from "@/components/SessionSheet";
 import { YouTubeEmbed } from "@/components/YouTubeEmbed";
 import type { SeanceJoueur } from "./ProgrammeView";
+import { verrouillerDefilement } from "@/lib/defilement";
 
 /**
  * Une séance en plein écran : la vidéo en tête, les exercices à dérouler, et un
@@ -56,13 +57,12 @@ export function SeanceOuverte({
   useEffect(() => {
     if (!monte) return;
     const declencheur = document.activeElement as HTMLElement | null;
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const liberer = verrouillerDefilement();
     panneau.current?.focus({ preventScroll: true });
     const clavier = (e: KeyboardEvent) => e.key === "Escape" && fermerRef.current();
     document.addEventListener("keydown", clavier);
     return () => {
-      document.body.style.overflow = avant;
+      liberer();
       document.removeEventListener("keydown", clavier);
       declencheur?.focus?.({ preventScroll: true });
     };

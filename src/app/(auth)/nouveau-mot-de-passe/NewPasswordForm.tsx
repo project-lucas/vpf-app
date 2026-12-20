@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Field";
+import { EdPassword } from "@/components/auth/EdPassword";
+import { EdButton, EdField } from "@/components/editorial/forms";
 import { FormError } from "@/components/ui/FormError";
 
 const MIN_LENGTH = 8;
@@ -38,9 +38,8 @@ export function NewPasswordForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <Field label="Nouveau mot de passe">
-        <Input
-          type="password"
+      <EdField label="Nouveau mot de passe">
+        <EdPassword
           autoComplete="new-password"
           autoFocus
           required
@@ -48,20 +47,19 @@ export function NewPasswordForm() {
           onChange={(e) => setPassword(e.target.value)}
           placeholder="8 caractères minimum"
         />
-      </Field>
-      <Field label="Confirmer">
-        <Input
-          type="password"
+      </EdField>
+      <EdField label="Confirmer">
+        <EdPassword
           autoComplete="new-password"
           required
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
         />
-      </Field>
+      </EdField>
       {error && <FormError>{error}</FormError>}
-      <Button type="submit" size="lg" full loading={loading}>
+      <EdButton type="submit" variant="red" full disabled={loading} className="!mt-6">
         {loading ? "Enregistrement…" : "Enregistrer et entrer"}
-      </Button>
+      </EdButton>
     </form>
   );
 }

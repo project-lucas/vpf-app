@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { verrouillerDefilement } from "@/lib/defilement";
 
 /**
  * Fiche de training d'une séance : toujours visible (pas derrière un bouton),
@@ -22,15 +23,14 @@ export function SessionSheet({ url, sessionName }: { url: string; sessionName: s
   useEffect(() => {
     if (!zoomed) return;
     setFull(false);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const liberer = verrouillerDefilement();
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") setZoomed(false);
     }
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = prevOverflow;
+      liberer();
     };
   }, [zoomed]);
 

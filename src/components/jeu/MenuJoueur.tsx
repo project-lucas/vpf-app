@@ -10,6 +10,7 @@ import { DISCORD_INVITE_URL } from "@/lib/constants";
 import { Tricolore } from "@/components/editorial/primitives";
 import { Illu } from "./Illu";
 import { useJeu } from "./Jeu";
+import { verrouillerDefilement } from "@/lib/defilement";
 
 export interface MenuInfos {
   prenom: string;
@@ -54,8 +55,7 @@ export function MenuJoueur({
   useEffect(() => {
     if (!ouvert || !present) return;
     const declencheur = document.activeElement as HTMLElement | null;
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const liberer = verrouillerDefilement();
     panneau.current?.focus({ preventScroll: true });
     const clavier = (e: KeyboardEvent) => {
       if (e.key === "Escape") fermer.current();
@@ -73,7 +73,7 @@ export function MenuJoueur({
     document.addEventListener("keydown", clavier);
     return () => {
       document.removeEventListener("keydown", clavier);
-      document.body.style.overflow = avant;
+      liberer();
       declencheur?.focus?.({ preventScroll: true });
     };
   }, [ouvert, present]);

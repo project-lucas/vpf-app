@@ -1,26 +1,19 @@
-import { WifiOff } from "lucide-react";
-
 export const metadata = { title: "Hors ligne — VPF" };
 
 export default function OfflinePage() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center gap-4 px-6 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-navy-100 text-navy-500">
-        <WifiOff size={30} strokeWidth={1.8} />
-      </span>
-      <h1 className="font-display text-2xl font-bold uppercase tracking-wide text-navy-900">
-        Hors ligne
-      </h1>
-      <p className="max-w-xs text-sm text-navy-500">
-        Pas de connexion pour le moment. Reconnecte-toi à Internet pour retrouver ton espace VPF.
+    <main className="ed ed-terrain flex min-h-dvh flex-col items-center justify-center px-6 text-center">
+      {/* le ballon à plat : gardé en cache par le service worker */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/jeu/ballon-0.webp" alt="" width={256} height={256} className="h-[150px] w-[150px]" />
+      <h1 className="ed-display mt-4 text-[38px]">Hors ligne</h1>
+      <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-meta">
+        Pas de connexion pour le moment. Reviens dès que tu as du réseau, rien n&apos;est perdu.
       </p>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- rechargement dur volontaire pour retenter la connexion */}
-      <a
-        href="/"
-        className="rounded-xl bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-700"
-      >
+      <a href="/" className="ed-btn ed-btn-rouge mt-6 px-8">
         Réessayer
       </a>
-    </div>
+    </main>
   );
 }

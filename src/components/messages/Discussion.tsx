@@ -7,6 +7,7 @@ import type { ConversationChannel, ConversationMessageWithSender } from "@/lib/t
 import { Illu } from "@/components/jeu/Illu";
 import { FIL_JOUEUR, nomDuFil } from "./fils";
 import { MessageThread } from "./MessageThread";
+import { verrouillerDefilement } from "@/lib/defilement";
 
 /** Une discussion en plein écran : en-tête navy, fil, zone de saisie. */
 export function Discussion({
@@ -34,12 +35,11 @@ export function Discussion({
     caler();
     vue.addEventListener("resize", caler);
     vue.addEventListener("scroll", caler);
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const liberer = verrouillerDefilement();
     return () => {
       vue.removeEventListener("resize", caler);
       vue.removeEventListener("scroll", caler);
-      document.body.style.overflow = avant;
+      liberer();
     };
   }, []);
 

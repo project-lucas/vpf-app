@@ -17,8 +17,9 @@ export const COMPTES = [
   { id: uid(13), email: "j3@demo.test", role: "player", prenom: "Théo", nom: "Lambert" },
   { id: uid(14), email: "j4@demo.test", role: "player", prenom: "Moussa", nom: "Traoré" },
   { id: uid(15), email: "nouveau@demo.test", role: "player", prenom: "Lina", nom: "Perrin" },
+  { id: uid(16), email: "inscription@demo.test", role: "player", prenom: "", nom: "" },
 ];
-const [NOAH, ADMIN, TECH, PHYS, PARENT, SACHA, INES, THEO, MOUSSA, LINA] = COMPTES.map((c) => c.id);
+const [NOAH, ADMIN, TECH, PHYS, PARENT, SACHA, INES, THEO, MOUSSA, LINA, ARRIVANT] = COMPTES.map((c) => c.id);
 
 // --- dates (Paris) et hasard reproductible -----------------------------------
 const AUJ = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
@@ -76,7 +77,8 @@ export async function remplir(db) {
     joueur(INES, "Ailier", "U17", "Torcy Basket", "N3"),
     joueur(THEO, "Pivot", "U18", "Melun Basket", "D1", { offer: "perf" }),
     joueur(MOUSSA, "Ailier fort", "U15", "Coulommiers", "D2"),
-    joueur(LINA, "Meneur", "U15", "Provins Basket", "D1", { created_at: a(plus(AUJ, -2), "08:00"), club: "Provins Basket" }),
+    joueur(LINA, "Meneur", "U15", "Provins Basket", "D1", { created_at: a(plus(AUJ, -2), "08:00"), club: "Provins Basket", integration_start: plus(lundi(AUJ), -7) }),
+    joueur(ARRIVANT, "", "U15", "", null, { created_at: a(AUJ, "08:00"), onboarding_completed: false }),
   ]);
   await ins("parent_links", [{ parent_id: PARENT, player_id: NOAH, created_at: a(plus(AUJ, -80), "08:00") }]);
 

@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { validateIntegrationTask } from "@/app/actions/integration";
 import { CheckIcon } from "@/components/icons";
-import { Overline } from "@/components/editorial/primitives";
+import { SectionHead } from "@/components/editorial/primitives";
+import { Illu } from "@/components/jeu/Illu";
 import { successFeedback } from "@/lib/feedback";
 import {
   INTEGRATION_ITEMS,
@@ -12,8 +13,20 @@ import {
   integrationProgress,
   itemDone,
   type IntegrationItem,
+  type IntegrationItemKey,
   type IntegrationRow,
 } from "@/lib/integration";
+
+const ILLU_TACHE: Record<IntegrationItemKey, string> = {
+  visio: "video",
+  revision: "scolaire",
+  routine: "cheville",
+  training: "technique",
+  mobilite: "mobilite",
+  prepa: "physique",
+  match: "match",
+  bilan: "bilan",
+};
 
 /**
  * « Mon intégration » sur l'accueil du joueur : la liste des tâches de sa
@@ -33,20 +46,23 @@ export function IntegrationCard({ row }: { row: IntegrationRow }) {
   const letter = INTEGRATION_LETTERS[index];
   const step = row.weeks[index];
 
-  const dots = (
-    <div className="flex items-center gap-1.5" aria-label={`Semaine ${letter} sur E`}>
+  // les cinq semaines, comme les jours du planning : navy et or une fois faites
+  const etapes = (
+    <div className="mt-3 grid grid-cols-5 gap-2 px-1" role="img" aria-label={`Semaine ${letter} sur E`}>
       {row.weeks.map((w, i) => (
         <span
           key={INTEGRATION_LETTERS[i]}
-          className={`flex h-6 w-6 items-center justify-center rounded-sm border-2 text-[11px] font-bold ${
+          className={`flex h-9 -skew-x-[11deg] items-center justify-center rounded-[7px] border-2 ${
             w.phase === "done"
-              ? "border-ink bg-ink text-paper"
+              ? "border-ink bg-ink text-warm"
               : i === index
-                ? "border-orange text-orange"
-                : "border-ink/25 text-ink/35"
+                ? "border-orange bg-card text-orange"
+                : "border-bord bg-card text-meta"
           }`}
         >
-          {w.phase === "done" ? <CheckIcon size={12} /> : INTEGRATION_LETTERS[i]}
+          <span className="ed-value skew-x-[11deg] text-[18px]">
+            {w.phase === "done" ? <CheckIcon size={18} strokeWidth={3.2} /> : INTEGRATION_LETTERS[i]}
+          </span>
         </span>
       ))}
     </div>
@@ -54,17 +70,15 @@ export function IntegrationCard({ row }: { row: IntegrationRow }) {
 
   if (step.phase === "upcoming") {
     return (
-      <div className="mt-5 rounded-md border-2 border-ink bg-tan/50 px-4 py-3">
-        <div className="flex items-center justify-between gap-3">
-          <Overline>Mon intégration</Overline>
-          {dots}
-        </div>
-        <p className="mt-2 text-sm leading-relaxed text-ink">
+      <section aria-label="Mon intégration">
+        <SectionHead droite={`semaine ${letter}`}>Mon intégration</SectionHead>
+        {etapes}
+        <p className="mt-3 text-[15px] leading-relaxed text-meta">
           {index === 0
             ? "Ta semaine A démarre lundi."
             : `Semaine ${INTEGRATION_LETTERS[index - 1]} validée, bravo. La semaine ${letter} (${INTEGRATION_WEEKS[index].title.toLowerCase()}) démarre lundi.`}
         </p>
-      </div>
+      </section>
     );
   }
 
@@ -91,75 +105,74 @@ export function IntegrationCard({ row }: { row: IntegrationRow }) {
   };
 
   return (
-    <div className="mt-5">
-      <div className="mb-2 flex items-end justify-between gap-3">
-        <Overline>
-          Mon intégration · Semaine {letter}
-        </Overline>
-        {dots}
-      </div>
-      <div className="rounded-md border-2 border-ink bg-tan/50">
-        <ul>
-          {step.items.map((it, n) => {
-            const info = INTEGRATION_ITEMS[it.key];
-            const done = doneOf(it);
-            const count = Math.min(it.need, countOf(it));
-            return (
-              <li
-                key={it.key}
-                className={`flex items-center gap-3 px-3 py-2.5 ${n > 0 ? "border-t border-ink/15" : ""}`}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className={`ed-value block text-base leading-tight ${done ? "text-muted line-through" : "text-ink"}`}>
-                    {info.task}
-                  </span>
-                  <span className="ed-meta mt-0.5 block text-[9px] leading-snug text-meta">
-                    {done && it.note ? it.note : info.hint}
-                  </span>
+    <section aria-label="Mon intégration">
+      <SectionHead droite={`semaine ${letter}`}>Mon intégration</SectionHead>
+      {etapes}
+      <ul className="mt-2 divide-y divide-hair">
+        {step.items.map((it) => {
+          const info = INTEGRATION_ITEMS[it.key];
+          const done = doneOf(it);
+          const count = Math.min(it.need, countOf(it));
+          return (
+            <li key={it.key} className="flex min-h-[64px] items-center gap-3 py-2">
+              <Illu nom={ILLU_TACHE[it.key] ?? "objectif"} taille={44} className={done ? "opacity-45" : ""} />
+              <span className="min-w-0 flex-1">
+                <span
+                  className={`ed-value block text-[18px] leading-[1.05] ${done ? "text-meta line-through decoration-2" : "text-ink"}`}
+                >
+                  {info.task}
                 </span>
-                {info.self && it.manual !== "done" ? (
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    {Array.from({ length: it.need }, (_, k) => {
-                      const filled = k < count;
-                      return (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => tap(it, filled)}
-                          aria-pressed={filled}
-                          aria-label={`${info.task}${it.need > 1 ? `, session ${k + 1}` : ""} : ${filled ? "validée" : "valider"}`}
-                          className={`flex h-10 w-10 items-center justify-center rounded-md border-2 transition-colors ${
-                            filled ? "border-ink bg-ink text-paper" : "border-ink bg-paper text-ink/30 hover:bg-tan"
+                <span className="mt-1 block text-[13px] leading-snug text-meta">
+                  {done && it.note ? it.note : info.hint}
+                </span>
+              </span>
+              {info.self && it.manual !== "done" ? (
+                <span className="-mr-1.5 flex shrink-0 items-center">
+                  {Array.from({ length: it.need }, (_, k) => {
+                    const filled = k < count;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => tap(it, filled)}
+                        aria-pressed={filled}
+                        aria-label={`${info.task}${it.need > 1 ? `, session ${k + 1}` : ""} : ${filled ? "validée" : "valider"}`}
+                        className="flex h-12 w-11 items-center justify-center transition-transform active:scale-90"
+                      >
+                        <span
+                          className={`ed-value flex h-[34px] w-[34px] items-center justify-center rounded-[11px] border-2 text-[16px] ${
+                            filled ? "border-ink bg-ink text-warm" : "border-[#b9c0d4] bg-card text-meta"
                           }`}
                         >
-                          {filled ? <CheckIcon size={18} /> : it.need > 1 ? <span className="ed-value text-sm">{k + 1}</span> : null}
-                        </button>
-                      );
-                    })}
-                  </span>
-                ) : (
-                  <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md border-2 ${
-                      done ? "border-ink bg-ink text-paper" : "border-dashed border-ink/35 text-ink/35"
-                    }`}
-                    title={done ? "Validé" : "Se valide tout seul"}
-                  >
-                    {done ? <CheckIcon size={18} /> : <span className="ed-meta text-[8px]">AUTO</span>}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-      {error && <p className="mt-2 text-[12px] font-semibold text-[#b91c1c]">{error}</p>}
-      <p className="ed-meta mt-2 text-[11px] leading-relaxed text-meta">
+                          {filled ? (
+                            <CheckIcon size={20} strokeWidth={3} className="animate-pop" />
+                          ) : it.need > 1 ? (
+                            k + 1
+                          ) : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </span>
+              ) : done ? (
+                <CheckIcon size={24} strokeWidth={3} className="shrink-0 text-warm" />
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {error && (
+        <p role="alert" className="mt-2 text-[14px] font-semibold text-danger">
+          {error}
+        </p>
+      )}
+      <p className="mt-2 text-[14px] leading-relaxed text-meta">
         {left === 0
           ? index < 4
             ? `Tout est validé : la semaine ${INTEGRATION_LETTERS[index + 1]} s'ouvre lundi.`
             : "Tout est validé : ton intégration est terminée, bravo."
           : `Encore ${left} à valider pour ${index < 4 ? `passer à la semaine ${INTEGRATION_LETTERS[index + 1]}` : "terminer ton intégration"}.`}
       </p>
-    </div>
+    </section>
   );
 }

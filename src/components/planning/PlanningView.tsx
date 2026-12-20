@@ -212,7 +212,7 @@ export function PlanningView({
     return (
       <div>
         <EnTete
-          titre="Ma semaine type"
+          titre="Semaine type"
           action={
             <EdButton variant="navy" className="!px-4 !py-2.5 !text-[17px]" onClick={() => setEditMode(false)}>
               Terminé
@@ -341,15 +341,23 @@ export function PlanningView({
           {isToday && !vedette && dayEvents.length > 0 && (
             <div className="ed-nuit flex items-center gap-4 px-5 py-4">
               <Illu nom={jour.complete ? "trophee" : "hygiene"} taille={84} />
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="ed-display text-[28px] text-white">
                   {jour.complete ? "Tout est fait" : "Plus qu'une chose"}
                 </p>
-                <p className="mt-1.5 text-[14px] leading-snug text-white/80">
-                  {jour.complete
-                    ? "Ta journée est bouclée. Repose-toi, tu l'as mérité."
-                    : "Ton planning est fini. Note ta journée ce soir."}
-                </p>
+                {jour.complete ? (
+                  <p className="mt-1.5 text-[14px] leading-snug text-white/80">
+                    Ta journée est bouclée. Repose-toi, tu l&apos;as mérité.
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setMissionOuverte(true)}
+                    className="ed-btn ed-btn-rouge mt-3 whitespace-nowrap !px-4 !text-[17px]"
+                  >
+                    Noter ma journée
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -366,7 +374,7 @@ export function PlanningView({
             </div>
           )}
 
-          <ul className={`divide-y divide-hair ${vedette ? "mt-3" : ""}`}>
+          <ul className={`divide-y divide-hair ${vedette || isToday ? "mt-3" : ""}`}>
             {ordonnee.map((e) => (
               <LigneAction
                 key={e.id}
@@ -444,6 +452,14 @@ export function PlanningView({
           completion={completionOf(detail.id)}
           open
           onClose={() => setDetail(null)}
+          onCocher={
+            detail.weekday <= todayWeekday
+              ? (b) => {
+                  check(detail, b);
+                  setDetail(null);
+                }
+              : undefined
+          }
         />
       )}
       {hygieneMission && (

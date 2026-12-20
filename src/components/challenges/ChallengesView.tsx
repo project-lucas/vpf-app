@@ -129,8 +129,9 @@ function CarteChallenge({
             </span>
           </span>
         </p>
-        <p className={`ed-value shrink-0 text-[22px] ${reussi ? "text-meta line-through" : "text-or-encre"}`}>
+        <p className="ed-value shrink-0 text-right text-[22px] text-or-encre">
           +{c.xp} XP
+          {reussi && <span className="block text-[13px] font-semibold normal-case not-italic text-meta" style={{ fontFamily: "var(--font-body)" }}>gagnés</span>}
         </p>
       </div>
       {meilleur !== null && c.higher_is_better && (

@@ -1,16 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
 import { submitWeeklyReview } from "@/app/actions/player";
 import { REVIEW_HEALTH_LABELS, REVIEW_HEALTH_NOTE_MAX_LENGTH } from "@/lib/constants";
 import { EdButton, EdField, EdTextarea } from "@/components/editorial/forms";
+import { Illu } from "@/components/jeu/Illu";
 import type { ReviewHealthStatus } from "@/lib/types";
 
 const HEALTH_CHOICES = Object.entries(REVIEW_HEALTH_LABELS) as [
   Exclude<ReviewHealthStatus, "">,
   string,
 ][];
+
+const ILLU_SANTE: Record<Exclude<ReviewHealthStatus, "">, string> = {
+  ok: "force",
+  gene: "genou",
+  blessure: "prevention",
+};
 
 export function WeeklyReviewForm({
   initialWentWell,
@@ -60,7 +66,7 @@ export function WeeklyReviewForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <EdField label="Qu'as-tu bien fait cette semaine ?">
         <EdTextarea
           value={wentWell}
@@ -79,30 +85,35 @@ export function WeeklyReviewForm({
       {/* Question santé : blessure / gêne / tout va bien — l'info que le coach
           attend chaque semaine pour adapter la charge */}
       <div>
-        <p className="ed-overline mb-1.5">Comment va ton corps cette semaine ?</p>
-        <div className="grid grid-cols-3 gap-1.5">
-          {HEALTH_CHOICES.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setHealthStatus(value)}
-              aria-pressed={healthStatus === value}
-              className={`ed-value rounded-md border-2 px-1 py-2.5 text-[13px] transition-all active:scale-95 ${
-                healthStatus === value
-                  ? value === "ok"
-                    ? "border-ink bg-ink text-paper"
-                    : "border-orange bg-orange text-paper"
-                  : "border-ink/25 bg-transparent text-meta hover:border-ink hover:text-ink"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <p className="mb-1.5 text-[13px] font-semibold text-ink">Comment va ton corps ?</p>
+        <div className="grid grid-cols-3 gap-2">
+          {HEALTH_CHOICES.map(([value, label]) => {
+            const actif = healthStatus === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setHealthStatus(value)}
+                aria-pressed={actif}
+                className={`flex flex-col items-center rounded-2xl border-2 px-1 pb-2 pt-2.5 transition-transform active:scale-95 ${
+                  actif
+                    ? value === "ok"
+                      ? "border-ink bg-paper text-ink"
+                      : "border-orange bg-paper text-orange"
+                    : "border-bord bg-card text-meta"
+                }`}
+              >
+                <Illu nom={ILLU_SANTE[value]} taille={46} className={healthStatus && !actif ? "opacity-50" : ""} />
+                <span className="ed-value mt-1.5 text-[15px] leading-[1.05]">{label}</span>
+              </button>
+            );
+          })}
         </div>
         {healthStatus && healthStatus !== "ok" && (
           <EdTextarea
             value={healthNote}
             onChange={(e) => setHealthNote(e.target.value.slice(0, REVIEW_HEALTH_NOTE_MAX_LENGTH))}
+            aria-label="Précise où et depuis quand"
             placeholder={
               healthStatus === "blessure"
                 ? "Où es-tu blessé ? Depuis quand ?"
@@ -113,15 +124,13 @@ export function WeeklyReviewForm({
         )}
       </div>
 
-      {error && <p className="text-sm font-medium text-orange">{error}</p>}
-      <EdButton type="submit" full variant="navy" disabled={loading}>
-        {loading ? (
-          "Enregistrement…"
-        ) : (
-          <span className="inline-flex items-center gap-1.5">
-            <Check size={15} /> Enregistrer mon bilan
-          </span>
-        )}
+      {error && (
+        <p role="alert" className="text-[14px] font-semibold text-danger">
+          {error}
+        </p>
+      )}
+      <EdButton type="submit" full variant="red" disabled={loading}>
+        {loading ? "Envoi…" : "Envoyer mon bilan"}
       </EdButton>
     </form>
   );

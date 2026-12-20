@@ -70,9 +70,11 @@ export function StatsView({
         <EnTete
           titre="Mes stats"
           action={
-            <EdButton variant="red" className="!px-4 !py-3 !text-[18px]" onClick={() => setFeuille(true)}>
-              <PlusIcon size={18} /> Match
-            </EdButton>
+            matchs.length > 0 && (
+              <EdButton variant="red" className="!px-4 !py-3 !text-[18px]" onClick={() => setFeuille(true)}>
+                <PlusIcon size={18} /> Match
+              </EdButton>
+            )
           }
         >
           Saison {saison}

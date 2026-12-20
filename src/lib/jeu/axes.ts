@@ -204,7 +204,7 @@ export function sousAxes(axe: AxeKey, position?: string | null): SousAxe[] {
 }
 
 /** Les icônes choisies par le joueur pour ses activités perso (`custom_icon`). */
-const ILLU_PERSO: Record<string, string> = {
+export const ILLU_PERSO: Record<string, string> = {
   dumbbell: "force",
   footprints: "vitesse",
   bike: "endurance",

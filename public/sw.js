@@ -1,11 +1,13 @@
 /* Service worker VPF — notifications push + installabilité PWA + repli hors-ligne */
 
 const OFFLINE_URL = "/offline";
-const CACHE = "vpf-offline-v1";
+// le ballon à plat de la page hors ligne : sans lui, une image cassée
+const OFFLINE_IMAGE = "/jeu/ballon-0.webp";
+const CACHE = "vpf-offline-v2";
 
 self.addEventListener("install", (event) => {
   // met en cache la page de repli hors-ligne
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.add(OFFLINE_URL)));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([OFFLINE_URL, OFFLINE_IMAGE])));
   self.skipWaiting();
 });
 
@@ -26,6 +28,10 @@ self.addEventListener("fetch", (event) => {
   if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request).catch(() => caches.open(CACHE).then((c) => c.match(OFFLINE_URL)))
+    );
+  } else if (new URL(event.request.url).pathname === OFFLINE_IMAGE) {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.open(CACHE).then((c) => c.match(OFFLINE_IMAGE)))
     );
   }
 });

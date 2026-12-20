@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { verrouillerDefilement } from "@/lib/defilement";
 
 /**
  * Visionneuse plein écran d'une photo ou d'une vidéo du fil. Sur un téléphone,
@@ -26,11 +27,10 @@ export function MediaLightbox({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const liberer = verrouillerDefilement();
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = previous;
+      liberer();
       window.removeEventListener("keydown", onKey);
     };
   }, [onClose]);

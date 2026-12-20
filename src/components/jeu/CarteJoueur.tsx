@@ -87,11 +87,11 @@ export function CarteJoueur({
       <div className="relative mt-5 flex items-end gap-5">
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="ed-value text-[20px] text-white">
-              {levelTitle(xp.level)} · niv. {xp.level}
+            <span className="ed-value min-w-0 truncate text-[20px] text-white">
+              {levelTitle(xp.level)} {xp.level}
             </span>
-            <span className="text-[13px] font-semibold tabular-nums text-white/70">
-              {xp.levelTarget - xp.levelXp} XP avant le {xp.level + 1}
+            <span className="shrink-0 text-[13px] font-semibold tabular-nums text-white/70">
+              encore {xp.levelTarget - xp.levelXp} XP
             </span>
           </div>
           <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/15">
