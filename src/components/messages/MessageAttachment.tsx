@@ -37,7 +37,7 @@ export function MessageAttachment({
 
   if (!url) {
     return (
-      <p className={`text-[11px] italic ${metaStyle}`}>Pièce jointe indisponible.</p>
+      <p className={`text-[13px] italic ${metaStyle}`}>Pièce jointe indisponible.</p>
     );
   }
 
@@ -71,7 +71,7 @@ export function MessageAttachment({
                 </span>
               </span>
               {duration && (
-                <span className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white">
+                <span className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[13px] font-semibold tabular-nums text-white">
                   {formatDuration(duration)}
                 </span>
               )}
@@ -97,9 +97,9 @@ export function MessageAttachment({
     >
       <FileText size={18} className="shrink-0" />
       <span className="min-w-0">
-        <span className="block truncate text-xs font-semibold">{name}</span>
+        <span className="block truncate text-[13px] font-semibold">{name}</span>
         {size !== null && (
-          <span className={`block text-[10px] ${metaStyle}`}>{formatBytes(size)}</span>
+          <span className={`block text-[13px] ${metaStyle}`}>{formatBytes(size)}</span>
         )}
       </span>
     </a>
