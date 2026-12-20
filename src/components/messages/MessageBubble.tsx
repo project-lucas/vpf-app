@@ -115,6 +115,8 @@ export function MessageBubble({
   const ed = variant === "editorial";
   // sur la bulle navy du joueur, tout ce qui est secondaire passe en clair
   const sombre = ed && own;
+  // une photo ou une vidéo occupe le coin de la bulle : la flèche se pose dessus
+  const surImage = message.attachment_kind === "image" || message.attachment_kind === "video";
   const meta = (
     <span
       className={`ml-2 inline-flex translate-y-1 items-center gap-1 whitespace-nowrap align-bottom leading-none ${
@@ -152,22 +154,28 @@ export function MessageBubble({
             aria-expanded={menuOpen}
             className={
               ed
-                ? `absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-full ${
-                    own ? "text-white/70" : "text-meta"
+                ? `absolute -right-0.5 -top-0.5 z-[1] flex h-11 w-11 items-center justify-center ${
+                    own || surImage ? "text-white" : "text-meta"
                   }`
-                : `absolute right-1 top-1 rounded-full p-0.5 text-[#667781] opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100 ${
+                : `absolute right-1 top-1 z-[1] rounded-full p-0.5 text-[#667781] opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100 ${
                     own ? "bg-[#d9fdd3]/90" : "bg-white/90"
                   }`
             }
           >
-            <ChevronDown size={15} />
+            {ed ? (
+              <span className={`flex h-7 w-7 items-center justify-center rounded-full ${surImage ? "bg-ink/75" : ""}`}>
+                <ChevronDown size={16} />
+              </span>
+            ) : (
+              <ChevronDown size={15} />
+            )}
           </button>
         )}
         {menuOpen && (
           <div className="absolute right-1 top-6 z-10 w-40 overflow-hidden rounded-xl bg-white py-1 text-[15px] text-[#111b21] shadow-[0_2px_14px_rgba(11,20,26,0.25)]">
             {isConfirming ? (
               <>
-                <p className="px-3 py-1.5 text-[12px] text-[#667781]">Supprimer pour tout le monde ?</p>
+                <p className={`px-3 py-1.5 text-[#667781] ${ed ? "text-[13px]" : "text-[12px]"}`}>Supprimer pour tout le monde ?</p>
                 <button
                   type="button"
                   disabled={disabled}
@@ -194,7 +202,7 @@ export function MessageBubble({
                   onClick={startEdit}
                   className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[#f5f6f6]"
                 >
-                  <Pencil size={15} /> Modifier
+                  <Pencil size={15} /> {message.body ? "Modifier" : "Ajouter un texte"}
                 </button>
                 <button
                   type="button"
@@ -216,7 +224,7 @@ export function MessageBubble({
         )}
 
         {message.attachment_kind && (
-          <div className={message.body ? "mb-1" : ""}>
+          <div className={`${message.body ? "mb-1" : ""} ${ed && canManage && !surImage ? "pr-7" : ""}`}>
             <MessageAttachment
               url={message.attachment_url}
               kind={message.attachment_kind}
@@ -255,7 +263,7 @@ export function MessageBubble({
                 onClick={() => void save()}
                 disabled={isSaving}
                 aria-label="Enregistrer la modification"
-                className="rounded-full bg-[#00a884] p-1.5 text-white disabled:opacity-40"
+                className={`rounded-full p-1.5 text-white disabled:opacity-40 ${ed ? "bg-orange" : "bg-[#00a884]"}`}
               >
                 <Check size={16} />
               </button>
