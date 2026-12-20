@@ -1,0 +1,110 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { badgeIllu, type BadgeStatus } from "@/lib/gamification";
+import { Barre, SectionHead } from "@/components/editorial/primitives";
+import { Illu } from "@/components/jeu/Illu";
+import { useJeu } from "@/components/jeu/Jeu";
+import { Modal } from "@/components/ui/Modal";
+
+/**
+ * La vitrine : les trophées gagnés en couleur, les autres en silhouette avec ce
+ * qu'il reste à faire. Un trophée tout neuf se fête une fois par appareil.
+ */
+export function Trophees({ badges, joueurId }: { badges: BadgeStatus[]; joueurId: string }) {
+  const { feter } = useJeu();
+  const [ouvert, setOuvert] = useState<BadgeStatus | null>(null);
+  const gagnes = badges.filter((b) => b.earned).length;
+  const cles = badges
+    .filter((b) => b.earned)
+    .map((b) => b.key)
+    .join(",");
+
+  useEffect(() => {
+    const cle = `vpf-seen-badges:${joueurId}`;
+    const acquis = cles ? cles.split(",") : [];
+    let vus: string[] | null = null;
+    try {
+      const lu: unknown = JSON.parse(localStorage.getItem(cle) ?? "null");
+      if (Array.isArray(lu)) vus = lu;
+      localStorage.setItem(cle, JSON.stringify(acquis));
+    } catch {
+      return; // stockage coupé : pas de fête, pas d'erreur
+    }
+    // première visite sur cet appareil : on mémorise sans célébrer
+    if (!vus) return;
+    const neufs = badges.filter((b) => b.earned && !vus.includes(b.key));
+    if (neufs.length === 0) return;
+    feter({
+      illu: badgeIllu(neufs[0].key),
+      surtitre: neufs.length > 1 ? `${neufs.length} trophées gagnés` : "Trophée gagné",
+      titre: neufs[0].label,
+      phrase:
+        neufs.length > 1
+          ? `Et aussi : ${neufs.slice(1).map((b) => b.label).join(", ")}.`
+          : neufs[0].description,
+    });
+    // `cles` résume `badges` : on ne rejoue qu'au changement réel
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cles, joueurId, feter]);
+
+  return (
+    <section id="trophees" className="scroll-mt-24">
+      <SectionHead droite={`${gagnes}/${badges.length}`}>Mes trophées</SectionHead>
+      <ul className="mt-3 grid grid-cols-4 gap-x-2 gap-y-4">
+        {badges.map((b) => (
+          <li key={b.key}>
+            <button
+              type="button"
+              onClick={() => setOuvert(b)}
+              className="flex w-full flex-col items-center text-center transition-transform active:scale-95"
+            >
+              <Illu
+                nom={badgeIllu(b.key)}
+                taille={64}
+                alt={b.earned ? "" : "À gagner"}
+                className={b.earned ? "" : "opacity-30 grayscale"}
+              />
+              <span
+                className={`mt-1.5 text-[13px] font-semibold leading-tight ${b.earned ? "" : "text-meta"}`}
+              >
+                {b.label}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {ouvert && (
+        <Modal open onClose={() => setOuvert(null)} variant="retro">
+          <div className="-mt-6 flex flex-col items-center pb-2 text-center">
+            <Illu
+              nom={badgeIllu(ouvert.key)}
+              taille={140}
+              className={ouvert.earned ? "" : "opacity-40 grayscale"}
+            />
+            <p className="ed-display mt-4 text-[32px]">{ouvert.label}</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-meta">{ouvert.description}</p>
+            {ouvert.earned ? (
+              <p className="ed-value mt-3 text-[20px] text-or-encre">Gagné</p>
+            ) : ouvert.progress ? (
+              <div className="mt-4 w-full">
+                <Barre
+                  valeur={ouvert.progress.current}
+                  max={ouvert.progress.target}
+                  hauteur={12}
+                  label={ouvert.label}
+                />
+                <p className="ed-value mt-2 text-[20px]">
+                  {ouvert.progress.current}/{ouvert.progress.target}
+                </p>
+              </div>
+            ) : (
+              <p className="ed-value mt-3 text-[20px] text-meta">À toi de jouer</p>
+            )}
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}

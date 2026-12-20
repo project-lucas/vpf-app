@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Trophy } from "lucide-react";
 import { answerMatchWeekend } from "@/app/actions/player";
 import { Modal } from "@/components/ui/Modal";
-import { MatchStatForm } from "@/app/(player)/dashboard/MatchStatForm";
+import { MatchStatForm } from "@/components/match/MatchStatForm";
+import { useFeuilleEnregistree } from "@/components/match/FeuilleMatch";
+import { Illu } from "@/components/jeu/Illu";
 import { parisNow } from "@/lib/dates";
 import type { DueMatch, MatchWeekendAnswer } from "@/lib/player-gates";
 
@@ -19,6 +20,7 @@ export function MatchGate({ due, onDone }: { due: DueMatch; onDone: () => void }
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const today = parisNow().date;
+  const enregistree = useFeuilleEnregistree();
 
   function answer(value: MatchWeekendAnswer) {
     setError(null);
@@ -33,20 +35,20 @@ export function MatchGate({ due, onDone }: { due: DueMatch; onDone: () => void }
   }
 
   const choice =
-    "ed-meta w-full rounded-md border-2 border-ink/30 px-3 py-2.5 text-[11px] text-meta transition-colors hover:border-ink hover:text-ink disabled:opacity-60";
+    "min-h-12 w-full rounded-[14px] border-2 border-bord bg-card px-3 text-[15px] font-semibold text-ink active:bg-tan disabled:opacity-60";
 
   return (
     <Modal
       open
       title={
         <span className="inline-flex items-center gap-2">
-          <Trophy size={22} className="text-orange" />
+          <Illu nom="match" taille={44} />
           Ta feuille de match
         </span>
       }
       variant="retro"
     >
-      <p className="ed-meta mb-3 text-[11px] leading-relaxed text-meta">
+      <p className="mb-4 text-[14px] leading-relaxed text-meta">
         {due.deferred
           ? "Tu nous avais dit que ton match était aujourd'hui : remplis ta feuille maintenant, une minute suffit."
           : "C'est le week-end ! Si tu as joué, remplis ta feuille de match : minutes, tirs, lancers francs. Sinon, dis-nous où tu en es juste en dessous."}
@@ -54,14 +56,17 @@ export function MatchGate({ due, onDone }: { due: DueMatch; onDone: () => void }
       <MatchStatForm
         initialDate={today <= due.sunday ? today : due.sunday}
         minDate={due.saturday}
-        onSuccess={onDone}
+        onSuccess={(battus) => {
+          onDone();
+          enregistree(battus);
+        }}
       />
       {error && (
-        <p className="ed-meta mt-3 rounded-md border-2 border-orange px-3 py-2 text-[11px] text-orange">
+        <p className="mt-3 text-[14px] font-semibold text-danger">
           {error}
         </p>
       )}
-      <div className="mt-4 space-y-2 border-t-2 border-ink/15 pt-4">
+      <div className="mt-4 space-y-2 border-t border-hair pt-4">
         <button type="button" onClick={() => answer("not_played")} disabled={isPending} className={choice}>
           Je n&apos;ai pas joué
         </button>

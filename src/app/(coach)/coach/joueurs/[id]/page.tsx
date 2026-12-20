@@ -16,7 +16,7 @@ import {
 } from "@/lib/dates";
 import { computeBadges, computeXp, levelTitle, longestRun } from "@/lib/gamification";
 import { HabitCard } from "@/components/habits/HabitCard";
-import { PlayerRadar } from "@/app/(player)/dashboard/PlayerRadar";
+import { PlayerRadar } from "@/components/stats/PlayerRadar";
 import { ShootingRecap } from "@/components/shooting/ShootingRecap";
 import { summarizeShooting } from "@/lib/shooting-zones";
 import { HeartPulse, History, ListChecks, MessageCircle, Star, Target, Zap } from "lucide-react";

@@ -26,7 +26,7 @@ interface CourtPalette {
 }
 
 const PALETTES: Record<CourtVariant, CourtPalette> = {
-  player: { frame: "#1c3a4b", chipText: "#1c3a4b", chipRule: "rgba(28,58,75,0.25)" },
+  player: { frame: "#0a1230", chipText: "#0a1230", chipRule: "rgba(10,18,48,0.2)" },
   staff: { frame: "#7b4a2b", chipText: "#0f2a4a", chipRule: "rgba(123,74,43,0.3)" },
 };
 

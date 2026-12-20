@@ -32,17 +32,17 @@ interface Skin {
 
 const SKINS: Record<CourtVariant, Skin> = {
   player: {
-    overline: "ed-overline",
-    title: "ed-value text-lg text-ink",
-    meta: "font-body text-xs text-meta",
-    statBox: "rounded-md border-2 border-ink bg-card px-1 py-2.5 text-center",
-    statValue: "ed-value text-[22px] leading-none text-ink",
-    statLabel: "ed-meta mt-1.5 text-[8px] leading-tight text-meta",
+    overline: "ed-display text-[22px]",
+    title: "ed-value text-[20px] text-ink",
+    meta: "text-[13px] text-meta",
+    statBox: "rounded-2xl bg-card px-1 py-3 text-center",
+    statValue: "ed-value text-[26px] leading-none text-ink",
+    statLabel: "mt-1.5 text-[13px] leading-tight text-meta",
     rule: "border-hair",
     divide: "divide-hair",
     levelBadge:
-      "ed-value inline-flex w-10 shrink-0 justify-center rounded-md border-2 border-ink py-1 text-sm text-ink",
-    track: "bg-ink/10",
+      "ed-value inline-flex w-10 shrink-0 justify-center rounded-lg bg-ink py-1.5 text-[17px] text-white",
+    track: "bg-tan",
     fill: "bg-ink",
     you: { possessive: "tes", subject: "Ta" },
   },
@@ -112,7 +112,7 @@ export function ShootingRecap({
         )}
       </div>
 
-      <div className="mt-3 overflow-hidden rounded-md">
+      <div className="mt-3 overflow-hidden rounded-[18px]">
         <ShootingCourt zones={zones} hotZone={hotZone} variant={variant} />
       </div>
       <p className={`mt-2 ${skin.meta}`}>
@@ -144,7 +144,7 @@ export function ShootingRecap({
             <p className={skin.statLabel}>
               {k === "ft" ? "LF réussis" : `Paniers ${ZONES[k].short.toLowerCase()}`}
             </p>
-            <p className={`mt-1 text-[10px] font-bold tabular-nums ${skin.meta}`}>
+            <p className={`mt-1 font-bold tabular-nums ${skin.meta}`}>
               = {formatAvg(zones[k].pointsPerMatch)} pts
             </p>
           </div>
@@ -209,10 +209,10 @@ export function ShootingRecap({
                     ) : null
                   )}
                 </div>
-                <span className={`mt-1 text-[10px] tabular-nums ${skin.meta}`}>
+                <span className={`mt-1 text-[12px] tabular-nums ${skin.meta}`}>
                   {shortDate(m.date)}
                 </span>
-                <span className={`text-[10px] font-bold ${skin.meta}`}>
+                <span className={`text-[12px] font-bold ${skin.meta}`}>
                   {m.opponentLevel ?? "—"}
                 </span>
               </div>
