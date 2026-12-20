@@ -40,9 +40,9 @@ export function SessionSheet({ url, sessionName }: { url: string; sessionName: s
         type="button"
         onClick={() => setZoomed(true)}
         aria-label={`Agrandir la fiche : ${sessionName}`}
-        className="group block w-full cursor-zoom-in rounded-lg border-2 border-ink bg-card p-1.5 text-left"
+        className="group block w-full cursor-zoom-in ed-carte p-1.5 text-left"
       >
-        <span className="relative block overflow-hidden rounded-md bg-paper">
+        <span className="relative block overflow-hidden rounded-[15px] bg-paper">
           {/* eslint-disable-next-line @next/next/no-img-element -- URL Supabase externe */}
           <img
             src={url}
@@ -51,8 +51,8 @@ export function SessionSheet({ url, sessionName }: { url: string; sessionName: s
             decoding="async"
             className="block w-full object-contain transition-transform duration-200 group-hover:scale-[1.01]"
           />
-          <span className="ed-meta absolute bottom-2 right-2 rounded border border-ink/20 bg-card/90 px-1.5 py-0.5 text-[9px] text-ink">
-            Fiche · toucher pour agrandir
+          <span className="absolute bottom-2 right-2 rounded-lg bg-ink/85 px-2.5 py-1 text-[13px] font-semibold text-white">
+            Agrandir la fiche
           </span>
         </span>
       </button>
@@ -60,7 +60,7 @@ export function SessionSheet({ url, sessionName }: { url: string; sessionName: s
       {zoomed &&
         mounted &&
         createPortal(
-          <div className="fixed inset-0 z-50 bg-[#1c3a4b]/95">
+          <div className="fixed inset-0 z-50 bg-[#0a1230]/95">
             {/* ajusté par défaut ; au clic l'image passe en taille réelle et
                 l'overlay défile (le vrai « zoom », pinch-to-zoom étant bloqué) */}
             <div className={`h-full w-full p-3 ${full ? "overflow-auto" : "overflow-hidden"}`}>
@@ -80,7 +80,7 @@ export function SessionSheet({ url, sessionName }: { url: string; sessionName: s
                 />
               </button>
             </div>
-            <p className="ed-meta pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded border border-paper/30 px-2 py-1 text-[9px] text-paper/80">
+            <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-black/50 px-3 py-1.5 text-[13px] font-semibold text-white">
               {full ? "Toucher l'image pour réduire" : "Toucher l'image pour zoomer"}
             </p>
             <button
@@ -88,7 +88,7 @@ export function SessionSheet({ url, sessionName }: { url: string; sessionName: s
               onClick={() => setZoomed(false)}
               aria-label="Fermer la fiche"
               autoFocus
-              className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-paper bg-ink text-paper"
+              className="absolute right-3 top-[calc(env(safe-area-inset-top)+12px)] flex h-12 w-12 items-center justify-center rounded-full bg-white text-ink"
             >
               <svg
                 width="20"
