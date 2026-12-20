@@ -100,10 +100,10 @@ html:has(.ed) {
 }
 
 /* Élément flottant posé juste au-dessus de la barre de navigation.
-   Celle-ci mesure ~58px de contenu + env(safe-area-inset-bottom) (pb-safe) :
+   Celle-ci mesure ~66px (76px à l'onglet actif du joueur) + env(safe-area-inset-bottom) (pb-safe) :
    une valeur fixe passerait DERRIÈRE la barre sur les iPhone à barre d'accueil. */
 .bottom-above-nav {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 4.5rem);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 5.25rem);
 }
 
 input[type="time"]::-webkit-calendar-picker-indicator,

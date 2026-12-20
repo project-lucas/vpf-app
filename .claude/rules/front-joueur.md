@@ -32,7 +32,7 @@ paths:
 
 ## Les écrans
 
-Barre du bas (`NavJoueur`) : **Programme** (`/seances`) · **Planning** · **Ma carte** · **Stats** (`/dashboard`) · **Messages**. Barre du haut (`BarreHaut`) : menu dépliant (`MenuJoueur` : Messages du club `/annonces`, Challenges du mois, Records de VPF, Mon profil `/parametres`, règles, réglages), niveau et XP, ballon de la série. `/hygiene`, `/habitudes`, `/basket` et `/physique` ne sont plus que des redirections (liens des anciens push).
+Barre du bas (`NavJoueur`) : **Programme** (`/seances`) · **Planning** · **Ma carte** · **Stats** (`/dashboard`) · **Messages**. Les cinq dessins restent en pleine couleur ; l'onglet touché s'élargit et dépasse de la barre dès le toucher (`onNavigate`), et **lui seul écrit son nom** (demande de Lucas, 20/12/2026). Barre du haut (`BarreHaut`) : menu dépliant (`MenuJoueur` : Messages du club `/annonces`, Challenges du mois, Records de VPF, Mon profil `/parametres`, règles, réglages), niveau et XP, ballon de la série. `/hygiene`, `/habitudes`, `/basket` et `/physique` ne sont plus que des redirections (liens des anciens push).
 
 - **Ma carte** remplace l'onglet Hygiène : carte du joueur, radar, série, et « Ma journée » (hygiène, offre formation) à l'ancre `#ma-journee`.
 - La coque (`(player)/layout.tsx`) calcule `getEtatJeu` une fois par requête et le donne à `JeuProvider` ; les pages relisent le même résultat (`cache`).
