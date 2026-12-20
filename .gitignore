@@ -25,3 +25,6 @@ next-env.d.ts
 
 # réglages Claude propres à la machine
 .claude/settings.local.json
+
+# vidéos sources des ballons animés (Google Flow) : gardées en local
+assets-sources/flow/ballons/*.mp4

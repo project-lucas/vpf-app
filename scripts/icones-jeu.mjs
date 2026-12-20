@@ -16,13 +16,13 @@
 import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { detourer } from "./lib/detourer.mjs";
 import { PLANCHES, VIDER } from "../assets-sources/flow/planches.mjs";
 
 const SRC = "assets-sources/flow/planches";
 const DEST = "public/jeu";
 const COTE = 256;
 const MARGE = 6;
-const BLANC = 238; // au-dessus, un pixel neutre est du fond
 
 mkdirSync(DEST, { recursive: true });
 
@@ -44,117 +44,6 @@ function coupes(profil, n, parts) {
     res.push(Math.round(meilleur ?? cible));
   }
   return [0, ...res, n];
-}
-
-async function detourer(brut, w, h, { vider = false } = {}) {
-  const px = Buffer.from(brut); // RGBA
-  const estFond = (p) => {
-    const i = p * 4;
-    const mn = Math.min(px[i], px[i + 1], px[i + 2]);
-    const mx = Math.max(px[i], px[i + 1], px[i + 2]);
-    return mn >= BLANC && mx - mn <= 14;
-  };
-  const vu = new Uint8Array(w * h);
-  const remplir = (graines) => {
-    const pile = graines.filter((p) => !vu[p] && estFond(p));
-    pile.forEach((p) => (vu[p] = 1));
-    const zone = [...pile];
-    while (pile.length) {
-      const p = pile.pop();
-      const x = p % w;
-      const y = (p - x) / w;
-      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        const q = ny * w + nx;
-        if (!vu[q] && estFond(q)) {
-          vu[q] = 1;
-          pile.push(q);
-          zone.push(q);
-        }
-      }
-    }
-    return zone;
-  };
-  const bord = [];
-  for (let x = 0; x < w; x++) bord.push(x, (h - 1) * w + x);
-  for (let y = 0; y < h; y++) bord.push(y * w, y * w + w - 1);
-  remplir(bord);
-
-  if (vider) {
-    // blancs enfermés : seules les grandes poches sont du vide
-    for (let p = 0; p < w * h; p++) {
-      if (vu[p] || !estFond(p)) continue;
-      const zone = remplir([p]);
-      if (zone.length < w * h * 0.004) zone.forEach((q) => (vu[q] = 2));
-    }
-  }
-
-  // distance au fond, jusqu'à 4 px : c'est là que vit le liseré du JPEG
-  const R = 4;
-  const dist = new Uint8Array(w * h).fill(255);
-  let front = [];
-  for (let p = 0; p < w * h; p++)
-    if (vu[p] === 1) {
-      dist[p] = 0;
-      front.push(p);
-    }
-  for (let d = 1; d <= R; d++) {
-    const suite = [];
-    for (const p of front) {
-      const x = p % w;
-      const y = (p - x) / w;
-      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        const q = ny * w + nx;
-        if (dist[q] === 255) {
-          dist[q] = d;
-          suite.push(q);
-        }
-      }
-    }
-    front = suite;
-  }
-
-  const src = Buffer.from(px);
-  for (let p = 0; p < w * h; p++) {
-    const i = p * 4;
-    if (dist[p] === 0) {
-      px[i + 3] = 0;
-      continue;
-    }
-    if (dist[p] > R) continue;
-    // couleur pleine du trait : le pixel le plus foncé du voisinage
-    const x = p % w;
-    const y = (p - x) / w;
-    let f = i;
-    let som = 766;
-    for (let dy = -R; dy <= R; dy++)
-      for (let dx = -R; dx <= R; dx++) {
-        const nx = x + dx;
-        const ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        const j = (ny * w + nx) * 4;
-        const s = src[j] + src[j + 1] + src[j + 2];
-        if (s < som) {
-          som = s;
-          f = j;
-        }
-      }
-    let num = 0;
-    let den = 0;
-    for (let c = 0; c < 3; c++) {
-      num += (255 - src[i + c]) * (255 - src[f + c]);
-      den += (255 - src[f + c]) ** 2;
-    }
-    const a = den ? Math.min(1, Math.max(0, num / den)) : 1;
-    if (a < 0.97) {
-      px[i] = src[f];
-      px[i + 1] = src[f + 1];
-      px[i + 2] = src[f + 2];
-      px[i + 3] = Math.round(a * 255);
-    }
-  }
-  return px;
 }
 
 const voulues = process.argv.slice(2);

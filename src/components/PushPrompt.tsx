@@ -95,7 +95,7 @@ export function PushPrompt({
     return (
       <div className="animate-slide-down fixed inset-x-4 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md">
         <div className="ed-carte flex items-center gap-3 p-3.5">
-          <Illu nom="annonces" taille={52} />
+          <Illu nom="notifications" taille={56} />
           <div className="min-w-0 flex-1">
             <p className="ed-value text-[19px] text-ink">{title}</p>
             <p className="mt-1 text-[14px] leading-snug text-meta">{description}</p>

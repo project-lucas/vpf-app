@@ -155,8 +155,7 @@ export type BadgeKey =
   | "niveau-10";
 
 /** L'illustration d'un badge (/public/jeu). */
-export const badgeIllu = (key: BadgeKey): string =>
-  key === "semaines-5" ? "medaille" : `badge-${key}`;
+export const badgeIllu = (key: BadgeKey): string => `badge-${key}`;
 
 export interface BadgeStatus {
   key: BadgeKey;

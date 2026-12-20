@@ -7,7 +7,7 @@ export const FIL_JOUEUR: Record<ChannelKind, { illu: string; sous: string }> = {
   referent: { illu: "referent", sous: "Ton référent : école et mental" },
   technique: { illu: "technique", sous: "Ton coach technique" },
   physique: { illu: "physique", sous: "Ton coach physique" },
-  parents: { illu: "club", sous: "Les parents et le staff" },
+  parents: { illu: "parents", sous: "Les parents et le staff" },
   legacy: { illu: "parchemin", sous: "Archive, en lecture seule" },
 };
 
