@@ -32,9 +32,11 @@ paths:
 
 ## Les écrans
 
-Barre du bas (`NavJoueur`) : **Programme** (`/seances`) · **Planning** · **Ma carte** · **Stats** (`/dashboard`) · **Messages**. Les cinq dessins restent en pleine couleur ; l'onglet touché s'élargit et dépasse de la barre dès le toucher (`onNavigate`), et **lui seul écrit son nom** (demande de Lucas, 20/12/2026). Barre du haut (`BarreHaut`) : menu dépliant (`MenuJoueur` : Messages du club `/annonces`, Challenges du mois, Records de VPF, Mon profil `/parametres`, règles, réglages), niveau et XP, ballon de la série. `/hygiene`, `/habitudes`, `/basket` et `/physique` ne sont plus que des redirections (liens des anciens push).
+Barre du bas (`NavJoueur`) : **Programme** (`/seances`) · **Ma carte** · **Planning** (au centre) · **Stats** (`/dashboard`) · **Messages**. Les cinq dessins restent en pleine couleur ; l'onglet touché s'élargit et dépasse de la barre dès le toucher (`onNavigate`), et **lui seul écrit son nom** (demande de Lucas, 20/12/2026). Barre du haut (`BarreHaut`) : menu dépliant (`MenuJoueur` : Messages du club `/annonces`, Challenges du mois, Records de VPF, Mon profil `/parametres`, règles, réglages), niveau et XP, ballon de la série. `/hygiene`, `/habitudes`, `/basket` et `/physique` ne sont plus que des redirections (liens des anciens push).
 
-- **Ma carte** remplace l'onglet Hygiène : carte du joueur, radar, série, et « Ma journée » (hygiène, offre formation) à l'ancre `#ma-journee`.
+- **Un écran, pas une page qui défile** (demande de Lucas, 20/12/2026) : Ma carte, Planning et Stats tiennent sur un iPhone (390 × 844). Le reste s'ouvre par les **icônes flottantes** au-dessus de la barre (`IconesFlottantes`, cinq au plus, pastille rouge = à faire, or = à prendre), chacune dans une `Modal`. `useFenetre` garde une seule fenêtre ouverte, que l'ancre d'un lien ouvre aussi (`#ma-journee`, `#quetes`, `#trophees`). Ajouter un bloc = une icône ou une fenêtre, jamais une section de plus dessous. Programme garde son défilement.
+- **Ma carte** remplace l'onglet Hygiène : carte compacte (la toucher l'ouvre en grand), radar des niveaux, « Ma journée » (hygiène, offre formation), moyennes, vidéos, défis, règles.
+- Un bandeau d'invite (notifications, installation) se place avec `usePlaceBandeau` : au-dessus des icônes, jamais dans Messages.
 - La coque (`(player)/layout.tsx`) calcule `getEtatJeu` une fois par requête et le donne à `JeuProvider` ; les pages relisent le même résultat (`cache`).
 
 ## La boucle de jeu (`src/lib/jeu/`)
@@ -42,7 +44,9 @@ Barre du bas (`NavJoueur`) : **Programme** (`/seances`) · **Planning** · **Ma 
 Tout est **dérivé**, sauf une ligne par récompense prise (`player_rewards` : quêtes du jour, coffre de la semaine), parce que le coffre est tiré au sort ; les essais de challenge sont dans `challenge_results` (migration 0057).
 
 - `etat.ts` est le **seul** calcul de l'état (XP, niveau, série, radar, quêtes, coffre, challenges) ; `getActes` lit tout en une fois. Un nouveau barème = `XP_VALUES` (`gamification.ts`) + `RulesCard`.
-- **Radar à six axes, pas un de plus** (`axes.ts`, `radar.ts`) : Physique, Technique, Mental, Hygiène, Prévention, Scolaire, chacun avec ses sous-domaines. Il mesure le **travail fourni** sur six semaines glissantes et peut descendre ; l'XP ne baisse jamais. L'écran le dit : ce n'est pas une note de niveau.
+- **Six domaines, pas un de plus** (`axes.ts`) : Physique, Technique, Mental, Hygiène, Prévention, Scolaire, chacun avec ses sous-domaines.
+- **Le radar montre des niveaux** (`niveaux.ts`, demande de Lucas, 20/12/2026) : chaque XP gagnée va dans **un** domaine et un seul, la somme des six fait l'XP du joueur, un niveau ne redescend jamais. Niveau 2 à 50 XP, puis 25 de plus à chaque fois (sous-domaines : 20, puis 10). Une nouvelle source d'XP se range aussi dans `calculerNiveaux`. Un domaine qui monte se fête (`Jeu.tsx`, dernier état vu dans `vpf-domaines-<id>`).
+- **La note de la carte** (`radar.ts`) mesure, elle, le travail des six dernières semaines et peut descendre ; elle sert aussi à la fiche staff.
 - **Série** (`serie.ts`) : sept ballons à J0, 1, 3, 7, 14, 30, 100. Un jour sans rien de prévu ne la casse pas.
 - **Trois quêtes du jour** (`quetes.ts`), toujours faisables aujourd'hui ; quatre jours bouclés ouvrent le coffre de la semaine.
 - **Challenges du mois** : un physique, un technique, un en match, un libre. Posés depuis `catalogue-challenges.ts` par le cron (`assurerChallenges`, mois courant et suivant), modifiables par le staff (`/coach/challenges`). Un essai rapporte 30 XP, une réussite 150 (200 en match). **Aucun classement général** : seuls les records de VPF (`vpf_records()`, une marque par épreuve) sont visibles de tous.
