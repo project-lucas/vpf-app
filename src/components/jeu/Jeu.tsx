@@ -32,6 +32,8 @@ export interface Fete {
   /** récapitulatif sous le gros chiffre : une illustration, un fait */
   lignes?: { illu: string; texte: string }[];
   bouton?: string;
+  /** appelé quand la fête s'affiche vraiment, pas quand elle entre dans la file */
+  vue?: () => void;
 }
 
 interface JeuContexte {
@@ -212,10 +214,11 @@ export function JeuProvider({
     if (vu === null || niveau <= vu) return;
     const nouveauTitre = levelTitle(niveau) !== levelTitle(vu);
     // la pastille finit d'abord son vol
-    // (noté seulement une fois fêté : app fermée entre-temps, la fête attend)
+    // (noté seulement à l'affichage : app fermée entre-temps, ou pendant la
+    // fête du coffre qui passe avant, celle-ci attend la prochaine ouverture)
     const attente = setTimeout(() => {
-      ecrire(cle, niveau);
       feter({
+        vue: () => ecrire(cle, niveau),
         illu: levelIllu(niveau),
         surtitre: nouveauTitre ? "Nouveau grade" : "Niveau supérieur",
         titre: nouveauTitre ? levelTitle(niveau) : `Niveau ${niveau}`,
@@ -229,16 +232,24 @@ export function JeuProvider({
   useEffect(() => {
     const cle = `vpf-ballon-${joueurId}`;
     const vu = lire(cle);
-    ecrire(cle, ballon);
     // une série cassée redescend en silence ; remonter se fête à chaque fois
-    if (vu === null || ballon <= vu || ballon < 3) return;
+    if (vu === null || ballon <= vu || ballon < 3) {
+      ecrire(cle, ballon);
+      return;
+    }
     const p = palierSerie(ballon);
-    feter({
-      ballon,
-      surtitre: `${ballon} jours de suite`,
-      titre: p.nom,
-      phrase: p.phrase,
-    });
+    const attente = setTimeout(
+      () =>
+        feter({
+          vue: () => ecrire(cle, ballon),
+          ballon,
+          surtitre: `${ballon} jours de suite`,
+          titre: p.nom,
+          phrase: p.phrase,
+        }),
+      0
+    );
+    return () => clearTimeout(attente);
   }, [ballon, joueurId, feter]);
 
   const valeur = useMemo<JeuContexte>(
@@ -335,6 +346,7 @@ function VolXp({ vol, onArrivee }: { vol: Vol; onArrivee: (v: Vol) => void }) {
 function PleinEcran({ fete, onFin }: { fete: Fete; onFin: () => void }) {
   const bouton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    fete.vue?.();
     if (fete.ballon) perfectWeekFeedback();
     else recordBeatenFeedback();
     bouton.current?.focus({ preventScroll: true });
