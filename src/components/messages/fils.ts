@@ -1,7 +1,7 @@
 import { CHANNEL_NAMES, type ChannelKind } from "@/lib/channels";
 import type { ConversationChannel } from "@/lib/types";
 
-/** Les fils vus par le joueur : une illustration et des mots qui lui parlent. */
+/** Les fils : une illustration (la même pour le joueur, le staff et les parents) et, côté joueur, des mots qui lui parlent. */
 export const FIL_JOUEUR: Record<ChannelKind, { illu: string; sous: string }> = {
   global: { illu: "equipe", sous: "Toi, tes parents et tout le staff" },
   referent: { illu: "referent", sous: "Ton référent : école et mental" },

@@ -1,53 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Archive, ArrowLeft, Dumbbell, HeartHandshake, Search, Target, UserRound, Users } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { getConversationMessages, getUnreadChannels } from "@/app/actions/messages";
-import { heureListe } from "./fils";
+import { Illu } from "@/components/jeu/Illu";
+import { FIL_JOUEUR, heureListe } from "./fils";
 import { MessageThread } from "./MessageThread";
 import type { ConversationChannel, ConversationMessageWithSender } from "@/lib/types";
 
 /** Rythme de rafraîchissement des pastilles — calé sur celui du fil ouvert. */
 const UNREAD_REFRESH_MS = 30_000;
-
-/** L'avatar d'un fil : une icône et une couleur par rôle, comme une photo de groupe. */
-const CHANNEL_LOOK: Record<ConversationChannel["kind"], { icon: React.ReactNode; bg: string }> = {
-  global: { icon: <Users size={20} />, bg: "#0f2a4a" },
-  referent: { icon: <UserRound size={20} />, bg: "#e2622d" },
-  technique: { icon: <Target size={20} />, bg: "#2a6fb0" },
-  physique: { icon: <Dumbbell size={20} />, bg: "#b4232c" },
-  parents: { icon: <HeartHandshake size={20} />, bg: "#1f7a4d" },
-  legacy: { icon: <Archive size={20} />, bg: "#8696a0" },
-};
-
-function ChannelAvatar({ kind, size = 44 }: { kind: ConversationChannel["kind"]; size?: number }) {
-  const look = CHANNEL_LOOK[kind];
-  // les quatre rôles et le Global ont leur icône dessinée (public/channels) ;
-  // l'archive garde une simple icône
-  if (kind !== "legacy") {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- petite icône statique (3 Ko)
-      <img
-        src={`/channels/${kind}.webp`}
-        alt=""
-        aria-hidden
-        width={size}
-        height={size}
-        className="shrink-0 rounded-full"
-        style={{ width: size, height: size, backgroundColor: look.bg }}
-      />
-    );
-  }
-  return (
-    <span
-      aria-hidden
-      className="flex shrink-0 items-center justify-center rounded-full text-white"
-      style={{ width: size, height: size, backgroundColor: look.bg }}
-    >
-      {look.icon}
-    </span>
-  );
-}
 
 /**
  * La messagerie d'un joueur, façon WhatsApp (0048) : à gauche la liste des
@@ -228,7 +190,7 @@ export function ConversationPanel({
                     isActive ? "@lg:bg-[#f0f2f5]" : ""
                   }`}
                 >
-                  <ChannelAvatar kind={c.kind} size={46} />
+                  <Illu nom={FIL_JOUEUR[c.kind].illu} taille={46} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className={`truncate text-[15.5px] text-[#111b21] ${hasDot ? "font-bold" : "font-normal"}`}>
@@ -273,7 +235,7 @@ export function ConversationPanel({
             >
               <ArrowLeft size={20} />
             </button>
-            <ChannelAvatar kind={active.kind} size={40} />
+            <Illu nom={FIL_JOUEUR[active.kind].illu} taille={40} />
             <span className="min-w-0">
               <span className="block truncate text-[16px] font-medium text-[#111b21]">{active.label}</span>
               <span className="block truncate text-[12.5px] text-[#667781]">{active.members}</span>
