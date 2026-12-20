@@ -5,6 +5,45 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { CameraIcon } from "@/components/icons";
 
+/** Côté du carré envoyé : le rond le plus grand fait 108 px, net sur un écran 3x. */
+const COTE = 512;
+
+/**
+ * La photo recadrée en carré et réduite. Une photo de téléphone pèse plusieurs
+ * Mo et s'affiche sur la carte, le profil et le menu : on n'envoie que l'utile.
+ * null = l'appareil ne sait pas lire ce format.
+ */
+async function carre(file: File): Promise<Blob | null> {
+  try {
+    const image = await createImageBitmap(file);
+    const cote = Math.min(image.width, image.height);
+    const taille = Math.min(COTE, cote);
+    const canvas = document.createElement("canvas");
+    canvas.width = taille;
+    canvas.height = taille;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    // un PNG transparent deviendrait noir en JPEG
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, taille, taille);
+    ctx.drawImage(
+      image,
+      (image.width - cote) / 2,
+      (image.height - cote) / 2,
+      cote,
+      cote,
+      0,
+      0,
+      taille,
+      taille
+    );
+    image.close();
+    return await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * La photo du joueur (ou ses initiales) : un toucher ouvre le sélecteur. Upload
  * dans le bucket "avatars" (dossier <user_id>/, imposé par les policies) puis
@@ -30,25 +69,25 @@ export function AvatarUploader({
       setError("Choisis une image (JPG, PNG…).");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Image trop lourde (5 Mo max).");
-      return;
-    }
 
     setError("");
     setUploading(true);
     try {
+      const photo = await carre(file);
+      if (!photo) {
+        setError("Cette photo ne s'ouvre pas. Choisis un JPG ou un PNG.");
+        return;
+      }
       const supabase = createClient();
       const {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) throw new Error("no session");
 
-      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const path = `${user.id}/avatar.${ext}`;
+      const path = `${user.id}/avatar.jpg`;
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(path, file, { upsert: true, contentType: file.type });
+        .upload(path, photo, { upsert: true, contentType: "image/jpeg" });
       if (uploadError) throw uploadError;
 
       const { data: pub } = supabase.storage.from("avatars").getPublicUrl(path);
