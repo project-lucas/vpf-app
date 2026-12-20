@@ -260,7 +260,7 @@ export function StatsView({
       {activites.length > 0 && (
         <details className="group">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between">
-            <h2 className="ed-display text-[22px]">Mon année, jour par jour</h2>
+            <h2 className="ed-display text-[22px]">Mon année</h2>
             <span className="text-[14px] font-semibold text-meta underline decoration-bord decoration-2 underline-offset-4 group-open:hidden">
               Voir
             </span>

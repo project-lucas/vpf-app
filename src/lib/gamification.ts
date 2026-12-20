@@ -11,6 +11,7 @@ export const XP_VALUES = {
   sessionDone: 20, // séance assignée terminée
   match: 25, // match enregistré
   hygiene: 10, // journée notée (sommeil, hydratation, repas)
+  bilan: 20, // bilan de la semaine envoyé
 } as const;
 
 export interface XpState {
@@ -30,6 +31,8 @@ export function computeXp(counts: {
   matches: number;
   /** journées notées (hygiène de vie) */
   hygieneLogs?: number;
+  /** bilans de la semaine envoyés */
+  bilans?: number;
   /** quêtes, coffres et challenges (0057) : déjà en XP */
   bonus?: number;
 }): XpState {
@@ -39,6 +42,7 @@ export function computeXp(counts: {
       counts.sessionsDone * XP_VALUES.sessionDone +
       counts.matches * XP_VALUES.match +
       (counts.hygieneLogs ?? 0) * XP_VALUES.hygiene +
+      (counts.bilans ?? 0) * XP_VALUES.bilan +
       (counts.bonus ?? 0)
   );
 }

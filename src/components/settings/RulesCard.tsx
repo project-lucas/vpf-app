@@ -7,6 +7,7 @@ const GAINS = [
   { illu: "programme", texte: "Une séance terminée", xp: `${XP_VALUES.sessionDone}` },
   { illu: "match", texte: "Une feuille de match remplie", xp: `${XP_VALUES.match}` },
   { illu: "hygiene", texte: "Une journée notée (sommeil, repas)", xp: `${XP_VALUES.hygiene}` },
+  { illu: "bilan", texte: "Le bilan de la semaine envoyé", xp: `${XP_VALUES.bilan}` },
   { illu: "parchemin", texte: "Les trois quêtes du jour", xp: `${XP_QUETES}` },
   { illu: "coffre-ferme", texte: `Le coffre, après ${CIBLE_COFFRE} jours de quêtes`, xp: "50 à 120" },
   { illu: "challenges", texte: "Un challenge du mois réussi", xp: "150 à 200" },

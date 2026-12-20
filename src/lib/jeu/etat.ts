@@ -134,8 +134,7 @@ export const getActes = cache(async (userId: string) => {
     supabase
       .from("weekly_reviews")
       .select("week_start")
-      .eq("player_id", userId)
-      .gte("week_start", debut),
+      .eq("player_id", userId),
     supabase
       .from("weekly_summaries")
       .select("week_start, planned_count, done_count")
@@ -183,7 +182,8 @@ export const getActes = cache(async (userId: string) => {
       proteins: number;
       vitamins: number;
     }[],
-    bilans: (bilans ?? []).map((b) => b.week_start as string),
+    bilans: (bilans ?? []).map((b) => b.week_start as string).filter((l) => l >= debut),
+    bilansTotal: bilans?.length ?? 0,
     semaines: (semaines ?? []) as { week_start: string; planned_count: number; done_count: number }[],
     planning: (planning ?? []) as { id: string; weekday: number; event_type: EventType }[],
     programme: (programme ?? []).map((a) => {
@@ -279,6 +279,7 @@ export function calculerEtat(userId: string, a: Actes): EtatJeu {
       sessionsDone: a.seances.length,
       matches: a.matchs.length,
       hygieneLogs: a.hygieneTotal,
+      bilans: a.bilansTotal,
       bonus,
     }),
     serie: activeDayStreak(a.pointages, date),

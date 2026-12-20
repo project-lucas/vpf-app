@@ -405,6 +405,7 @@ export function PlanningView({
                 illu="bilan"
                 titre="Bilan de la semaine"
                 detail={weeklyReview.hasReview ? "Envoyé. Tu peux compléter" : "18h00 · deux minutes"}
+                xp={XP_VALUES.bilan}
                 fait={weeklyReview.hasReview}
                 couleur={AXE.mental.couleur}
                 rappel={todayWeekday === 7 && !weeklyReview.hasReview && nowMinutes >= SOIR}

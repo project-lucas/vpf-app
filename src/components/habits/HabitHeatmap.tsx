@@ -88,12 +88,18 @@ export function HabitHeatmap({
   const weekCount = Math.floor(daysBetween(firstMonday, dec31) / 7) + 1;
   const currentWeekIndex = Math.floor(daysBetween(firstMonday, today) / 7);
 
-  // cale la vue pour que la semaine en cours soit visible (proche du bord droit)
+  // cale la vue pour que la semaine en cours soit visible (proche du bord droit) ;
+  // dans une section repliée la largeur est nulle : on attend qu'elle s'ouvre
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const target = (currentWeekIndex + 2) * (CELL + GAP) - el.clientWidth;
-    el.scrollLeft = Math.max(0, target);
+    const vue = new ResizeObserver(() => {
+      if (!el.clientWidth) return;
+      el.scrollLeft = Math.max(0, (currentWeekIndex + 2) * (CELL + GAP) - el.clientWidth);
+      vue.disconnect();
+    });
+    vue.observe(el);
+    return () => vue.disconnect();
   }, [currentWeekIndex]);
 
   const weeks = Array.from({ length: weekCount }, (_, w) =>
@@ -150,47 +156,113 @@ export function HabitHeatmap({
               })}
             </div>
           )}
-          {/* grille */}
-          <div className="flex gap-[3px]">
-            {weeks.map((week) => (
-              <div key={week[0]} className="flex shrink-0 flex-col gap-[3px]">
-                {week.map((date) => {
-                  // jours futurs : teinte à peine visible, non cliquables
-                  if (date > today) {
+          {/* grille : un seul dessin en lecture, des cases à toucher sinon */}
+          {readOnly || !onToggle ? (
+            <GrilleDessinee
+              weeks={weeks}
+              checkDates={checkDates}
+              colorHex={colorHex}
+              today={today}
+              dark={dark}
+            />
+          ) : (
+            <div className="flex gap-[3px]">
+              {weeks.map((week) => (
+                <div key={week[0]} className="flex shrink-0 flex-col gap-[3px]">
+                  {week.map((date) => {
+                    // jours futurs : teinte à peine visible, non cliquables
+                    if (date > today) {
+                      return (
+                        <div
+                          key={date}
+                          className="h-[11px] w-[11px] rounded-[4px]"
+                          style={{ backgroundColor: habitPale(colorHex, "future") }}
+                        />
+                      );
+                    }
+                    const done = checkDates.has(date);
+                    const isToday = date === today;
+                    const tooltip = `${formatDateFr(date)} — ${done ? "Fait" : "Pas fait"}`;
                     return (
-                      <div
+                      <button
                         key={date}
-                        className="h-[11px] w-[11px] rounded-[4px]"
-                        style={{ backgroundColor: habitPale(colorHex, "future") }}
+                        type="button"
+                        aria-label={tooltip}
+                        title={tooltip}
+                        onClick={() => handleToggle(date)}
+                        className={`h-[11px] w-[11px] rounded-[4px] transition-transform active:scale-125 ${isToday ? todayRing : ""}`}
+                        style={{
+                          backgroundColor: done ? colorHex : habitPale(colorHex, "cell"),
+                        }}
                       />
                     );
-                  }
-                  const done = checkDates.has(date);
-                  const isToday = date === today;
-                  const clickable = !readOnly && onToggle;
-                  const tooltip = `${formatDateFr(date)} — ${done ? "Fait" : "Pas fait"}`;
-                  return (
-                    <button
-                      key={date}
-                      type="button"
-                      aria-label={tooltip}
-                      title={tooltip}
-                      disabled={!clickable}
-                      onClick={clickable ? () => handleToggle(date) : undefined}
-                      className={`h-[11px] w-[11px] rounded-[4px] transition-transform ${
-                        clickable ? "active:scale-125" : "cursor-default"
-                      } ${isToday ? todayRing : ""}`}
-                      style={{
-                        backgroundColor: done ? colorHex : habitPale(colorHex, "cell"),
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+                  })}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
+  );
+}
+
+/** Les 53 semaines en quatre tracés : 365 boutons par habitude alourdissaient la page. */
+function GrilleDessinee({
+  weeks,
+  checkDates,
+  colorHex,
+  today,
+  dark,
+}: {
+  weeks: string[][];
+  checkDates: Set<string>;
+  colorHex: string;
+  today: string;
+  dark: boolean;
+}) {
+  const pas = CELL + GAP;
+  const trace = { fait: "", vide: "", futur: "" };
+  let nbFaits = 0;
+  let aujourdhui: { x: number; y: number } | null = null;
+  weeks.forEach((week, w) =>
+    week.forEach((date, d) => {
+      const fait = checkDates.has(date);
+      const x = w * pas;
+      const y = d * pas;
+      if (date === today) aujourdhui = { x, y };
+      if (fait) nbFaits++;
+      trace[date > today ? "futur" : fait ? "fait" : "vide"] +=
+        `M${x + 4} ${y}h3a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4h-3a4 4 0 0 1-4-4v-3a4 4 0 0 1 4-4z`;
+    })
+  );
+  const largeur = weeks.length * pas - GAP;
+  const hauteur = 7 * pas - GAP;
+  const rond = aujourdhui as { x: number; y: number } | null;
+  return (
+    <svg
+      width={largeur}
+      height={hauteur}
+      viewBox={`0 0 ${largeur} ${hauteur}`}
+      role="img"
+      aria-label={`${nbFaits} jour${nbFaits > 1 ? "s" : ""} fait${nbFaits > 1 ? "s" : ""} cette année`}
+      className="block overflow-visible"
+    >
+      <path d={trace.futur} fill={habitPale(colorHex, "future")} />
+      <path d={trace.vide} fill={habitPale(colorHex, "cell")} />
+      <path d={trace.fait} fill={colorHex} />
+      {rond && (
+        <rect
+          x={rond.x - 0.5}
+          y={rond.y - 0.5}
+          width={CELL + 1}
+          height={CELL + 1}
+          rx={4.5}
+          fill="none"
+          strokeWidth={1}
+          className={dark ? "stroke-paper/80" : "stroke-ink/50"}
+        />
+      )}
+    </svg>
   );
 }

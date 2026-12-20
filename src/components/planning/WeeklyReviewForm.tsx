@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { submitWeeklyReview } from "@/app/actions/player";
 import { REVIEW_HEALTH_LABELS, REVIEW_HEALTH_NOTE_MAX_LENGTH } from "@/lib/constants";
 import { EdButton, EdField, EdTextarea } from "@/components/editorial/forms";
 import { Illu } from "@/components/jeu/Illu";
+import { useJeu } from "@/components/jeu/Jeu";
+import { XP_VALUES } from "@/lib/gamification";
 import type { ReviewHealthStatus } from "@/lib/types";
 
 const HEALTH_CHOICES = Object.entries(REVIEW_HEALTH_LABELS) as [
@@ -41,6 +43,10 @@ export function WeeklyReviewForm({
   const [healthNote, setHealthNote] = useState(initialHealthNote);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const { gagner } = useJeu();
+  const pied = useRef<HTMLDivElement>(null);
+  // le premier envoi rapporte ; le compléter ensuite, non
+  const nouveau = initialHealthStatus === "" && !initialWentWell && !initialToImprove;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -62,6 +68,7 @@ export function WeeklyReviewForm({
       setError(result.error);
       return;
     }
+    if (nouveau) gagner(XP_VALUES.bilan, "mental", pied.current);
     onDone?.();
   }
 
@@ -129,9 +136,19 @@ export function WeeklyReviewForm({
           {error}
         </p>
       )}
-      <EdButton type="submit" full variant="red" disabled={loading}>
-        {loading ? "Envoi…" : "Envoyer mon bilan"}
-      </EdButton>
+      <div ref={pied}>
+        <EdButton type="submit" full variant="red" disabled={loading}>
+          {loading ? (
+            "Envoi…"
+          ) : nouveau ? (
+            <span>
+              Envoyer <span className="text-[17px] text-white/85">+{XP_VALUES.bilan} XP</span>
+            </span>
+          ) : (
+            "Enregistrer"
+          )}
+        </EdButton>
+      </div>
     </form>
   );
 }

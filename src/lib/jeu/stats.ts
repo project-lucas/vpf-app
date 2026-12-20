@@ -28,6 +28,7 @@ export function xpParSemaine(a: Actes, etat: EtatJeu): SemaineXp[] {
   for (const s of a.seances) ajouter(s.date, XP_VALUES.sessionDone);
   for (const m of a.matchs) ajouter(m.match_date, XP_VALUES.match);
   for (const h of a.hygiene) ajouter(h.log_date, XP_VALUES.hygiene);
+  for (const lundi of a.bilans) ajouter(lundi, XP_VALUES.bilan);
   for (const r of a.recompenses) ajouter(r.ref, r.xp);
   for (const c of etat.challenges) if (c.meilleurLe) ajouter(c.meilleurLe, c.xp);
   return semaines;
