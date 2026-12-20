@@ -10,6 +10,7 @@ export const XP_VALUES = {
   habitCheck: 5, // jour d'habitude tenu
   sessionDone: 20, // séance assignée terminée
   match: 25, // match enregistré
+  hygiene: 10, // journée notée (sommeil, hydratation, repas)
 } as const;
 
 export interface XpState {
@@ -27,13 +28,23 @@ export function computeXp(counts: {
   habitChecks: number;
   sessionsDone: number;
   matches: number;
+  /** journées notées (hygiène de vie) */
+  hygieneLogs?: number;
+  /** quêtes, coffres et challenges (0057) : déjà en XP */
+  bonus?: number;
 }): XpState {
-  const xp =
+  return xpState(
     counts.eventsDone * XP_VALUES.eventDone +
-    counts.habitChecks * XP_VALUES.habitCheck +
-    counts.sessionsDone * XP_VALUES.sessionDone +
-    counts.matches * XP_VALUES.match;
+      counts.habitChecks * XP_VALUES.habitCheck +
+      counts.sessionsDone * XP_VALUES.sessionDone +
+      counts.matches * XP_VALUES.match +
+      (counts.hygieneLogs ?? 0) * XP_VALUES.hygiene +
+      (counts.bonus ?? 0)
+  );
+}
 
+/** Niveau et avancement pour un total d'XP donné (aussi côté client, en direct). */
+export function xpState(xp: number): XpState {
   let level = 1;
   let remaining = xp;
   let target = 100;
@@ -45,16 +56,22 @@ export function computeXp(counts: {
   return { xp, level, levelXp: remaining, levelTarget: target };
 }
 
-/** Titres de niveau : paliers croissants, du Rookie à la Légende. */
-const LEVEL_TITLES: { min: number; title: string }[] = [
-  { min: 25, title: "Légende" },
-  { min: 17, title: "MVP" },
-  { min: 12, title: "All-Star" },
-  { min: 8, title: "Capitaine" },
-  { min: 5, title: "Titulaire" },
-  { min: 3, title: "Espoir" },
-  { min: 1, title: "Rookie" },
+/** Titres de niveau : paliers croissants, du Rookie à la Légende, chacun avec
+ *  son écusson (/public/jeu). */
+export const LEVEL_TITLES: { min: number; title: string; illu: string }[] = [
+  { min: 25, title: "Légende", illu: "niveau-legende" },
+  { min: 17, title: "MVP", illu: "niveau-mvp" },
+  { min: 12, title: "All-Star", illu: "niveau-all-star" },
+  { min: 8, title: "Capitaine", illu: "niveau-capitaine" },
+  { min: 5, title: "Titulaire", illu: "niveau-titulaire" },
+  { min: 3, title: "Espoir", illu: "niveau-espoir" },
+  { min: 1, title: "Rookie", illu: "niveau-rookie" },
 ];
+
+/** Écusson du niveau. */
+export function levelIllu(level: number): string {
+  return LEVEL_TITLES.find((t) => level >= t.min)?.illu ?? "niveau-rookie";
+}
 
 export function levelTitle(level: number): string {
   return LEVEL_TITLES.find((t) => level >= t.min)?.title ?? "Rookie";
@@ -114,7 +131,8 @@ export function computeMatchRecords(stats: MatchStat[]): MatchRecords {
 }
 
 // ---------------------------------------------------------------------------
-// Badges — dérivés eux aussi ; la "découverte" (confetti) est gérée côté
+// Badges — dérivés eux aussi ; l'illustration d'un badge est
+// `/jeu/badge-<clé>.webp`. La "découverte" (confetti) est gérée côté
 // client via localStorage.
 // ---------------------------------------------------------------------------
 
@@ -135,6 +153,10 @@ export type BadgeKey =
   | "checks-100"
   | "pointages-100"
   | "niveau-10";
+
+/** L'illustration d'un badge (/public/jeu). */
+export const badgeIllu = (key: BadgeKey): string =>
+  key === "semaines-5" ? "medaille" : `badge-${key}`;
 
 export interface BadgeStatus {
   key: BadgeKey;
